@@ -86,7 +86,7 @@ function AcceptInviteForm() {
               height: "48px",
               borderRadius: "50%",
               backgroundColor: "rgba(16, 185, 129, 0.12)",
-              color: "var(--success, #10b981)",
+              color: "var(--success, var(--palette-emerald-bright))",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",

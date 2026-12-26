@@ -467,7 +467,7 @@ export default function AdminControlCentre() {
               padding: "8px 12px",
               borderRadius: "0",
               border: "none",
-              borderLeft: activeTab === "overview" ? "2px solid var(--brand-primary, #0284c7)" : "2px solid transparent",
+              borderLeft: activeTab === "overview" ? "2px solid var(--brand-primary, var(--palette-sky))" : "2px solid transparent",
               background: activeTab === "overview" ? "var(--bg-subtle, rgba(0,0,0,0.03))" : "transparent",
               color: activeTab === "overview" ? "var(--text-ink)" : "var(--text-secondary)",
               fontWeight: activeTab === "overview" ? 600 : 400,
@@ -491,7 +491,7 @@ export default function AdminControlCentre() {
               padding: "8px 12px",
               borderRadius: "0",
               border: "none",
-              borderLeft: activeTab === "people" ? "2px solid var(--brand-primary, #0284c7)" : "2px solid transparent",
+              borderLeft: activeTab === "people" ? "2px solid var(--brand-primary, var(--palette-sky))" : "2px solid transparent",
               background: activeTab === "people" ? "var(--bg-subtle, rgba(0,0,0,0.03))" : "transparent",
               color: activeTab === "people" ? "var(--text-ink)" : "var(--text-secondary)",
               fontWeight: activeTab === "people" ? 600 : 400,
@@ -517,7 +517,7 @@ export default function AdminControlCentre() {
               padding: "8px 12px",
               borderRadius: "0",
               border: "none",
-              borderLeft: activeTab === "categories" ? "2px solid var(--brand-primary, #0284c7)" : "2px solid transparent",
+              borderLeft: activeTab === "categories" ? "2px solid var(--brand-primary, var(--palette-sky))" : "2px solid transparent",
               background: activeTab === "categories" ? "var(--bg-subtle, rgba(0,0,0,0.03))" : "transparent",
               color: activeTab === "categories" ? "var(--text-ink)" : "var(--text-secondary)",
               fontWeight: activeTab === "categories" ? 600 : 400,
@@ -543,7 +543,7 @@ export default function AdminControlCentre() {
               padding: "8px 12px",
               borderRadius: "0",
               border: "none",
-              borderLeft: activeTab === "activity" ? "2px solid var(--brand-primary, #0284c7)" : "2px solid transparent",
+              borderLeft: activeTab === "activity" ? "2px solid var(--brand-primary, var(--palette-sky))" : "2px solid transparent",
               background: activeTab === "activity" ? "var(--bg-subtle, rgba(0,0,0,0.03))" : "transparent",
               color: activeTab === "activity" ? "var(--text-ink)" : "var(--text-secondary)",
               fontWeight: activeTab === "activity" ? 600 : 400,
@@ -567,7 +567,7 @@ export default function AdminControlCentre() {
               padding: "8px 12px",
               borderRadius: "0",
               border: "none",
-              borderLeft: activeTab === "settings" ? "2px solid var(--brand-primary, #0284c7)" : "2px solid transparent",
+              borderLeft: activeTab === "settings" ? "2px solid var(--brand-primary, var(--palette-sky))" : "2px solid transparent",
               background: activeTab === "settings" ? "var(--bg-subtle, rgba(0,0,0,0.03))" : "transparent",
               color: activeTab === "settings" ? "var(--text-ink)" : "var(--text-secondary)",
               fontWeight: activeTab === "settings" ? 600 : 400,
@@ -853,7 +853,7 @@ export default function AdminControlCentre() {
                                   : "var(--bg-subtle)",
                               color:
                                 u.status === "active"
-                                  ? "var(--success, #1E7A4C)"
+                                  ? "var(--success, var(--palette-success))"
                                   : "var(--text-muted)",
                             }}
                           >
@@ -941,7 +941,7 @@ export default function AdminControlCentre() {
                                   : "var(--bg-subtle)",
                               color:
                                 c.photo_rule === "required"
-                                  ? "var(--priority-high, #C2540A)"
+                                  ? "var(--priority-high, var(--palette-orange))"
                                   : "var(--text-ink)",
                             }}
                           >

@@ -429,7 +429,7 @@ export function CitizenFlow({
                           step="any"
                           min={-90}
                           max={90}
-                          placeholder="e.g. 12.9716"
+                          placeholder="e.g. 9.9674"
                           value={latitude}
                           onChange={(e) => {
                             setLatitude(e.target.value);
@@ -445,7 +445,7 @@ export function CitizenFlow({
                           step="any"
                           min={-180}
                           max={180}
-                          placeholder="e.g. 77.5946"
+                          placeholder="e.g. 76.2456"
                           value={longitude}
                           onChange={(e) => {
                             setLongitude(e.target.value);

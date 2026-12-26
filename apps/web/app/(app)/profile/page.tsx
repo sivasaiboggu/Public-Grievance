@@ -186,7 +186,7 @@ export default function ProfilePage() {
               className="field-input"
               value={auth.user.email}
               disabled
-              style={{ backgroundColor: "var(--color-background-subtle, #f8fafc)", color: "var(--color-text-muted)" }}
+              style={{ backgroundColor: "var(--color-background-subtle, var(--palette-slate-50))", color: "var(--color-text-muted)" }}
             />
             <span style={{ fontSize: "0.75rem", color: "var(--color-text-muted)", marginTop: "4px", display: "block" }}>
               Your email is used to sign in and cannot be changed here.
@@ -274,12 +274,12 @@ export default function ProfilePage() {
           </div>
 
           {pwError && (
-            <div style={{ fontSize: "0.8125rem", color: "var(--color-danger, #ef4444)", fontWeight: 500 }}>
+            <div style={{ fontSize: "0.8125rem", color: "var(--color-danger, var(--palette-red-bright))", fontWeight: 500 }}>
               {pwError}
             </div>
           )}
           {pwSuccess && (
-            <div style={{ fontSize: "0.8125rem", color: "var(--color-success, #16a34a)", fontWeight: 500 }}>
+            <div style={{ fontSize: "0.8125rem", color: "var(--color-success, var(--palette-green))", fontWeight: 500 }}>
               {pwSuccess}
             </div>
           )}
@@ -303,7 +303,7 @@ export default function ProfilePage() {
             type="button"
             onClick={handleRevokeAllSessions}
             className="btn-ghost"
-            style={{ color: "var(--color-danger, #ef4444)", fontSize: "0.8125rem", padding: "6px 12px" }}
+            style={{ color: "var(--color-danger, var(--palette-red-bright))", fontSize: "0.8125rem", padding: "6px 12px" }}
           >
             Sign out everywhere
           </button>
@@ -328,7 +328,7 @@ export default function ProfilePage() {
                   justifyContent: "space-between",
                   padding: "12px 16px",
                   borderRadius: "8px",
-                  backgroundColor: "var(--color-background-subtle, #f8fafc)",
+                  backgroundColor: "var(--color-background-subtle, var(--palette-slate-50))",
                   border: "1px solid var(--color-border)",
                 }}
               >
@@ -340,7 +340,7 @@ export default function ProfilePage() {
                     Signed in: {new Date(s.created_at).toLocaleDateString()} at {new Date(s.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                   </div>
                 </div>
-                <span style={{ fontSize: "0.75rem", color: "var(--color-success, #16a34a)", fontWeight: 500 }}>
+                <span style={{ fontSize: "0.75rem", color: "var(--color-success, var(--palette-green))", fontWeight: 500 }}>
                   Active
                 </span>
               </div>

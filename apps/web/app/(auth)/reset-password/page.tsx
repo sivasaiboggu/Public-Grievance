@@ -62,7 +62,7 @@ function ResetPasswordForm() {
 
       {success ? (
         <div style={{ textAlign: "center" }}>
-          <div style={{ width: "48px", height: "48px", borderRadius: "50%", backgroundColor: "#dcfce7", color: "#16a34a", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px" }}>
+          <div style={{ width: "48px", height: "48px", borderRadius: "50%", backgroundColor: "var(--palette-green-pale)", color: "var(--palette-green)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px" }}>
             <CheckCircle2 size={24} />
           </div>
           <h1 style={{ fontSize: "1.25rem", fontWeight: 700, margin: "0 0 8px 0" }}>Password updated</h1>
@@ -107,7 +107,7 @@ function ResetPasswordForm() {
             </div>
 
             {error && (
-              <div style={{ fontSize: "0.8125rem", color: "var(--color-danger, #ef4444)", fontWeight: 500 }}>
+              <div style={{ fontSize: "0.8125rem", color: "var(--color-danger, var(--palette-red-bright))", fontWeight: 500 }}>
                 {error}
               </div>
             )}
@@ -124,7 +124,7 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "16px", backgroundColor: "var(--color-background-subtle, #f8fafc)" }}>
+    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "16px", backgroundColor: "var(--color-background-subtle, var(--palette-slate-50))" }}>
       <Suspense fallback={<div className="card" style={{ padding: "32px", width: "100%", maxWidth: "420px" }}>Loading...</div>}>
         <ResetPasswordForm />
       </Suspense>

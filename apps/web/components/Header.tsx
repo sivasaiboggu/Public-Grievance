@@ -142,8 +142,8 @@ export function Header({ auth }: HeaderProps) {
                     width: "28px",
                     height: "28px",
                     borderRadius: "50%",
-                    backgroundColor: "var(--color-primary, #2563eb)",
-                    color: "#ffffff",
+                    backgroundColor: "var(--color-primary, var(--palette-blue))",
+                    color: "var(--palette-white)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -171,7 +171,7 @@ export function Header({ auth }: HeaderProps) {
                     right: 0,
                     top: "calc(100% + 6px)",
                     width: "220px",
-                    backgroundColor: "#ffffff",
+                    backgroundColor: "var(--palette-white)",
                     border: "1px solid var(--color-border)",
                     borderRadius: "10px",
                     boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05)",
@@ -181,7 +181,7 @@ export function Header({ auth }: HeaderProps) {
                     flexDirection: "column",
                   }}
                 >
-                  <div style={{ padding: "12px 14px", borderBottom: "1px solid var(--color-border)", backgroundColor: "var(--color-background-subtle, #f8fafc)" }}>
+                  <div style={{ padding: "12px 14px", borderBottom: "1px solid var(--color-border)", backgroundColor: "var(--color-background-subtle, var(--palette-slate-50))" }}>
                     <div style={{ fontWeight: 600, fontSize: "0.8125rem", color: "var(--color-text)" }}>
                       {auth.user.name}
                     </div>
@@ -226,7 +226,7 @@ export function Header({ auth }: HeaderProps) {
                       padding: "10px 14px",
                       fontSize: "0.8125rem",
                       fontWeight: 500,
-                      color: "var(--color-danger, #ef4444)",
+                      color: "var(--color-danger, var(--palette-red-bright))",
                       background: "none",
                       border: "none",
                       cursor: "pointer",

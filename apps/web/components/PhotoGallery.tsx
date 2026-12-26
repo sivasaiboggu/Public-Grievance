@@ -360,7 +360,7 @@ export function PhotoGallery({ trackingId, evidence, hideTitle }: PhotoGalleryPr
                           fontWeight: 600,
                           borderRadius: "4px",
                           backgroundColor: "rgba(0, 0, 0, 0.7)",
-                          color: "#fff",
+                          color: "var(--palette-white)",
                           lineHeight: 1.2,
                         }}
                       >
@@ -405,7 +405,7 @@ export function PhotoGallery({ trackingId, evidence, hideTitle }: PhotoGalleryPr
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              color: "#fff",
+              color: "var(--palette-white)",
               zIndex: 1010,
             }}
           >
@@ -441,7 +441,7 @@ export function PhotoGallery({ trackingId, evidence, hideTitle }: PhotoGalleryPr
                 type="button"
                 className="btn-ghost"
                 onClick={() => setZoomLevel((z) => Math.min(z + 0.5, 3))}
-                style={{ color: "#fff", padding: "6px" }}
+                style={{ color: "var(--palette-white)", padding: "6px" }}
                 aria-label="Zoom in"
                 disabled={zoomLevel >= 3}
               >
@@ -451,7 +451,7 @@ export function PhotoGallery({ trackingId, evidence, hideTitle }: PhotoGalleryPr
                 type="button"
                 className="btn-ghost"
                 onClick={() => setZoomLevel((z) => Math.max(z - 0.5, 1))}
-                style={{ color: "#fff", padding: "6px" }}
+                style={{ color: "var(--palette-white)", padding: "6px" }}
                 aria-label="Zoom out"
                 disabled={zoomLevel <= 1}
               >
@@ -464,7 +464,7 @@ export function PhotoGallery({ trackingId, evidence, hideTitle }: PhotoGalleryPr
                   setSelectedIndex(null);
                   setZoomLevel(1);
                 }}
-                style={{ color: "#fff", padding: "6px" }}
+                style={{ color: "var(--palette-white)", padding: "6px" }}
                 aria-label="Close photo viewer"
               >
                 <X size={24} />
@@ -484,7 +484,7 @@ export function PhotoGallery({ trackingId, evidence, hideTitle }: PhotoGalleryPr
               style={{
                 position: "absolute",
                 left: "16px",
-                color: "#fff",
+                color: "var(--palette-white)",
                 zIndex: 1010,
                 padding: "10px",
                 borderRadius: "50%",
@@ -507,7 +507,7 @@ export function PhotoGallery({ trackingId, evidence, hideTitle }: PhotoGalleryPr
               style={{
                 position: "absolute",
                 right: "16px",
-                color: "#fff",
+                color: "var(--palette-white)",
                 zIndex: 1010,
                 padding: "10px",
                 borderRadius: "50%",
@@ -570,7 +570,7 @@ export function PhotoGallery({ trackingId, evidence, hideTitle }: PhotoGalleryPr
                 </button>
               </div>
             ) : (
-              <div style={{ color: "#fff", display: "flex", alignItems: "center", gap: "8px" }}>
+              <div style={{ color: "var(--palette-white)", display: "flex", alignItems: "center", gap: "8px" }}>
                 <span>Loading photo…</span>
               </div>
             )}

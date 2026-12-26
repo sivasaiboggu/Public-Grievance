@@ -158,7 +158,7 @@ export default function CitizenReportDetailPage({
           <span>Back to my reports</span>
         </Link>
         <div className="card" style={{ textAlign: "center", padding: "48px 24px" }}>
-          <AlertCircle size={32} color="var(--color-danger, #ef4444)" style={{ margin: "0 auto 12px" }} />
+          <AlertCircle size={32} color="var(--color-danger, var(--palette-red-bright))" style={{ margin: "0 auto 12px" }} />
           <h2 style={{ fontSize: "1.125rem", marginBottom: "8px" }}>Report not found</h2>
           <p className="text-muted" style={{ fontSize: "0.875rem", margin: "0 0 20px 0" }}>{error}</p>
           <Link href="/citizen" className="btn btn-primary">Return to my reports</Link>
@@ -223,7 +223,7 @@ export default function CitizenReportDetailPage({
                 title="Copy reference code"
                 aria-label="Copy reference code"
               >
-                {copied ? <Check size={14} style={{ color: "var(--color-success, #16a34a)" }} /> : <Copy size={14} />}
+                {copied ? <Check size={14} style={{ color: "var(--color-success, var(--palette-green))" }} /> : <Copy size={14} />}
                 <span>{copied ? "Copied" : "Copy"}</span>
               </button>
             </div>
@@ -255,14 +255,14 @@ export default function CitizenReportDetailPage({
                         width: "28px",
                         height: "28px",
                         borderRadius: "50%",
-                        backgroundColor: isPassed ? "var(--color-primary, #2563eb)" : "var(--color-background-subtle, #f1f5f9)",
-                        color: isPassed ? "#ffffff" : "var(--color-text-muted)",
+                        backgroundColor: isPassed ? "var(--color-primary, var(--palette-blue))" : "var(--color-background-subtle, var(--palette-slate-100))",
+                        color: isPassed ? "var(--palette-white)" : "var(--color-text-muted)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
                         fontSize: "0.75rem",
                         fontWeight: 700,
-                        border: isCurrent ? "2px solid #93c5fd" : "none",
+                        border: isCurrent ? "2px solid var(--palette-blue-light)" : "none",
                       }}
                     >
                       {idx + 1}
@@ -289,7 +289,7 @@ export default function CitizenReportDetailPage({
             {getCategorySLA(detail.category).charterLine}
           </p>
           {isClustered && (
-            <p style={{ margin: 0, color: "var(--primary, #0284c7)", fontWeight: 500 }}>
+            <p style={{ margin: 0, color: "var(--primary, var(--palette-sky))", fontWeight: 500 }}>
               Nearby reports may describe the same issue. An officer checks possible matches.
             </p>
           )}
@@ -334,7 +334,7 @@ export default function CitizenReportDetailPage({
               borderRadius: "8px",
               overflow: "hidden",
               border: "1px solid var(--border)",
-              backgroundColor: "var(--bg-subtle, #f8fafc)",
+              backgroundColor: "var(--bg-subtle, var(--palette-slate-50))",
               marginBottom: "10px",
             }}
           >
@@ -376,7 +376,7 @@ export default function CitizenReportDetailPage({
                 Add another photo
               </button>
             ) : (
-              <div style={{ backgroundColor: "var(--color-background-subtle, #f8fafc)", padding: "16px", borderRadius: "8px", border: "1px solid var(--border)" }}>
+              <div style={{ backgroundColor: "var(--color-background-subtle, var(--palette-slate-50))", padding: "16px", borderRadius: "8px", border: "1px solid var(--border)" }}>
                 <PhotoUploader
                   photo={newPhoto}
                   onPhotoSelected={(f) => setNewPhoto(f)}
@@ -419,7 +419,7 @@ export default function CitizenReportDetailPage({
                   style={{
                     padding: "12px 16px",
                     borderRadius: "8px",
-                    backgroundColor: "var(--color-background-subtle, #f8fafc)",
+                    backgroundColor: "var(--color-background-subtle, var(--palette-slate-50))",
                     border: "1px solid var(--color-border)",
                   }}
                 >
@@ -464,7 +464,7 @@ export default function CitizenReportDetailPage({
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleReopen} style={{ display: "flex", flexDirection: "column", gap: "12px", backgroundColor: "var(--color-background-subtle, #f8fafc)", padding: "16px", borderRadius: "8px", border: "1px solid var(--border)" }}>
+              <form onSubmit={handleReopen} style={{ display: "flex", flexDirection: "column", gap: "12px", backgroundColor: "var(--color-background-subtle, var(--palette-slate-50))", padding: "16px", borderRadius: "8px", border: "1px solid var(--border)" }}>
                 <label className="field-label" htmlFor="reopen-reason">Explain why this report should be reopened</label>
                 <textarea
                   id="reopen-reason"

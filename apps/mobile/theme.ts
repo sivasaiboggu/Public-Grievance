@@ -1,34 +1,5 @@
-export const colors = {
-  bgPage: "#F3F6F7",
-  bgSurface: "#FFFFFF",
-  bgSubtle: "#EAF0F3",
-  border: "#D5DFE5",
-  borderFocus: "#103F65",
-
-  textInk: "#112E46",
-  textMuted: "#4C6070",
-  textInverse: "#FFFFFF",
-
-  action: "#00665A",
-  primary: "#103F65",
-  primaryHover: "#092F50",
-  primaryTint: "#E6F1F7",
-  primaryText: "#123C62",
-
-  priorityCritical: "#B42318",
-  priorityCriticalBg: "#FEE4E2",
-  priorityHigh: "#C2540A",
-  priorityHighBg: "#FEF0C7",
-  priorityMedium: "#9A6700",
-  priorityMediumBg: "#FEF7C3",
-  priorityLow: "#2F6F4F",
-  priorityLowBg: "#EAF5EE",
-
-  success: "#1E7A4C",
-  successBg: "#EAF5EE",
-  error: "#B42318",
-  errorBg: "#FEE4E2",
-};
+import { colors } from "../../packages/tokens/mobile";
+export { colors };
 
 export const theme = {
   light: colors,
@@ -74,11 +45,11 @@ export const PLAIN_STATUS_LABELS: Record<string, string> = {
 };
 
 export const STATUS_DOT_COLORS: Record<string, string> = {
-  submitted: "#C2540A",
-  under_review: "#9A6700",
-  in_progress: "#103F65",
-  resolved: "#1E7A4C",
-  rejected: "#4C6070",
+  submitted: colors.priorityHigh,
+  under_review: colors.priorityMedium,
+  in_progress: colors.primary,
+  resolved: colors.success,
+  rejected: colors.textMuted,
 };
 
 export const PLAIN_ROLE_LABELS: Record<string, string> = {

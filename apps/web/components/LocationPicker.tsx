@@ -14,8 +14,8 @@ interface LocationPickerProps {
   onLandmarkChange: (text: string) => void;
 }
 
-// Default viewport center when no coordinates have been chosen yet (Bengaluru municipal area)
-const DEFAULT_VIEWPORT_CENTER: [number, number] = [12.9716, 77.5946];
+// Default viewport center when no coordinates have been chosen yet (Kochi demo area)
+const DEFAULT_VIEWPORT_CENTER: [number, number] = [9.9674, 76.2456];
 
 export function LocationPicker({
   latitude,
@@ -85,8 +85,8 @@ export function LocationPicker({
       // Custom SVG Pin Icon
       const pinSvg = `
         <svg width="32" height="42" viewBox="0 0 32 42" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M16 0C7.16344 0 0 7.16344 0 16C0 27.5 16 42 16 42C16 42 32 27.5 32 16C32 7.16344 24.8366 0 16 0Z" fill="#1D4ED8"/>
-          <circle cx="16" cy="16" r="6" fill="#FFFFFF"/>
+          <path d="M16 0C7.16344 0 0 7.16344 0 16C0 27.5 16 42 16 42C16 42 32 27.5 32 16C32 7.16344 24.8366 0 16 0Z" fill="var(--palette-royal)"/>
+          <circle cx="16" cy="16" r="6" fill="var(--palette-white)"/>
         </svg>
       `;
       const customIcon = leaflet.divIcon({
@@ -113,8 +113,8 @@ export function LocationPicker({
           const circle = leaflet
             .circle([latitude, longitude], {
               radius: accuracy,
-              color: "#1D4ED8",
-              fillColor: "#1D4ED8",
+              color: "var(--palette-royal)",
+              fillColor: "var(--palette-royal)",
               fillOpacity: 0.12,
               weight: 1.5,
             })
@@ -173,8 +173,8 @@ export function LocationPicker({
       if (!markerRef.current) {
         const pinSvg = `
           <svg width="32" height="42" viewBox="0 0 32 42" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M16 0C7.16344 0 0 7.16344 0 16C0 27.5 16 42 16 42C16 42 32 27.5 32 16C32 7.16344 24.8366 0 16 0Z" fill="#1D4ED8"/>
-            <circle cx="16" cy="16" r="6" fill="#FFFFFF"/>
+            <path d="M16 0C7.16344 0 0 7.16344 0 16C0 27.5 16 42 16 42C16 42 32 27.5 32 16C32 7.16344 24.8366 0 16 0Z" fill="var(--palette-royal)"/>
+            <circle cx="16" cy="16" r="6" fill="var(--palette-white)"/>
           </svg>
         `;
         const customIcon = leaflet.divIcon({
@@ -200,8 +200,8 @@ export function LocationPicker({
           circleRef.current = leaflet
             .circle(pos, {
               radius: accuracy,
-              color: "#1D4ED8",
-              fillColor: "#1D4ED8",
+              color: "var(--palette-royal)",
+              fillColor: "var(--palette-royal)",
               fillOpacity: 0.12,
               weight: 1.5,
             })
@@ -561,7 +561,7 @@ export function LocationPicker({
                   id="manual-lat"
                   type="number"
                   step="0.000001"
-                  placeholder="e.g. 12.9716"
+                  placeholder="e.g. 9.9674"
                   value={manualLat}
                   onChange={(e) => setManualLat(e.target.value)}
                   style={{ minHeight: "40px", fontSize: "0.8125rem" }}
@@ -575,7 +575,7 @@ export function LocationPicker({
                   id="manual-lng"
                   type="number"
                   step="0.000001"
-                  placeholder="e.g. 77.5946"
+                  placeholder="e.g. 76.2456"
                   value={manualLng}
                   onChange={(e) => setManualLng(e.target.value)}
                   style={{ minHeight: "40px", fontSize: "0.8125rem" }}

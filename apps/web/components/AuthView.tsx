@@ -56,7 +56,7 @@ export function AuthView({ onSignIn, onRegister, busy, error }: AuthViewProps) {
       <div className="auth-hero-pane">
         <div>
           <div style={{ display: "inline-flex", alignItems: "center", gap: "8px", marginBottom: "32px", opacity: 0.95 }}>
-            <GridMarkIcon size={22} style={{ color: "#ffffff" }} />
+            <GridMarkIcon size={22} style={{ color: "var(--palette-white)" }} />
             <span style={{ fontSize: "1.1rem", fontWeight: 700, letterSpacing: "-0.01em" }}>
               GrievanceGrid
             </span>
@@ -70,19 +70,19 @@ export function AuthView({ onSignIn, onRegister, busy, error }: AuthViewProps) {
           <ul className="auth-feature-list">
             <li className="auth-feature-item">
               <span className="auth-feature-bullet">
-                <CheckCircleIcon size={14} style={{ color: "#ffffff" }} />
+                <CheckCircleIcon size={14} style={{ color: "var(--palette-white)" }} />
               </span>
               <span>Tamper-evident status audit log for every filed report</span>
             </li>
             <li className="auth-feature-item">
               <span className="auth-feature-bullet">
-                <CheckCircleIcon size={14} style={{ color: "#ffffff" }} />
+                <CheckCircleIcon size={14} style={{ color: "var(--palette-white)" }} />
               </span>
               <span>Verified resolutions certified by municipal officers</span>
             </li>
             <li className="auth-feature-item">
               <span className="auth-feature-bullet">
-                <CheckCircleIcon size={14} style={{ color: "#ffffff" }} />
+                <CheckCircleIcon size={14} style={{ color: "var(--palette-white)" }} />
               </span>
               <span>Mobile-first tracking across all modern devices</span>
             </li>
@@ -98,7 +98,7 @@ export function AuthView({ onSignIn, onRegister, busy, error }: AuthViewProps) {
       <div className="auth-form-pane">
         <div className="auth-form-header">
           <div style={{ display: "inline-flex", alignItems: "center", gap: "8px", marginBottom: "12px" }}>
-            <GridMarkIcon size={24} style={{ color: "var(--civic-600, #1d4ed8)" }} />
+            <GridMarkIcon size={24} style={{ color: "var(--civic-600, var(--palette-royal))" }} />
             <span style={{ fontSize: "1.3rem", letterSpacing: "-0.02em" }}>
               <strong style={{ fontWeight: 700 }}>Grievance</strong>
               <span style={{ fontWeight: 400 }}>Grid</span>

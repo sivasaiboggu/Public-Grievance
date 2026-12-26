@@ -343,7 +343,7 @@ export default function ReportStepperPage() {
                         : "var(--bg-subtle)",
                     color:
                       selectedCategoryMeta.photo_rule === "required"
-                        ? "var(--priority-high, #C2540A)"
+                        ? "var(--priority-high, var(--palette-orange))"
                         : "var(--text-muted)",
                   }}
                 >

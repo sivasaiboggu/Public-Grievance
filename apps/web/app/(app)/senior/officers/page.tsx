@@ -331,7 +331,7 @@ export default function SeniorOfficersPage() {
                   fontSize: "12px",
                   fontWeight: period === p ? 600 : 400,
                   backgroundColor: period === p ? "var(--primary)" : "var(--bg-surface)",
-                  color: period === p ? "#ffffff" : "var(--text-ink)",
+                  color: period === p ? "var(--palette-white)" : "var(--text-ink)",
                   border: "none",
                   cursor: "pointer",
                 }}

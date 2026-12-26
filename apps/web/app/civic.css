@@ -1,18 +1,18 @@
 :root {
-  --navy: #102f4b;
-  --teal: #00665a;
-  --gold: #e59831;
-  --paper: #fff8eb;
-  --bg-page: #f3f6f7;
-  --bg-subtle: #eaf0f3;
-  --border: #d5dfe5;
-  --text-ink: #112e46;
-  --text-muted: #4c6070;
-  --primary: #103f65;
-  --primary-hover: #092f50;
-  --primary-text: #123c62;
-  --primary-tint: #e6f1f7;
-  --border-focus: #14759a;
+  --navy: var(--palette-navy);
+  --teal: var(--palette-teal);
+  --gold: var(--palette-gold);
+  --paper: var(--palette-paper);
+  --bg-page: var(--palette-page);
+  --bg-subtle: var(--palette-subtle);
+  --border: var(--palette-border);
+  --text-ink: var(--palette-ink);
+  --text-muted: var(--palette-muted);
+  --primary: var(--palette-navy-primary);
+  --primary-hover: var(--palette-navy-hover);
+  --primary-text: var(--palette-navy-text);
+  --primary-tint: var(--palette-navy-tint);
+  --border-focus: var(--palette-focus);
   --color-primary: var(--primary);
   --color-text: var(--text-ink);
   --color-border: var(--border);
@@ -98,7 +98,7 @@ input {
   gap: 8px;
 }
 .utility i {
-  border-right: 1px solid #ffffff65;
+  border-right: 1px solid var(--palette-white-soft);
   height: 14px;
   margin-inline: 6px;
 }
@@ -113,7 +113,7 @@ input {
 }
 .utility button[aria-pressed="true"],
 .utility button:hover {
-  background: #ffffff19;
+  background: var(--palette-white-faint);
 }
 .utility a,
 .portal footer a {
@@ -204,7 +204,7 @@ input {
   isolation: isolate;
   position: relative;
   background: var(--paper);
-  border-block: 1px solid #dfdfd4;
+  border-block: 1px solid var(--palette-stone-soft);
   overflow: hidden;
 }
 .harbour {
@@ -213,7 +213,7 @@ input {
   width: 62%;
   z-index: -1;
   background: url(/images/kochi.webp) right center/cover no-repeat;
-  mask-image: linear-gradient(to right, transparent, #000 27%);
+  mask-image: linear-gradient(to right, transparent, var(--palette-black) 27%);
   animation: tide 0.95s var(--ease);
 }
 .intro {
@@ -247,7 +247,7 @@ input {
 .intro p,
 .auth-hero-pane p {
   font-size: 1.21rem;
-  color: #354d5d;
+  color: var(--palette-blue-grey);
   max-width: min(425px, 90%);
   line-height: 1.48;
 }
@@ -265,11 +265,11 @@ input {
   background: var(--teal);
 }
 .actions .btn-primary:hover {
-  background: #004f46;
+  background: var(--palette-teal-deep);
 }
 .actions .btn-secondary {
   border-color: var(--navy);
-  background: #fffcf5;
+  background: var(--palette-paper-light);
 }
 .actions .btn-secondary:hover {
   background: white;
@@ -310,7 +310,7 @@ input {
 }
 .categories button:hover {
   transform: translateY(-3px);
-  box-shadow: 0 8px 24px #102f4b0e;
+  box-shadow: 0 8px 24px var(--palette-shadow-soft);
   border-color: var(--teal);
 }
 .categories span {
@@ -318,22 +318,22 @@ input {
   place-items: center;
   width: 52px;
   height: 52px;
-  background: #fff0d8;
-  color: #a35317;
+  background: var(--palette-gold-tint);
+  color: var(--palette-orange-ink);
   border-radius: 50%;
   margin-bottom: 10px;
 }
 .categories button:nth-child(2) span {
-  background: #e2f5e9;
-  color: #15704f;
+  background: var(--palette-green-tint);
+  color: var(--palette-green-ink);
 }
 .categories button:nth-child(3) span {
-  background: #e2f2fc;
-  color: #126897;
+  background: var(--palette-blue-pale);
+  color: var(--palette-blue-ink);
 }
 .categories button:last-child span {
-  background: #e9edf5;
-  color: #3e5278;
+  background: var(--palette-indigo-tint);
+  color: var(--palette-indigo-ink);
 }
 .categories button > svg {
   position: absolute;
@@ -425,7 +425,7 @@ input {
   animation: enter 0.32s var(--ease);
 }
 .portal dialog::backdrop {
-  background: #071e35a6;
+  background: var(--palette-overlay);
 }
 .close {
   position: absolute;
@@ -516,7 +516,7 @@ input {
 }
 .app-main .divided-item:hover {
   border-left-color: var(--teal);
-  background: #f6fbfa;
+  background: var(--palette-teal-light);
 }
 .app-main .status-indicator {
   font-weight: 650;
@@ -554,7 +554,7 @@ input {
   transition: width 0.35s var(--ease);
 }
 .stepper-header + .card label:has(input[type="radio"]:checked) {
-  background: #eff9f6 !important;
+  background: var(--palette-teal-wash) !important;
   border-color: var(--teal) !important;
 }
 @keyframes tide {
@@ -592,7 +592,7 @@ input {
   .harbour {
     width: 59%;
     background-position: 72% center;
-    mask-image: linear-gradient(to right, transparent, #000 34%);
+    mask-image: linear-gradient(to right, transparent, var(--palette-black) 34%);
   }
   .actions button {
     padding-inline: 15px;
@@ -628,7 +628,7 @@ input {
     gap: 0;
     background: white;
     z-index: 4;
-    box-shadow: 0 8px 16px #122b4517;
+    box-shadow: 0 8px 16px var(--palette-shadow-card);
     animation: enter 0.2s var(--ease);
   }
   .mast nav a {
@@ -642,7 +642,7 @@ input {
   }
   .harbour {
     width: 55%;
-    mask-image: linear-gradient(to right, transparent, #000 44%);
+    mask-image: linear-gradient(to right, transparent, var(--palette-black) 44%);
   }
   .actions {
     gap: 9px;
@@ -746,7 +746,7 @@ input {
     margin-top: 0;
     background-size: 100% auto;
     background-position: right bottom;
-    mask-image: linear-gradient(transparent, #000 28%);
+    mask-image: linear-gradient(transparent, var(--palette-black) 28%);
   }
   .directory,
   #process,
@@ -833,8 +833,8 @@ input {
     background: linear-gradient(
       100deg,
       var(--paper) 30%,
-      #fff8ebed 55%,
-      #fff8eb55
+      var(--palette-paper-cover) 55%,
+      var(--palette-paper-fade)
     );
   }
   .app-main .page-container {
@@ -911,7 +911,7 @@ input {
 .hint {
   border-left: 3px solid var(--teal);
   padding: 14px;
-  background: #edf7f4;
+  background: var(--palette-teal-pale);
   font-size: 0.94rem;
   color: var(--text-ink);
 }
@@ -920,7 +920,7 @@ input {
 }
 .receipt {
   border-left: 3px solid var(--teal);
-  background: #e7f7ef;
+  background: var(--palette-emerald-pale);
   margin-bottom: 14px;
   padding: 14px;
   display: flex;

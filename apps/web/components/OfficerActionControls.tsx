@@ -237,7 +237,7 @@ export function OfficerActionControls({
               alignItems: "center",
               justifyContent: "space-between",
               padding: "10px 12px",
-              backgroundColor: "var(--bg-subtle, #f8fafc)",
+              backgroundColor: "var(--bg-subtle, var(--palette-slate-50))",
               border: "1px solid var(--border)",
               borderRadius: "var(--radius-sm)",
               gap: "8px",
@@ -364,7 +364,7 @@ export function OfficerActionControls({
                       borderRadius: "var(--radius-sm)",
                       border: "1px solid var(--border)",
                       boxSizing: "border-box",
-                      backgroundColor: "var(--bg-subtle, #f8fafc)",
+                      backgroundColor: "var(--bg-subtle, var(--palette-slate-50))",
                     }}
                   />
                 </div>
@@ -404,7 +404,7 @@ export function OfficerActionControls({
                             backgroundColor: isSelected
                               ? "var(--primary-subtle, rgba(29, 78, 216, 0.1))"
                               : isHighlighted
-                              ? "var(--bg-subtle, #f1f5f9)"
+                              ? "var(--bg-subtle, var(--palette-slate-100))"
                               : "transparent",
                             display: "flex",
                             justifyContent: "space-between",
@@ -470,7 +470,7 @@ export function OfficerActionControls({
                             backgroundColor: isSelected
                               ? "var(--primary-subtle, rgba(29, 78, 216, 0.1))"
                               : isHighlighted
-                              ? "var(--bg-subtle, #f1f5f9)"
+                              ? "var(--bg-subtle, var(--palette-slate-100))"
                               : "transparent",
                             display: "flex",
                             justifyContent: "space-between",

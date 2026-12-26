@@ -20,12 +20,12 @@ export default function NotFound() {
           width: "48px",
           height: "48px",
           borderRadius: "50%",
-          backgroundColor: "var(--color-bg-subtle, #F4F5F7)",
+          backgroundColor: "var(--color-bg-subtle, var(--palette-grey-pale))",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           marginBottom: "16px",
-          color: "var(--color-text-muted, #5B5F66)",
+          color: "var(--color-text-muted, var(--palette-grey))",
         }}
       >
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -36,18 +36,18 @@ export default function NotFound() {
         </svg>
       </div>
 
-      <h1 style={{ fontSize: "1.25rem", fontWeight: 600, color: "var(--color-text, #111315)", margin: "0 0 8px 0" }}>
+      <h1 style={{ fontSize: "1.25rem", fontWeight: 600, color: "var(--color-text, var(--palette-charcoal))", margin: "0 0 8px 0" }}>
         Page not found
       </h1>
-      <p style={{ fontSize: "0.9375rem", color: "var(--color-text-muted, #5B5F66)", margin: "0 0 24px 0", maxWidth: "420px" }}>
+      <p style={{ fontSize: "0.9375rem", color: "var(--color-text-muted, var(--palette-grey))", margin: "0 0 24px 0", maxWidth: "420px" }}>
         The page you are looking for does not exist or may have been moved.
       </p>
 
       <Link
         href="/"
         style={{
-          backgroundColor: "var(--color-primary, #1D4ED8)",
-          color: "#ffffff",
+          backgroundColor: "var(--color-primary, var(--palette-royal))",
+          color: "var(--palette-white)",
           padding: "8px 16px",
           borderRadius: "6px",
           textDecoration: "none",

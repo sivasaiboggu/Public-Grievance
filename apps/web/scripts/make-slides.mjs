@@ -60,7 +60,7 @@ for (const def of slideDefs) {
   }
 
   const baseName = path.parse(def.file).name;
-  console.log(`Processing ${def.file}...`);
+  console.info(`Processing ${def.file}...`);
   const image = sharp(srcPath);
   const metadata = await image.metadata();
 
@@ -122,4 +122,4 @@ for (const def of slideDefs) {
 
 const slidesJsonPath = path.join(projectRoot, 'public', 'images', 'auth', 'slides.json');
 fs.writeFileSync(slidesJsonPath, JSON.stringify(slidesOutput, null, 2), 'utf-8');
-console.log(`Wrote slides configuration to ${slidesJsonPath}`);
+console.info(`Wrote slides configuration to ${slidesJsonPath}`);

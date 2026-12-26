@@ -736,7 +736,7 @@ export default function OfficerWorkspacePage() {
                         <span
                           style={{
                             background: "var(--primary)",
-                            color: "#fff",
+                            color: "var(--palette-white)",
                             borderRadius: "10px",
                             padding: "0 6px",
                             fontSize: "10px",
@@ -888,8 +888,8 @@ export default function OfficerWorkspacePage() {
                       <span
                         style={{
                           fontSize: "11px",
-                          backgroundColor: "var(--priority-high-bg, #FEF0C7)",
-                          color: "var(--priority-high, #C2540A)",
+                          backgroundColor: "var(--priority-high-bg, var(--palette-amber-tint))",
+                          color: "var(--priority-high, var(--palette-orange))",
                           padding: "2px 8px",
                           borderRadius: "12px",
                           display: "inline-flex",
@@ -1296,7 +1296,7 @@ export default function OfficerWorkspacePage() {
                                 padding: "2px 6px",
                                 borderRadius: "4px",
                                 backgroundColor: "rgba(194, 84, 10, 0.15)",
-                                color: "var(--priority-high, #C2540A)",
+                                color: "var(--priority-high, var(--palette-orange))",
                               }}
                             >
                               Look closer
@@ -1331,7 +1331,7 @@ export default function OfficerWorkspacePage() {
                                   borderRadius: "var(--radius-sm)",
                                   border: "1px solid var(--border)",
                                   backgroundColor: authPred.feedback === "right" ? "var(--primary)" : "var(--bg-surface)",
-                                  color: authPred.feedback === "right" ? "#ffffff" : "var(--text-ink)",
+                                  color: authPred.feedback === "right" ? "var(--palette-white)" : "var(--text-ink)",
                                   cursor: "pointer",
                                   fontWeight: 500,
                                 }}
@@ -1389,7 +1389,7 @@ export default function OfficerWorkspacePage() {
                               borderRadius: "var(--radius-sm)",
                               border: "1px solid var(--border)",
                               backgroundColor: p.feedback === "right" ? "var(--primary)" : "var(--bg-surface)",
-                              color: p.feedback === "right" ? "#ffffff" : "var(--text-ink)",
+                              color: p.feedback === "right" ? "var(--palette-white)" : "var(--text-ink)",
                               cursor: "pointer",
                               fontWeight: 500,
                             }}

@@ -199,19 +199,19 @@ export function NotificationsBell({ auth }: { auth: Auth | null }) {
           gap: "10px",
           padding: "12px 16px",
           borderBottom: "1px solid var(--border)",
-          backgroundColor: n.read ? "#ffffff" : "var(--primary-tint, #f0f4ff)",
+          backgroundColor: n.read ? "var(--palette-white)" : "var(--primary-tint, var(--palette-blue-wash))",
           cursor: "pointer",
           textAlign: "left",
           transition: "background-color 120ms ease",
           outline: "none",
         }}
         onMouseEnter={(e) => {
-          e.currentTarget.style.backgroundColor = "var(--bg-subtle, #f5f4f0)";
+          e.currentTarget.style.backgroundColor = "var(--bg-subtle, var(--palette-sand))";
         }}
         onMouseLeave={(e) => {
           e.currentTarget.style.backgroundColor = n.read
-            ? "#ffffff"
-            : "var(--primary-tint, #f0f4ff)";
+            ? "var(--palette-white)"
+            : "var(--primary-tint, var(--palette-blue-wash))";
         }}
       >
         {/* Unread indicator dot */}
@@ -221,7 +221,7 @@ export function NotificationsBell({ auth }: { auth: Auth | null }) {
               width: "7px",
               height: "7px",
               borderRadius: "50%",
-              backgroundColor: n.read ? "transparent" : "var(--primary, #1D4ED8)",
+              backgroundColor: n.read ? "transparent" : "var(--primary, var(--palette-royal))",
             }}
           />
         </div>
@@ -285,8 +285,8 @@ export function NotificationsBell({ auth }: { auth: Auth | null }) {
               minWidth: "15px",
               height: "15px",
               padding: "0 3px",
-              backgroundColor: "var(--priority-high, #C2540A)",
-              color: "#ffffff",
+              backgroundColor: "var(--priority-high, var(--palette-orange))",
+              color: "var(--palette-white)",
               borderRadius: "9999px",
               fontSize: "0.625rem",
               fontWeight: 700,
@@ -294,7 +294,7 @@ export function NotificationsBell({ auth }: { auth: Auth | null }) {
               alignItems: "center",
               justifyContent: "center",
               lineHeight: 1,
-              boxShadow: "0 0 0 2px var(--bg-surface, #ffffff)",
+              boxShadow: "0 0 0 2px var(--bg-surface, var(--palette-white))",
               pointerEvents: "none",
             }}
           >
@@ -314,7 +314,7 @@ export function NotificationsBell({ auth }: { auth: Auth | null }) {
             width: "380px",
             maxWidth: "calc(100vw - 32px)",
             maxHeight: "480px",
-            backgroundColor: "#ffffff",
+            backgroundColor: "var(--palette-white)",
             border: "1px solid var(--border)",
             borderRadius: "var(--radius-md)",
             boxShadow: "0 8px 24px rgba(21, 23, 28, 0.1)",
@@ -334,7 +334,7 @@ export function NotificationsBell({ auth }: { auth: Auth | null }) {
               borderBottom: "1px solid var(--border)",
               position: "sticky",
               top: 0,
-              backgroundColor: "#ffffff",
+              backgroundColor: "var(--palette-white)",
               zIndex: 1,
             }}
           >
@@ -392,7 +392,7 @@ export function NotificationsBell({ auth }: { auth: Auth | null }) {
                         fontSize: "0.6875rem",
                         fontWeight: 600,
                         color: "var(--text-muted)",
-                        backgroundColor: "var(--bg-subtle, #f6f5f2)",
+                        backgroundColor: "var(--bg-subtle, var(--palette-stone-wash))",
                       }}
                     >
                       Today
@@ -409,7 +409,7 @@ export function NotificationsBell({ auth }: { auth: Auth | null }) {
                         fontSize: "0.6875rem",
                         fontWeight: 600,
                         color: "var(--text-muted)",
-                        backgroundColor: "var(--bg-subtle, #f6f5f2)",
+                        backgroundColor: "var(--bg-subtle, var(--palette-stone-wash))",
                       }}
                     >
                       Earlier

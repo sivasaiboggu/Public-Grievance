@@ -270,8 +270,8 @@ export default function SeniorDashboardPage() {
             margin: 0 !important;
             max-width: 100% !important;
             font-size: 11pt !important;
-            color: #000 !important;
-            background: #fff !important;
+            color: var(--palette-black) !important;
+            background: var(--palette-white) !important;
           }
           .recharts-wrapper {
             max-width: 100% !important;
@@ -428,7 +428,7 @@ export default function SeniorDashboardPage() {
                   marginBottom: "8px",
                 }}
               >
-                <AlertTriangle size={15} color="var(--priority-high, #C2540A)" />
+                <AlertTriangle size={15} color="var(--priority-high, var(--palette-orange))" />
                 <span>Needs attention</span>
               </div>
               <ul
@@ -522,7 +522,7 @@ export default function SeniorDashboardPage() {
                 style={{
                   fontSize: "1.75rem",
                   fontWeight: 600,
-                  color: data.summary.overdue.value > 0 ? "var(--priority-high, #C2540A)" : "var(--text-ink)",
+                  color: data.summary.overdue.value > 0 ? "var(--priority-high, var(--palette-orange))" : "var(--text-ink)",
                   margin: "4px 0",
                   fontVariantNumeric: "tabular-nums",
                 }}
@@ -664,7 +664,7 @@ export default function SeniorDashboardPage() {
                       <Bar
                         dataKey="reports"
                         name="Reports"
-                        fill="#93c5fd"
+                        fill="var(--palette-blue-light)"
                         barSize={8}
                         radius={[2, 2, 0, 0]}
                         isAnimationActive={false}
@@ -673,7 +673,7 @@ export default function SeniorDashboardPage() {
                         type="monotone"
                         dataKey="rolling_avg"
                         name="7-day average"
-                        stroke="#1d4ed8"
+                        stroke="var(--palette-royal)"
                         strokeWidth={2}
                         dot={false}
                         isAnimationActive={false}
@@ -725,7 +725,7 @@ export default function SeniorDashboardPage() {
                         fontSize: "0.8rem",
                       }}
                     />
-                    <Bar dataKey="count" name="Reports" fill="#1d4ed8" radius={[0, 4, 4, 0]} isAnimationActive={false} />
+                    <Bar dataKey="count" name="Reports" fill="var(--palette-royal)" radius={[0, 4, 4, 0]} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -754,11 +754,11 @@ export default function SeniorDashboardPage() {
               </h3>
               <div style={{ display: "flex", gap: "14px", fontSize: "12px", color: "var(--text-muted)" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
-                  <div style={{ width: "10px", height: "10px", backgroundColor: "#1e7a4c", borderRadius: "2px" }} />
+                  <div style={{ width: "10px", height: "10px", backgroundColor: "var(--palette-success)", borderRadius: "2px" }} />
                   <span>On time</span>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
-                  <div style={{ width: "10px", height: "10px", backgroundColor: "#c2540a", borderRadius: "2px" }} />
+                  <div style={{ width: "10px", height: "10px", backgroundColor: "var(--palette-orange)", borderRadius: "2px" }} />
                   <span>Late</span>
                 </div>
               </div>
@@ -785,7 +785,7 @@ export default function SeniorDashboardPage() {
                     dataKey="fixed_on_time"
                     name="On time"
                     stackId="a"
-                    fill="#1e7a4c"
+                    fill="var(--palette-success)"
                     radius={[0, 0, 0, 0]}
                     isAnimationActive={false}
                   />
@@ -793,7 +793,7 @@ export default function SeniorDashboardPage() {
                     dataKey="fixed_late"
                     name="Late"
                     stackId="a"
-                    fill="#c2540a"
+                    fill="var(--palette-orange)"
                     radius={[4, 4, 0, 0]}
                     isAnimationActive={false}
                   />
@@ -929,7 +929,7 @@ export default function SeniorDashboardPage() {
                           padding: "10px 12px",
                           textAlign: "right",
                           fontWeight: t.overdue > 0 ? 600 : 400,
-                          color: t.overdue > 0 ? "var(--priority-high, #C2540A)" : "var(--text-muted)",
+                          color: t.overdue > 0 ? "var(--priority-high, var(--palette-orange))" : "var(--text-muted)",
                           fontVariantNumeric: "tabular-nums",
                         }}
                       >
@@ -1001,7 +1001,7 @@ export default function SeniorDashboardPage() {
                         <div style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
                           <span
                             style={{
-                              color: r.days_overdue > 0 ? "var(--priority-high, #C2540A)" : "var(--text-muted)",
+                              color: r.days_overdue > 0 ? "var(--priority-high, var(--palette-orange))" : "var(--text-muted)",
                               fontWeight: r.days_overdue > 0 ? 600 : 400,
                             }}
                           >

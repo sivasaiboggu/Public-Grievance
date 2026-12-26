@@ -85,15 +85,15 @@ export function SeniorDeadlineModal({
         style={{
           width: "100%",
           maxWidth: "460px",
-          backgroundColor: "var(--bg-surface, #ffffff)",
+          backgroundColor: "var(--bg-surface, var(--palette-white))",
           borderRadius: "var(--radius-lg, 12px)",
           boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)",
-          border: "1px solid var(--border, #e2e8f0)",
+          border: "1px solid var(--border, var(--palette-slate-200))",
           overflow: "hidden",
         }}
       >
         {/* Urgent header accent bar */}
-        <div style={{ height: "4px", backgroundColor: "var(--danger, #ef4444)" }} />
+        <div style={{ height: "4px", backgroundColor: "var(--danger, var(--palette-red-bright))" }} />
 
         <div style={{ padding: "24px" }}>
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "12px" }}>
@@ -107,7 +107,7 @@ export function SeniorDeadlineModal({
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  color: "var(--danger, #ef4444)",
+                  color: "var(--danger, var(--palette-red-bright))",
                   flexShrink: 0,
                 }}
               >
@@ -118,7 +118,7 @@ export function SeniorDeadlineModal({
                 style={{
                   fontSize: "1.0625rem",
                   fontWeight: 600,
-                  color: "var(--text-ink, #0f172a)",
+                  color: "var(--text-ink, var(--palette-slate-900))",
                   margin: 0,
                   lineHeight: 1.3,
                 }}
@@ -135,7 +135,7 @@ export function SeniorDeadlineModal({
                 border: "none",
                 padding: "6px",
                 cursor: "pointer",
-                color: "var(--text-muted, #64748b)",
+                color: "var(--text-muted, var(--palette-slate-500))",
                 borderRadius: "6px",
               }}
             >
@@ -148,24 +148,24 @@ export function SeniorDeadlineModal({
             style={{
               marginTop: "16px",
               padding: "12px 14px",
-              backgroundColor: "var(--bg-subtle, #f8fafc)",
+              backgroundColor: "var(--bg-subtle, var(--palette-slate-50))",
               borderRadius: "8px",
-              border: "1px solid var(--border-subtle, #f1f5f9)",
+              border: "1px solid var(--border-subtle, var(--palette-slate-100))",
               fontSize: "0.875rem",
               lineHeight: 1.5,
-              color: "var(--text-ink, #1e293b)",
+              color: "var(--text-ink, var(--palette-slate-800))",
             }}
           >
             <p style={{ margin: 0 }}>
               <span style={{ fontWeight: 600 }}>{alert.category_label || alert.category}</span>
               {alert.location ? `, ${alert.location}` : ""}.
             </p>
-            <p style={{ margin: "4px 0 0", color: "var(--danger, #ef4444)", fontWeight: 500 }}>
+            <p style={{ margin: "4px 0 0", color: "var(--danger, var(--palette-red-bright))", fontWeight: 500 }}>
               {alert.overdue_hours} hours overdue.
             </p>
           </div>
 
-          <p style={{ margin: "14px 0 0", fontSize: "0.8125rem", color: "var(--text-secondary, #475569)", lineHeight: 1.45 }}>
+          <p style={{ margin: "14px 0 0", fontSize: "0.8125rem", color: "var(--text-secondary, var(--palette-slate-600))", lineHeight: 1.45 }}>
             This incident has exceeded its resolution deadline and requires senior authority review or officer escalation.
           </p>
 

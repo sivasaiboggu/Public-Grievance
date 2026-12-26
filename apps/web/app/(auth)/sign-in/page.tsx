@@ -181,7 +181,7 @@ export default function SignInPage() {
                   href="/forgot-password"
                   style={{
                     fontSize: "0.8125rem",
-                    color: "var(--color-primary, #2563eb)",
+                    color: "var(--color-primary, var(--palette-blue))",
                     textDecoration: "none",
                   }}
                 >

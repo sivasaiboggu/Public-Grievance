@@ -184,7 +184,7 @@ class MobileErrorBoundary extends React.Component<
             onPress={() => this.setState({ hasError: false })}
             style={{ backgroundColor: colors.primary, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 6 }}
           >
-            <Text style={{ color: "#ffffff", fontWeight: "600", fontSize: 14 }}>Try again</Text>
+            <Text style={{ color: colors.textInverse, fontWeight: "600", fontSize: 14 }}>Try again</Text>
           </Pressable>
         </SafeAreaView>
       );
@@ -882,9 +882,9 @@ function AppContent() {
                     style={{
                       flexDirection: "row",
                       justifyContent: "space-between",
-                      backgroundColor: sla.isOverdue ? "#fff7ed" : colors.bgSubtle,
+                      backgroundColor: sla.isOverdue ? colors.overdueBg : colors.bgSubtle,
                       borderWidth: 1,
-                      borderColor: sla.isOverdue ? "#fdba74" : colors.border,
+                      borderColor: sla.isOverdue ? colors.overdueBorder : colors.border,
                       borderRadius: 6,
                       padding: 10,
                       marginTop: 10,
@@ -897,7 +897,7 @@ function AppContent() {
                         style={{
                           fontSize: 12,
                           fontWeight: "600",
-                          color: sla.firstResponseText.includes("overdue") ? "#c2540a" : colors.textInk,
+                          color: sla.firstResponseText.includes("overdue") ? colors.priorityHigh : colors.textInk,
                           marginTop: 2,
                         }}
                       >
@@ -910,7 +910,7 @@ function AppContent() {
                         style={{
                           fontSize: 12,
                           fontWeight: "600",
-                          color: sla.fixText.includes("overdue") ? "#c2540a" : colors.textInk,
+                          color: sla.fixText.includes("overdue") ? colors.priorityHigh : colors.textInk,
                           marginTop: 2,
                         }}
                       >
@@ -1404,7 +1404,7 @@ function AppContent() {
                 {step === 3 && (
                   <View style={{ gap: 12 }}>
                     <Pressable onPress={handleGetLocation} disabled={locating} style={styles.primaryButton}>
-                      <MapPin size={16} color="#FFFFFF" />
+                      <MapPin size={16} color={colors.textInverse} />
                       <Text style={styles.primaryButtonText}>
                         {locating ? "Finding your position…" : "Use my current location"}
                       </Text>
@@ -1456,7 +1456,7 @@ function AppContent() {
                               setReportLat(v);
                               setLocationSource("manual");
                             }}
-                            placeholder="e.g. 12.9716"
+                            placeholder="e.g. 9.9674"
                             placeholderTextColor={colors.textMuted}
                             keyboardType="numeric"
                             style={styles.textInput}
@@ -1470,7 +1470,7 @@ function AppContent() {
                               setReportLng(v);
                               setLocationSource("manual");
                             }}
-                            placeholder="e.g. 77.5946"
+                            placeholder="e.g. 76.2456"
                             placeholderTextColor={colors.textMuted}
                             keyboardType="numeric"
                             style={styles.textInput}
@@ -1887,7 +1887,7 @@ function AppContent() {
                   style={styles.navItem}
                 >
                   <View style={styles.navItemRaised}>
-                    <PlusCircle size={24} color="#FFFFFF" />
+                    <PlusCircle size={24} color={colors.textInverse} />
                   </View>
                   <Text style={[styles.navLabel, activeTab === "citizen_new" && styles.navLabelActive]}>
                     Report
@@ -2227,7 +2227,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   primaryButtonText: {
-    color: "#FFFFFF",
+    color: colors.textInverse,
     fontSize: 15,
     fontWeight: "600",
   },
@@ -2303,7 +2303,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
     position: "relative",
     alignSelf: "center",
-    backgroundColor: "#0b1120",
+    backgroundColor: colors.imageBackdrop,
   },
   authPhotoImage: {
     width: "100%",

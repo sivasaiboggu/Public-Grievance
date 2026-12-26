@@ -53,8 +53,8 @@ export function ReportRow({ report, isSelected, onSelect }: ReportRowProps) {
         backgroundColor: isSelected
           ? "var(--primary-subtle, rgba(29, 78, 216, 0.08))"
           : "transparent",
-        borderLeft: isSelected ? "3px solid var(--primary, #1d4ed8)" : "3px solid transparent",
-        borderBottom: "1px solid var(--border-subtle, #e2e8f0)",
+        borderLeft: isSelected ? "3px solid var(--primary, var(--palette-royal))" : "3px solid transparent",
+        borderBottom: "1px solid var(--border-subtle, var(--palette-slate-200))",
         transition: "background-color 100ms ease",
         outline: "none",
         userSelect: "none",
@@ -76,7 +76,7 @@ export function ReportRow({ report, isSelected, onSelect }: ReportRowProps) {
           style={{
             fontFamily: "var(--font-mono, monospace)",
             fontSize: "12px",
-            color: "var(--text-muted, #64748b)",
+            color: "var(--text-muted, var(--palette-slate-500))",
             fontVariantNumeric: "tabular-nums",
             letterSpacing: "0.02em",
             flexShrink: 0,
@@ -92,9 +92,9 @@ export function ReportRow({ report, isSelected, onSelect }: ReportRowProps) {
                 fontWeight: 500,
                 padding: "1px 6px",
                 borderRadius: "9999px",
-                backgroundColor: "var(--bg-subtle, #f1f5f9)",
-                border: "1px solid var(--border, #cbd5e1)",
-                color: "var(--text-muted, #475569)",
+                backgroundColor: "var(--bg-subtle, var(--palette-slate-100))",
+                border: "1px solid var(--border, var(--palette-slate-300))",
+                color: "var(--text-muted, var(--palette-slate-600))",
                 whiteSpace: "nowrap",
               }}
             >
@@ -110,7 +110,7 @@ export function ReportRow({ report, isSelected, onSelect }: ReportRowProps) {
         style={{
           fontSize: "14px",
           fontWeight: 600,
-          color: "var(--text-ink, #0f172a)",
+          color: "var(--text-ink, var(--palette-slate-900))",
           lineHeight: "1.35",
           whiteSpace: "nowrap",
           overflow: "hidden",
@@ -139,7 +139,7 @@ export function ReportRow({ report, isSelected, onSelect }: ReportRowProps) {
       >
         <span
           style={{
-            color: "var(--text-muted, #64748b)",
+            color: "var(--text-muted, var(--palette-slate-500))",
             whiteSpace: "nowrap",
             overflow: "hidden",
             textOverflow: "ellipsis",
@@ -158,8 +158,8 @@ export function ReportRow({ report, isSelected, onSelect }: ReportRowProps) {
               whiteSpace: "nowrap",
               fontWeight: report.isOverdue ? 600 : 400,
               color: report.isOverdue
-                ? "var(--priority-high, #C2540A)"
-                : "var(--text-muted, #64748b)",
+                ? "var(--priority-high, var(--palette-orange))"
+                : "var(--text-muted, var(--palette-slate-500))",
             }}
           >
             {report.dueText}

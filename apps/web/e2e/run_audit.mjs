@@ -18,7 +18,7 @@ async function saveScreenshot(page, filename) {
     await page.screenshot({ path: localPath });
   }
   fs.copyFileSync(localPath, artifactPath);
-  console.log(`Saved screenshot: ${filename}`);
+  console.info(`Saved screenshot: ${filename}`);
 }
 
 async function run() {
@@ -72,7 +72,7 @@ async function run() {
     await citizenPage.click('button[type="submit"]');
 
     await citizenPage.waitForSelector("text=Citizen Reporting");
-    console.log("Citizen sign-in successful!");
+    console.info("Citizen sign-in successful!");
     await citizenPage.waitForTimeout(1000);
     await saveScreenshot(citizenPage, "citizen_workspace_desktop.png");
 
@@ -90,7 +90,7 @@ async function run() {
     await officerPage.click('button[type="submit"]');
 
     await officerPage.waitForSelector("text=Officer Review (GRO)");
-    console.log("Officer sign-in successful!");
+    console.info("Officer sign-in successful!");
     await officerPage.waitForTimeout(1000);
     await saveScreenshot(officerPage, "officer_workspace_desktop.png");
 
@@ -127,7 +127,7 @@ async function run() {
     await saveScreenshot(mobilePage, "citizen_workspace_mobile_390.png");
     await mobileAuthContext.close();
 
-    console.log("All visual audit checks completed successfully!");
+    console.info("All visual audit checks completed successfully!");
   } finally {
     await browser.close();
   }

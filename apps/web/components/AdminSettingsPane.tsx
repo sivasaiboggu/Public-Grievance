@@ -68,7 +68,7 @@ function Switch({
         width: "44px",
         height: "24px",
         borderRadius: "12px",
-        backgroundColor: checked ? "var(--brand-primary, #0284c7)" : "var(--border, #cbd5e1)",
+        backgroundColor: checked ? "var(--brand-primary, var(--palette-sky))" : "var(--border, var(--palette-slate-300))",
         position: "relative",
         border: "none",
         cursor: "pointer",
@@ -84,7 +84,7 @@ function Switch({
           width: "18px",
           height: "18px",
           borderRadius: "50%",
-          backgroundColor: "#ffffff",
+          backgroundColor: "var(--palette-white)",
           position: "absolute",
           top: "3px",
           left: checked ? "23px" : "3px",
@@ -206,7 +206,7 @@ export function AdminSettingsPane({
             marginBottom: "24px",
             padding: "12px 20px",
             backgroundColor: "var(--bg-surface)",
-            border: "1px solid var(--brand-primary, #0284c7)",
+            border: "1px solid var(--brand-primary, var(--palette-sky))",
             borderRadius: "var(--radius-md)",
             boxShadow: "0 4px 14px rgba(0, 0, 0, 0.08)",
             display: "flex",
@@ -222,7 +222,7 @@ export function AdminSettingsPane({
                 width: "8px",
                 height: "8px",
                 borderRadius: "50%",
-                backgroundColor: "var(--brand-primary, #0284c7)",
+                backgroundColor: "var(--brand-primary, var(--palette-sky))",
               }}
             />
             <span style={{ fontSize: "0.875rem", fontWeight: 500, color: "var(--text-ink)" }}>
@@ -261,7 +261,7 @@ export function AdminSettingsPane({
           Basic municipal identity and resident contact numbers.
         </p>
 
-        <div style={{ borderTop: "1px solid var(--border-subtle, #e2e8f0)" }}>
+        <div style={{ borderTop: "1px solid var(--border-subtle, var(--palette-slate-200))" }}>
           {/* Area name */}
           <div
             style={{
@@ -269,7 +269,7 @@ export function AdminSettingsPane({
               gridTemplateColumns: "clamp(220px, 30%, 300px) 1fr",
               gap: "24px",
               padding: "16px 0",
-              borderBottom: "1px solid var(--border-subtle, #e2e8f0)",
+              borderBottom: "1px solid var(--border-subtle, var(--palette-slate-200))",
               alignItems: "start",
             }}
           >
@@ -313,7 +313,7 @@ export function AdminSettingsPane({
               gridTemplateColumns: "clamp(220px, 30%, 300px) 1fr",
               gap: "24px",
               padding: "16px 0",
-              borderBottom: "1px solid var(--border-subtle, #e2e8f0)",
+              borderBottom: "1px solid var(--border-subtle, var(--palette-slate-200))",
               alignItems: "start",
             }}
           >
@@ -361,7 +361,7 @@ export function AdminSettingsPane({
           Target resolution schedules and early warning windows.
         </p>
 
-        <div style={{ borderTop: "1px solid var(--border-subtle, #e2e8f0)" }}>
+        <div style={{ borderTop: "1px solid var(--border-subtle, var(--palette-slate-200))" }}>
           {/* Default fix time */}
           <div
             style={{
@@ -369,7 +369,7 @@ export function AdminSettingsPane({
               gridTemplateColumns: "clamp(220px, 30%, 300px) 1fr",
               gap: "24px",
               padding: "16px 0",
-              borderBottom: "1px solid var(--border-subtle, #e2e8f0)",
+              borderBottom: "1px solid var(--border-subtle, var(--palette-slate-200))",
               alignItems: "start",
             }}
           >
@@ -411,7 +411,7 @@ export function AdminSettingsPane({
               gridTemplateColumns: "clamp(220px, 30%, 300px) 1fr",
               gap: "24px",
               padding: "16px 0",
-              borderBottom: "1px solid var(--border-subtle, #e2e8f0)",
+              borderBottom: "1px solid var(--border-subtle, var(--palette-slate-200))",
               alignItems: "start",
             }}
           >
@@ -456,7 +456,7 @@ export function AdminSettingsPane({
                 background: "none",
                 border: "none",
                 padding: 0,
-                color: "var(--brand-primary, #0284c7)",
+                color: "var(--brand-primary, var(--palette-sky))",
                 textDecoration: "underline",
                 cursor: "pointer",
                 fontWeight: 500,
@@ -479,7 +479,7 @@ export function AdminSettingsPane({
           Automated email notifications sent to citizens and field staff.
         </p>
 
-        <div style={{ borderTop: "1px solid var(--border-subtle, #e2e8f0)" }}>
+        <div style={{ borderTop: "1px solid var(--border-subtle, var(--palette-slate-200))" }}>
           {/* Report updates */}
           <div
             style={{
@@ -487,7 +487,7 @@ export function AdminSettingsPane({
               gridTemplateColumns: "clamp(220px, 30%, 300px) 1fr",
               gap: "24px",
               padding: "16px 0",
-              borderBottom: "1px solid var(--border-subtle, #e2e8f0)",
+              borderBottom: "1px solid var(--border-subtle, var(--palette-slate-200))",
               alignItems: "center",
             }}
           >
@@ -516,7 +516,7 @@ export function AdminSettingsPane({
               gridTemplateColumns: "clamp(220px, 30%, 300px) 1fr",
               gap: "24px",
               padding: "16px 0",
-              borderBottom: "1px solid var(--border-subtle, #e2e8f0)",
+              borderBottom: "1px solid var(--border-subtle, var(--palette-slate-200))",
               alignItems: "center",
             }}
           >
@@ -545,7 +545,7 @@ export function AdminSettingsPane({
               gridTemplateColumns: "clamp(220px, 30%, 300px) 1fr",
               gap: "24px",
               padding: "16px 0",
-              borderBottom: "1px solid var(--border-subtle, #e2e8f0)",
+              borderBottom: "1px solid var(--border-subtle, var(--palette-slate-200))",
               alignItems: "center",
             }}
           >
@@ -574,7 +574,7 @@ export function AdminSettingsPane({
               gridTemplateColumns: "clamp(220px, 30%, 300px) 1fr",
               gap: "24px",
               padding: "16px 0",
-              borderBottom: "1px solid var(--border-subtle, #e2e8f0)",
+              borderBottom: "1px solid var(--border-subtle, var(--palette-slate-200))",
               alignItems: "start",
             }}
           >
@@ -617,7 +617,7 @@ export function AdminSettingsPane({
           Assistive software hints for review officers. Suggestions never alter status automatically.
         </p>
 
-        <div style={{ borderTop: "1px solid var(--border-subtle, #e2e8f0)" }}>
+        <div style={{ borderTop: "1px solid var(--border-subtle, var(--palette-slate-200))" }}>
           {/* Photo check */}
           <div
             style={{
@@ -625,7 +625,7 @@ export function AdminSettingsPane({
               gridTemplateColumns: "clamp(220px, 30%, 300px) 1fr",
               gap: "24px",
               padding: "16px 0",
-              borderBottom: "1px solid var(--border-subtle, #e2e8f0)",
+              borderBottom: "1px solid var(--border-subtle, var(--palette-slate-200))",
               alignItems: "center",
             }}
           >
@@ -654,7 +654,7 @@ export function AdminSettingsPane({
               gridTemplateColumns: "clamp(220px, 30%, 300px) 1fr",
               gap: "24px",
               padding: "16px 0",
-              borderBottom: "1px solid var(--border-subtle, #e2e8f0)",
+              borderBottom: "1px solid var(--border-subtle, var(--palette-slate-200))",
               alignItems: "center",
             }}
           >
@@ -683,7 +683,7 @@ export function AdminSettingsPane({
               gridTemplateColumns: "clamp(220px, 30%, 300px) 1fr",
               gap: "24px",
               padding: "16px 0",
-              borderBottom: "1px solid var(--border-subtle, #e2e8f0)",
+              borderBottom: "1px solid var(--border-subtle, var(--palette-slate-200))",
               alignItems: "center",
             }}
           >
@@ -712,7 +712,7 @@ export function AdminSettingsPane({
               gridTemplateColumns: "clamp(220px, 30%, 300px) 1fr",
               gap: "24px",
               padding: "16px 0",
-              borderBottom: "1px solid var(--border-subtle, #e2e8f0)",
+              borderBottom: "1px solid var(--border-subtle, var(--palette-slate-200))",
               alignItems: "center",
             }}
           >
@@ -741,7 +741,7 @@ export function AdminSettingsPane({
               gridTemplateColumns: "clamp(220px, 30%, 300px) 1fr",
               gap: "24px",
               padding: "16px 0",
-              borderBottom: "1px solid var(--border-subtle, #e2e8f0)",
+              borderBottom: "1px solid var(--border-subtle, var(--palette-slate-200))",
               alignItems: "center",
             }}
           >
@@ -771,14 +771,14 @@ export function AdminSettingsPane({
           </h3>
           <div
             style={{
-              border: "1px solid var(--border-subtle, #e2e8f0)",
+              border: "1px solid var(--border-subtle, var(--palette-slate-200))",
               borderRadius: "var(--radius-sm)",
               overflow: "hidden",
             }}
           >
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.8125rem" }}>
               <thead>
-                <tr style={{ backgroundColor: "var(--bg-subtle)", borderBottom: "1px solid var(--border-subtle, #e2e8f0)", textAlign: "left" }}>
+                <tr style={{ backgroundColor: "var(--bg-subtle)", borderBottom: "1px solid var(--border-subtle, var(--palette-slate-200))", textAlign: "left" }}>
                   <th style={{ padding: "10px 16px", fontWeight: 600, color: "var(--text-secondary)" }}>Feature</th>
                   <th style={{ padding: "10px 16px", fontWeight: 600, color: "var(--text-secondary)" }}>Shown</th>
                   <th style={{ padding: "10px 16px", fontWeight: 600, color: "var(--text-secondary)" }}>Agreed</th>
@@ -811,10 +811,10 @@ export function AdminSettingsPane({
                   }
 
                   return stats.map((row: any) => (
-                    <tr key={row.feature} style={{ borderBottom: "1px solid var(--border-subtle, #e2e8f0)" }}>
+                    <tr key={row.feature} style={{ borderBottom: "1px solid var(--border-subtle, var(--palette-slate-200))" }}>
                       <td style={{ padding: "10px 16px", fontWeight: 500, color: "var(--text-ink)" }}>{row.feature}</td>
                       <td style={{ padding: "10px 16px", color: "var(--text-ink)" }}>{row.shown}</td>
-                      <td style={{ padding: "10px 16px", color: "var(--success, #16a34a)" }}>{row.agreed}</td>
+                      <td style={{ padding: "10px 16px", color: "var(--success, var(--palette-green))" }}>{row.agreed}</td>
                       <td style={{ padding: "10px 16px", color: "var(--text-muted)" }}>{row.not_right}</td>
                     </tr>
                   ));
@@ -834,14 +834,14 @@ export function AdminSettingsPane({
           Real-time escalation broadcasts to senior authorities.
         </p>
 
-        <div style={{ borderTop: "1px solid var(--border-subtle, #e2e8f0)" }}>
+        <div style={{ borderTop: "1px solid var(--border-subtle, var(--palette-slate-200))" }}>
           <div
             style={{
               display: "grid",
               gridTemplateColumns: "clamp(220px, 30%, 300px) 1fr",
               gap: "24px",
               padding: "16px 0",
-              borderBottom: "1px solid var(--border-subtle, #e2e8f0)",
+              borderBottom: "1px solid var(--border-subtle, var(--palette-slate-200))",
               alignItems: "center",
             }}
           >
@@ -877,14 +877,14 @@ export function AdminSettingsPane({
           {saving ? "Saving..." : savedInline ? "Saved" : "Save settings"}
         </button>
         {savedInline && (
-          <span style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "0.8125rem", color: "var(--success, #16a34a)" }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "0.8125rem", color: "var(--success, var(--palette-green))" }}>
             <Check size={16} /> Saved
           </span>
         )}
       </div>
 
       {/* Plain Footer with Credits link */}
-      <footer style={{ marginTop: "48px", paddingTop: "20px", borderTop: "1px solid var(--border-subtle, #e2e8f0)", fontSize: "0.8125rem", color: "var(--text-muted)" }}>
+      <footer style={{ marginTop: "48px", paddingTop: "20px", borderTop: "1px solid var(--border-subtle, var(--palette-slate-200))", fontSize: "0.8125rem", color: "var(--text-muted)" }}>
         <span>GrievanceGrid Municipal Administration. </span>
         <Link href="/credits" className="text-[var(--brand-primary)] hover:underline">
           Photographic Credits &amp; Attribution

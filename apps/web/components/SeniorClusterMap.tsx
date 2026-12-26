@@ -17,11 +17,11 @@ interface SeniorClusterItem {
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
-  road_damage: "#2563eb",
-  garbage: "#059669",
-  waterlogging: "#0284c7",
-  manhole: "#dc2626",
-  open_drain: "#dc2626",
+  road_damage: "var(--palette-blue)",
+  garbage: "var(--palette-emerald)",
+  waterlogging: "var(--palette-sky)",
+  manhole: "var(--palette-red)",
+  open_drain: "var(--palette-red)",
 };
 
 export function SeniorClusterMap() {
@@ -79,7 +79,7 @@ export function SeniorClusterMap() {
       clusters.forEach((cl) => {
         if (!cl.center_latitude || !cl.center_longitude) return;
 
-        const baseColor = CATEGORY_COLORS[cl.category] || "#4f46e5";
+        const baseColor = CATEGORY_COLORS[cl.category] || "var(--palette-indigo)";
         const radius = Math.max(12, Math.min(36, 10 + cl.report_count * 3));
 
         const circle = L.circleMarker([cl.center_latitude, cl.center_longitude], {
@@ -144,11 +144,11 @@ export function SeniorClusterMap() {
         </div>
         <div style={{ display: "flex", gap: "12px", fontSize: "11px", color: "var(--text-muted)" }}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
-            <span style={{ width: "8px", height: "8px", borderRadius: "50%", border: "2px solid #2563eb", display: "inline-block" }} />
+            <span style={{ width: "8px", height: "8px", borderRadius: "50%", border: "2px solid var(--palette-blue)", display: "inline-block" }} />
             Solid: Confirmed
           </span>
           <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
-            <span style={{ width: "8px", height: "8px", borderRadius: "50%", border: "1px dashed #d97706", display: "inline-block" }} />
+            <span style={{ width: "8px", height: "8px", borderRadius: "50%", border: "1px dashed var(--palette-amber)", display: "inline-block" }} />
             Dashed: Suggested
           </span>
         </div>

@@ -14,6 +14,7 @@ const findings = [];
 async function walk(dir) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const file = join(dir, entry.name);
+    if (entry.isDirectory() && ["node_modules", ".next", ".expo", "dist", ".turbo", "coverage"].includes(entry.name)) continue;
     if (entry.isDirectory()) await walk(file);
     else if (/\.(?:[cm]?[jt]sx?|css)$/.test(entry.name)) {
       const text = await readFile(file, "utf8");

@@ -4,35 +4,35 @@
   color-scheme: light;
 
   /* Civic Palette (Strict Light-Only) */
-  --bg-page: #F6F5F2;
-  --bg-surface: #FFFFFF;
-  --bg-subtle: #ECEAE4;
-  --border: #E3E1DB;
-  --border-focus: #1D4ED8;
+  --bg-page: var(--palette-stone-wash);
+  --bg-surface: var(--palette-white);
+  --bg-subtle: var(--palette-stone-pale);
+  --border: var(--palette-stone-line);
+  --border-focus: var(--palette-royal);
 
-  --text-ink: #15171C;
-  --text-muted: #5B5F66;
-  --text-inverse: #FFFFFF;
+  --text-ink: var(--palette-graphite);
+  --text-muted: var(--palette-grey);
+  --text-inverse: var(--palette-white);
 
-  --primary: #1D4ED8;
-  --primary-hover: #1E40AF;
-  --primary-tint: #E8EEFC;
-  --primary-text: #173B9E;
+  --primary: var(--palette-royal);
+  --primary-hover: var(--palette-royal-dark);
+  --primary-tint: var(--palette-royal-tint);
+  --primary-text: var(--palette-blue-text);
 
   /* Semantic Status & Priority Tokens */
-  --priority-critical: #B42318;
-  --priority-critical-bg: #FEE4E2;
-  --priority-high: #C2540A;
-  --priority-high-bg: #FEF0C7;
-  --priority-medium: #9A6700;
-  --priority-medium-bg: #FEF7C3;
-  --priority-low: #2F6F4F;
-  --priority-low-bg: #EAF5EE;
+  --priority-critical: var(--palette-error);
+  --priority-critical-bg: var(--palette-error-bg);
+  --priority-high: var(--palette-orange);
+  --priority-high-bg: var(--palette-amber-tint);
+  --priority-medium: var(--palette-amber-ink);
+  --priority-medium-bg: var(--palette-yellow-tint);
+  --priority-low: var(--palette-forest);
+  --priority-low-bg: var(--palette-success-bg);
 
-  --success: #1E7A4C;
-  --success-bg: #EAF5EE;
-  --error: #B42318;
-  --error-bg: #FEE4E2;
+  --success: var(--palette-success);
+  --success-bg: var(--palette-success-bg);
+  --error: var(--palette-error);
+  --error-bg: var(--palette-error-bg);
 
   /* Spacing Scale */
   --sp-1: 4px;
@@ -293,7 +293,7 @@ h3 {
 }
 
 .divided-item:hover {
-  background-color: #faf9f6;
+  background-color: var(--palette-ivory);
 }
 
 .divided-item.active {
@@ -350,7 +350,7 @@ button:focus-visible, .btn:focus-visible {
 
 .btn-primary {
   background-color: var(--primary);
-  color: #FFFFFF;
+  color: var(--palette-white);
   min-height: 48px;
 }
 
@@ -366,7 +366,7 @@ button:focus-visible, .btn:focus-visible {
 
 .btn-secondary:hover:not(:disabled) {
   background-color: var(--bg-subtle);
-  border-color: #c9c7c0;
+  border-color: var(--palette-stone);
 }
 
 .btn-ghost {
@@ -558,11 +558,11 @@ input:where([type=checkbox], [type=radio]) {
 }
 
 .report-row-item:hover {
-  background-color: var(--bg-subtle, #f1f5f9) !important;
+  background-color: var(--bg-subtle, var(--palette-slate-100)) !important;
 }
 
 .report-row-item:focus-visible {
-  outline: 2px solid var(--primary, #1d4ed8) !important;
+  outline: 2px solid var(--primary, var(--palette-royal)) !important;
   outline-offset: -2px;
 }
 

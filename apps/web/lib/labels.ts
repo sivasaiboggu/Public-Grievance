@@ -10,11 +10,11 @@ export const PLAIN_STATUS_LABELS: Record<Status, string> = {
 };
 
 export const STATUS_DOT_COLORS: Record<Status, string> = {
-  submitted: "var(--priority-high, #C2540A)",
-  under_review: "var(--priority-medium, #9A6700)",
-  in_progress: "var(--primary, #1D4ED8)",
-  resolved: "var(--success, #1E7A4C)",
-  rejected: "var(--text-muted, #5B5F66)",
+  submitted: "var(--priority-high, var(--palette-orange))",
+  under_review: "var(--priority-medium, var(--palette-amber-ink))",
+  in_progress: "var(--primary, var(--palette-royal))",
+  resolved: "var(--success, var(--palette-success))",
+  rejected: "var(--text-muted, var(--palette-grey))",
 };
 
 export const PLAIN_ROLE_LABELS: Record<string, string> = {
