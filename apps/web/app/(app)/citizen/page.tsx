@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Plus, Search, ChevronRight, AlertCircle, RefreshCw } from "lucide-react";
 import type { Complaint } from "@grievancegrid/api-client";
 import { StatusChip } from "../../../components/StatusChip";
-import { WorkspaceContainer, PageHeader } from "../../../components/Layout";
+import { WorkspaceContainer } from "../../../components/Layout";
 import { getApiClient } from "../../../lib/api";
 import { getStoredAuth } from "../../../lib/auth";
 import { formatFullDate, formatRelativeTime, displayName, getTimeOfDayGreeting } from "../../../lib/labels";
@@ -66,16 +66,12 @@ export default function CitizenHomePage() {
 
   return (
     <WorkspaceContainer>
-      <PageHeader
-        title={greeting}
-        description={liveSentence}
-        action={
-          <Link href="/citizen/report" className="btn btn-primary">
-            <Plus size={18} />
-            <span>Report a problem</span>
-          </Link>
-        }
-      />
+      <div className="civic-banner">
+        <h1>{greeting}</h1>
+        <p>{error?"Check your connection to see your reports.":liveSentence}</p>
+        <Link href="/citizen/report" className="btn btn-primary"><Plus size={18}/>Report a problem</Link>
+      </div>
+      <h2 style={{marginBottom:14}}>My reports</h2>
 
       {/* Small Track by ID Field */}
       <div className="card" style={{ marginBottom: "24px", padding: "14px 16px" }}>

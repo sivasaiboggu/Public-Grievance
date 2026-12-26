@@ -11,6 +11,7 @@ import numpy as np
 from PIL import Image
 
 from app.config import get_settings
+from app.ml.civic import WEIGHTS, image_scores
 
 logger = logging.getLogger("grievancegrid.ml.photo")
 
@@ -152,6 +153,13 @@ def run_photo_classification(
     active_models = ["pothole_road_damage", "garbage_dumping", "road_waterlogging", "manhole_defect"]
     scores: dict[str, float] = {}
 
+    transfer = {}
+    if fake_scores is None and (WEIGHTS / "mobile.onnx").exists():
+        try:
+            transfer = image_scores(input_tensor)
+        except Exception as exc:
+            logger.warning("Local photo suggestions unavailable (%s)", type(exc).__name__)
+
     for m in active_models:
         th = thresholds_config.get(m, {}).get("threshold", 0.50)
         ver = thresholds_config.get(m, {}).get("version", "v1.0")
@@ -162,6 +170,10 @@ def run_photo_classification(
             results["models_available"] = True
         else:
             sess = get_onnx_session(m)
+            if not sess and MODEL_TO_CATEGORY[m] in transfer:
+                score, th = transfer[MODEL_TO_CATEGORY[m]]
+                ver = "mobilenetv2-civic-1"
+                results["models_available"] = True
             if sess:
                 results["models_available"] = True
                 try:
@@ -191,6 +203,9 @@ def run_photo_classification(
                 flagged = False
                 display = "The photo check did not recognise this. Please look at the photo."
 
+            if cat in ("waterlogging", "open_drain") and ver == "mobilenetv2-civic-1":
+                display = ("Pilot · " if cat == "waterlogging" else "Experimental · ") + display
+
             results["predictions"][m] = {
                 "category": cat,
                 "model_name": m,
@@ -203,6 +218,7 @@ def run_photo_classification(
             if flagged:
                 results["flagged_categories"].append(cat)
 
+    results["flagged_categories"].sort(key=lambda c: scores[CATEGORY_TO_MODEL[c]], reverse=True)
     # Determine primary suggestion for the targeted category (or highest score)
     if target_category and target_category in CATEGORY_TO_MODEL:
         target_model = CATEGORY_TO_MODEL[target_category]

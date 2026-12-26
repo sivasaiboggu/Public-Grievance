@@ -1,5 +1,6 @@
 "use client";
 
+import { IssueReview } from "../../../components/IssueReview";
 import React, { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import {
   Search,
@@ -12,13 +13,9 @@ import {
   Copy,
   Check,
   Loader2,
-  Calendar,
-  Clock,
-  UserCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
-  transitions,
   type Complaint,
   type Detail,
   type Status,
@@ -28,13 +25,11 @@ import {
 import { PhotoGallery } from "../../../components/PhotoGallery";
 import { StatusChip } from "../../../components/StatusChip";
 import { ReportRow, type ReportRowData } from "../../../components/ReportRow";
-import { PageContainer } from "../../../components/Layout";
 import { OfficerActionControls } from "../../../components/OfficerActionControls";
 import { getApiClient, showToastError } from "../../../lib/api";
 import { getStoredAuth } from "../../../lib/auth";
 import {
   PLAIN_STATUS_LABELS,
-  CATEGORY_METADATA,
   formatCategoryName,
   formatDateTime,
   formatPlural,
@@ -50,17 +45,6 @@ const ALL_STATUSES: Status[] = [
   "rejected",
 ];
 
-const DISALLOWED_REASONS: Record<string, string> = {
-  "submitted->resolved": "Start work first",
-  "submitted->in_progress": "Review it first",
-  "under_review->resolved": "Start work first",
-  "in_progress->submitted": "Not possible from here",
-  "resolved->submitted": "Not possible from here",
-  "resolved->under_review": "Not possible from here",
-  "rejected->submitted": "Not possible from here",
-  "rejected->in_progress": "Not possible from here",
-  "rejected->resolved": "Not possible from here",
-};
 
 interface FieldWorker {
   id: string;
@@ -101,7 +85,7 @@ interface SuggestionData {
 }
 
 interface ClusterMember {
-  complaint_id: string;
+  id: string;
   tracking_id: string;
   title: string;
   category: string;
@@ -139,8 +123,10 @@ interface DuplicateCandidate {
 }
 
 export default function OfficerWorkspacePage() {
-  const auth = getStoredAuth();
+  const [auth] = useState(getStoredAuth);
   const [complaints, setComplaints] = useState<Complaint[]>([]);
+  const [manualOnly,setManualOnly]=useState(false);
+  const [reviewIds,setReviewIds]=useState<string[]>([]);
   const [selected, setSelected] = useState<Detail | null>(null);
   const [loadingList, setLoadingList] = useState(true);
   const [loadingDetail, setLoadingDetail] = useState(false);
@@ -150,17 +136,15 @@ export default function OfficerWorkspacePage() {
   const [duplicates, setDuplicates] = useState<DuplicateCandidate[]>([]);
   const [cluster, setCluster] = useState<ClusterData | null>(null);
   const [submittingClusterDecision, setSubmittingClusterDecision] = useState(false);
-  const [loadingSuggestions, setLoadingSuggestions] = useState(false);
+  const [, setLoadingSuggestions] = useState(false);
   const [submittingFeedback, setSubmittingFeedback] = useState<string | null>(null);
   const [submittingDuplicate, setSubmittingDuplicate] = useState<string | null>(null);
-  const [propagateUpdate, setPropagateUpdate] = useState(true);
+  const [reasons,setReasons]=useState<Record<string,string>>({});
 
   // Filters
   const [statusFilter, setStatusFilter] = useState<Status | "">("");
   const [categoryFilter, setCategoryFilter] = useState<string>("");
-  const [teamFilter, setTeamFilter] = useState<string>("");
   const [overdueOnly, setOverdueOnly] = useState(false);
-  const [unassignedOnly, setUnassignedOnly] = useState(false);
   const [search, setSearch] = useState("");
   const [filterPopoverOpen, setFilterPopoverOpen] = useState(false);
 
@@ -172,15 +156,10 @@ export default function OfficerWorkspacePage() {
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
 
   // Action form states
-  const [officerNote, setOfficerNote] = useState("");
-  const [nextStatus, setNextStatus] = useState<Status>("under_review");
   const [submitting, setSubmitting] = useState(false);
 
   // Assignment states
   const [fieldWorkers, setFieldWorkers] = useState<FieldWorker[]>([]);
-  const [selectedWorkerId, setSelectedWorkerId] = useState("");
-  const [workerSearch, setWorkerSearch] = useState("");
-  const [workerComboboxOpen, setWorkerComboboxOpen] = useState(false);
   const [assigning, setAssigning] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
 
@@ -316,12 +295,8 @@ export default function OfficerWorkspacePage() {
       const client = getApiClient();
       const detail = await client.get(trackingId);
       setSelected(detail);
-      setOfficerNote("");
-      setSelectedWorkerId("");
-      setWorkerComboboxOpen(false);
 
       // Default status select to the report's current status
-      setNextStatus(detail.status);
       setMobileView("detail");
 
       // Fetch software suggestions and duplicates
@@ -365,31 +340,26 @@ export default function OfficerWorkspacePage() {
 
   const handleDuplicateDecision = async (
     otherTracking: string,
-    decision: "same_problem" | "different_problem"
+    decision: "same_problem" | "different_problem" | "recurrence" | "undo"
   ) => {
     if (!selected) return;
     try {
+      const reason=reasons[selected.tracking_id+otherTracking]?.trim();
+      if(decision!=="undo" && (!reason || reason.length<8)){toast.error("Give a reason of at least 8 characters.");return;}
       setSubmittingDuplicate(otherTracking);
       const res = await fetch(
         `/api/v1/reports/${selected.tracking_id}/duplicates/${otherTracking}`,
         {
-          method: "POST",
+          method: decision==="undo"?"DELETE":"POST",
           headers: {
             Authorization: `Bearer ${auth?.access_token}`,
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({
-            decision,
-            propagate_to_linked: propagateUpdate,
-          }),
+          body: decision==="undo"?undefined:JSON.stringify({decision,reason}),
         }
       );
       if (res.ok) {
-        toast.success(
-          decision === "same_problem"
-            ? `Linked as same problem.`
-            : `Marked as different problem.`
-        );
+        toast.success(decision==="undo"?"Decision reversed.":"Decision saved.");
         fetchSuggestions(selected.tracking_id);
       } else {
         const err = await res.json();
@@ -408,6 +378,8 @@ export default function OfficerWorkspacePage() {
       const client = getApiClient();
       const res = await client.list(0);
       setComplaints(res.items);
+      fetch("/api/v1/review-queue",{headers:{Authorization:"Bearer "+auth?.access_token}})
+        .then(res=>res.ok?res.json():[]).then(setReviewIds).catch(()=>setReviewIds([]));
 
       if (
         !selected &&
@@ -505,8 +477,8 @@ export default function OfficerWorkspacePage() {
       return;
     }
 
-    if (note.trim() && note.trim().length < 5) {
-      toast.error("Please write a note of at least 5 characters.");
+    if (note.trim() && note.trim().length < 10) {
+      toast.error("Please write a note of at least 10 characters.");
       return;
     }
 
@@ -560,6 +532,7 @@ export default function OfficerWorkspacePage() {
   // Filter complaints
   const filteredComplaints = useMemo(() => {
     return complaints.filter((c) => {
+      if(manualOnly && !reviewIds.includes(c.tracking_id))return false;
       if (statusFilter && c.status !== statusFilter) return false;
       if (categoryFilter && c.category !== categoryFilter) return false;
       if (overdueOnly) {
@@ -576,7 +549,7 @@ export default function OfficerWorkspacePage() {
       }
       return true;
     });
-  }, [complaints, statusFilter, categoryFilter, overdueOnly, search]);
+  }, [complaints, statusFilter, categoryFilter, overdueOnly, search, manualOnly, reviewIds]);
 
   // Keyboard navigation up / down & Enter
   useEffect(() => {
@@ -613,7 +586,7 @@ export default function OfficerWorkspacePage() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [filteredComplaints, selected]);
 
-  const allowedTransitions = selected ? transitions[selected.status] || [] : [];
+
 
   // Active filter count
   const activeFiltersCount =
@@ -932,6 +905,10 @@ export default function OfficerWorkspacePage() {
                   </div>
                 )}
 
+                {(reviewIds.length>0||manualOnly)&&<label style={{display:"flex",alignItems:"center",gap:8,minHeight:44}}>
+                  <input type="checkbox" checked={manualOnly} onChange={e=>setManualOnly(e.target.checked)} style={{width:18,minHeight:18}}/>
+                  Unclear or mixed text matches
+                </label>}
                 {/* Count Line */}
                 <div style={{ fontSize: "12px", color: "var(--text-muted)", textAlign: "left" }}>
                   {formatPlural(filteredComplaints.length, "report")}
@@ -968,11 +945,11 @@ export default function OfficerWorkspacePage() {
                       status: item.status,
                       category: item.category,
                       location_text: item.location_text,
-                      area_name: (item as any).area_name,
+                      area_name: item.area_name ?? undefined,
                       received_at: item.received_at,
                       isOverdue: dl.isOverdue,
                       dueText: dl.text,
-                      clusterCount: (item as any).cluster_count,
+                      clusterCount: item.cluster_count,
                     };
                     return (
                       <ReportRow
@@ -1102,7 +1079,7 @@ export default function OfficerWorkspacePage() {
 
                   <div style={{ fontSize: "12px", color: "var(--text-muted)", display: "flex", flexWrap: "wrap", gap: "4px 8px", alignItems: "center" }}>
                     <span>{formatCategoryName(selected.category)}</span>
-                    <span>· {(selected as any).area_name || selected.location_text}</span>
+                    <span>· {selected.area_name || selected.location_text}</span>
                     <span>· Received {formatDateTime(selected.received_at)}</span>
                     {getDeadlineInfo(selected).text && (
                       <span
@@ -1143,7 +1120,7 @@ export default function OfficerWorkspacePage() {
                         { key: "under_review", label: "Being reviewed", step: 2 },
                         { key: "in_progress", label: "Work started", step: 3 },
                         { key: "resolved", label: "Fixed", step: 4 },
-                      ].map((step, idx) => {
+                      ].map((step) => {
                         const currentStepIndex =
                           selected.status === "submitted"
                             ? 1
@@ -1259,6 +1236,7 @@ export default function OfficerWorkspacePage() {
                   </div>
                 </div>
 
+                <IssueReview key={selected.tracking_id+selected.version} tracking={selected.tracking_id} primary={selected.category} officer onSaved={()=>setReviewIds(ids=>ids.filter(id=>id!==selected.tracking_id))}/>
                 {/* 6. Software suggestions & photo check */}
                 {suggestions && (suggestions.primary_suggestion || suggestions.same_photo_hint || (suggestions.predictions && suggestions.predictions.length > 0)) && (
                   <div
@@ -1472,7 +1450,7 @@ export default function OfficerWorkspacePage() {
                               <span style={{ fontFamily: "var(--font-mono, monospace)", fontSize: "12px", fontWeight: 600 }}>
                                 {cand.tracking_id}
                               </span>
-                              <StatusChip status={cand.status as any} />
+                              <StatusChip status={cand.status} />
                             </div>
                             <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
                               {cand.distance_meters} m away · {cand.days_apart} day{cand.days_apart === 1 ? "" : "s"} apart
@@ -1493,42 +1471,17 @@ export default function OfficerWorkspacePage() {
                             </div>
                           )}
 
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "4px" }}>
-                            {cand.existing_decision ? (
-                              <span style={{ fontSize: "12px", fontWeight: 500, color: "var(--primary)" }}>
-                                {cand.existing_decision === "same_problem" ? "Linked: same problem" : "Marked: different problem"}
-                              </span>
-                            ) : (
-                              <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDuplicateDecision(cand.tracking_id, "same_problem")}
-                                  disabled={submittingDuplicate === cand.tracking_id}
-                                  className="btn-secondary"
-                                  style={{ padding: "4px 10px", fontSize: "12px" }}
-                                >
-                                  Same problem
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDuplicateDecision(cand.tracking_id, "different_problem")}
-                                  disabled={submittingDuplicate === cand.tracking_id}
-                                  className="btn-ghost"
-                                  style={{ padding: "4px 8px", fontSize: "12px", color: "var(--text-muted)" }}
-                                >
-                                  Different problem
-                                </button>
-                              </div>
-                            )}
-
-                            <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "11px", color: "var(--text-muted)", cursor: "pointer" }}>
-                              <input
-                                type="checkbox"
-                                checked={propagateUpdate}
-                                onChange={(e) => setPropagateUpdate(e.target.checked)}
-                              />
-                              <span>Keep resident updated</span>
-                            </label>
+                          <div style={{display:"flex",flexWrap:"wrap",gap:8,alignItems:"center"}}>
+                            {cand.existing_decision ? <>
+                              <span>{cand.existing_decision.replaceAll("_"," ")}</span>
+                              <button type="button" className="btn-secondary" disabled={!!submittingDuplicate} onClick={()=>handleDuplicateDecision(cand.tracking_id,"undo")}>Undo</button>
+                            </> : <>
+                              <label style={{width:"100%"}}>Reason for decision
+                                <input maxLength={500} value={reasons[selected.tracking_id+cand.tracking_id]||""} onChange={e=>setReasons({...reasons,[selected.tracking_id+cand.tracking_id]:e.target.value})}/>
+                              </label>
+                              {(["same_problem","different_problem","recurrence"] as const).map((value,i)=>
+                                <button key={value} type="button" className="btn-secondary" disabled={!!submittingDuplicate} onClick={()=>handleDuplicateDecision(cand.tracking_id,value)}>{["Same problem","Different problem","Came back"][i]}</button>)}
+                            </>}
                           </div>
                         </div>
                       ))}
@@ -1551,7 +1504,7 @@ export default function OfficerWorkspacePage() {
                     <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
                       {cluster.members.map((m) => (
                         <div
-                          key={m.complaint_id}
+                          key={m.id}
                           style={{
                             padding: "12px",
                             borderRadius: "var(--radius-sm)",
@@ -1567,7 +1520,7 @@ export default function OfficerWorkspacePage() {
                               <span style={{ fontFamily: "var(--font-mono, monospace)", fontSize: "12px", fontWeight: 600 }}>
                                 {m.tracking_id}
                               </span>
-                              <StatusChip status={m.status as any} />
+                              <StatusChip status={m.status} />
                             </div>
                             <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
                               {Math.round(m.distance_meters)} m away · {m.days_apart} day{m.days_apart === 1 ? "" : "s"} apart

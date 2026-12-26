@@ -258,6 +258,10 @@ def update_assignment_progress(
 
     now = datetime.now(UTC)
 
+    if assignment.status not in ("assigned","in_progress"):
+        raise HTTPException(409,"This work order is no longer active.")
+    if data.action == "resolve" and not db.scalar(select(Evidence.id).where(Evidence.complaint_id==complaint.id,Evidence.phase=="after")):
+        raise HTTPException(422,"Submit an after photo for verification.")
     if data.action == "start":
         assignment.status = "in_progress"
         complaint.status = ComplaintStatus.IN_PROGRESS
@@ -288,7 +292,7 @@ def update_assignment_progress(
     elif data.action == "resolve":
         assignment.status = "completed"
         assignment.completed_at = now
-        complaint.status = ComplaintStatus.RESOLVED
+        complaint.status = ComplaintStatus.UNDER_REVIEW
         complaint.version += 1
         complaint.updated_at = now
         db.add(
@@ -296,7 +300,7 @@ def update_assignment_progress(
                 id=new_id(),
                 complaint_id=complaint.id,
                 actor_id=user.id,
-                status=ComplaintStatus.RESOLVED,
+                status=ComplaintStatus.UNDER_REVIEW,
                 note=data.note.strip(),
                 created_at=now,
             )
@@ -347,6 +351,8 @@ def submit_field_task_progress(
     if user.role != Role.ADMIN and assignment.assigned_to_id != user.id:
         raise HTTPException(403, "You can only update tasks assigned to you")
 
+    if assignment.status not in ("assigned", "in_progress"):
+        raise HTTPException(409, "This work order is no longer active.")
     now = datetime.now(UTC)
 
     def save_photo(upload: UploadFile, phase: str):
@@ -359,8 +365,8 @@ def submit_field_task_progress(
             select(Evidence).where(Evidence.complaint_id == complaint.id, Evidence.sha256 == digest)
         )
         if existing:
-            existing.phase = phase
-            existing.taken_at = now
+            if existing.phase != phase:
+                raise HTTPException(422,"Use a different photo for each stage of the work.")
             return existing
 
         ev = Evidence(
@@ -430,7 +436,7 @@ def submit_field_task_progress(
     elif status == "fixed":
         assignment.status = "completed"
         assignment.completed_at = now
-        complaint.status = ComplaintStatus.RESOLVED
+        complaint.status = ComplaintStatus.UNDER_REVIEW
         complaint.version += 1
         complaint.updated_at = now
         db.add(
@@ -438,7 +444,7 @@ def submit_field_task_progress(
                 id=new_id(),
                 complaint_id=complaint.id,
                 actor_id=user.id,
-                status=ComplaintStatus.RESOLVED,
+                status=ComplaintStatus.UNDER_REVIEW,
                 note=plain_note or "Repair completed on site.",
                 created_at=now,
             )
@@ -455,8 +461,8 @@ def submit_field_task_progress(
         create_notification(
             db=db,
             user_id=complaint.citizen_id,
-            title=f"Report fixed: {complaint.tracking_id}",
-            body=f"Your report {complaint.tracking_id} is fixed. You can reopen it if it is not.",
+            title=f"Work submitted for review: {complaint.tracking_id}",
+            body=f"Your report {complaint.tracking_id} is awaiting officer verification.",
             complaint_id=complaint.tracking_id,
         )
     elif status == "note":

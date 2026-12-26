@@ -1,5 +1,6 @@
 "use client";
 
+import { destination } from "../../../lib/portal";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -58,7 +59,7 @@ export default function SignUpPage() {
       await client.register(trimmedName, trimmedEmail, password);
       const res = await client.login(trimmedEmail, password);
       saveStoredAuth(res);
-      router.push("/citizen");
+      router.replace(destination(res.user.role,"/citizen"));
     } catch (err: unknown) {
       let msg = "Could not create account. Please check your details and try again.";
       if (err instanceof ApiError) {

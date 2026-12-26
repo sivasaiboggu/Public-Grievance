@@ -1,31 +1,18 @@
 "use client";
 
 import React, { useEffect, useState, useMemo } from "react";
-import Link from "next/link";
 import {
   AlertTriangle,
-  ArrowDownRight,
-  ArrowUpRight,
-  BarChart2,
-  Calendar,
-  CheckCircle2,
-  Clock,
   Download,
-  Eye,
-  FileSpreadsheet,
-  MapPin,
   Printer,
   RefreshCw,
   Table as TableIcon,
-  Users,
-  X,
 } from "lucide-react";
 import {
   Bar,
   BarChart,
   CartesianGrid,
   Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -35,12 +22,10 @@ import { toast } from "sonner";
 import { displayName } from "@grievancegrid/api-client";
 import { PageContainer } from "../../../components/Layout";
 import { SeniorClusterMap } from "../../../components/SeniorClusterMap";
-import { StatusChip } from "../../../components/StatusChip";
 import { getStoredAuth } from "../../../lib/auth";
 import { showToastError } from "../../../lib/api";
 import {
   formatDate,
-  formatDateTime,
   formatDuration,
   formatPlural,
 } from "../../../lib/labels";
@@ -104,13 +89,11 @@ function getTimeAwareGreeting(name: string): string {
 }
 
 export default function SeniorDashboardPage() {
-  const auth = getStoredAuth();
+  const [auth] = useState(getStoredAuth);
   const [periodDays, setPeriodDays] = useState<number>(30);
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<SeniorMetricsResponse | null>(null);
   const [showTableFallback, setShowTableFallback] = useState(false);
-  const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
-  const [selectedTeamFilter, setSelectedTeamFilter] = useState<string | null>(null);
   const [remindingId, setRemindingId] = useState<string | null>(null);
   const [remindedIds, setRemindedIds] = useState<Set<string>>(new Set());
 

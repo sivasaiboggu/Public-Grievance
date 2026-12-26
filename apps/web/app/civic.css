@@ -1,0 +1,1024 @@
+:root {
+  --navy: #102f4b;
+  --teal: #00665a;
+  --gold: #e59831;
+  --paper: #fff8eb;
+  --bg-page: #f3f6f7;
+  --bg-subtle: #eaf0f3;
+  --border: #d5dfe5;
+  --text-ink: #112e46;
+  --text-muted: #4c6070;
+  --primary: #103f65;
+  --primary-hover: #092f50;
+  --primary-text: #123c62;
+  --primary-tint: #e6f1f7;
+  --border-focus: #14759a;
+  --color-primary: var(--primary);
+  --color-text: var(--text-ink);
+  --color-border: var(--border);
+  --color-text-muted: var(--text-muted);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --header-height: 76px;
+  --ease: cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+body {
+  font-size: 1rem;
+  overflow-x: visible;
+}
+html {
+  overflow-x: clip;
+  scroll-padding-top: 1rem;
+}
+a:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+button,
+.btn {
+  min-height: 44px;
+  font-weight: 600;
+  transition:
+    color 0.18s,
+    background 0.18s,
+    transform 0.2s var(--ease);
+}
+button:active:not(:disabled),
+.btn:active {
+  transform: scale(0.98);
+}
+.btn-primary {
+  min-height: 48px;
+}
+input:not([type="checkbox"], [type="radio"]),
+textarea,
+select {
+  font-size: 1rem;
+  min-width: 0;
+}
+input {
+  accent-color: var(--teal);
+}
+.portal {
+  background: white;
+}
+.bound {
+  width: min(86%, 1200px);
+  margin: auto;
+}
+.mast,
+.mast nav,
+.mast a,
+.utility .bound,
+.utility span,
+.utility .bound > div,
+.actions,
+.portal footer .bound,
+.civic-brand,
+.portal summary {
+  display: flex;
+  align-items: center;
+}
+.utility,
+.portal footer {
+  background: var(--navy);
+  color: white;
+}
+.utility .bound,
+.portal footer .bound,
+.portal summary {
+  justify-content: space-between;
+}
+.utility {
+  font-size: 0.875rem;
+}
+.utility span {
+  gap: 8px;
+}
+.utility i {
+  border-right: 1px solid #ffffff65;
+  height: 14px;
+  margin-inline: 6px;
+}
+.utility button {
+  background: none;
+  color: white;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  width: 44px;
+  font-size: 1rem;
+}
+.utility button[aria-pressed="true"],
+.utility button:hover {
+  background: #ffffff19;
+}
+.utility a,
+.portal footer a {
+  color: white;
+  text-underline-offset: 4px;
+}
+.utility a {
+  padding-right: 23px;
+  text-decoration: none;
+}
+.utility a:hover {
+  text-decoration: underline;
+}
+.mast {
+  height: 92px;
+  gap: 42px;
+  position: relative;
+}
+.civic-brand {
+  color: var(--navy);
+  text-decoration: none;
+  gap: 11px;
+  width: max-content;
+  flex-shrink: 0;
+  font: 700 1.6rem/1 var(--serif);
+  letter-spacing: -0.05em;
+}
+.civic-brand small {
+  display: block;
+  text-transform: uppercase;
+  font: 600 0.69rem/1 var(--font-inter);
+  letter-spacing: 0.18em;
+  margin-top: 7px;
+}
+.seal {
+  border: 2px solid currentColor;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  position: relative;
+  flex: none;
+}
+.seal svg:first-child {
+  margin-top: -12%;
+}
+.seal svg + svg {
+  position: absolute;
+  height: 17%;
+  bottom: 7%;
+}
+.mast nav {
+  gap: 34px;
+  height: 100%;
+  margin-left: auto;
+}
+.mast nav a {
+  height: 100%;
+  position: relative;
+  color: var(--text-ink);
+  font-size: 1.025rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.mast nav a::after {
+  content: "";
+  height: 3px;
+  background: var(--teal);
+  position: absolute;
+  inset: auto 0 0;
+  transform: scaleX(0);
+  transition: transform 0.25s var(--ease);
+}
+.mast nav a:is(:hover, [aria-current]) {
+  color: var(--teal);
+}
+.mast nav a:is(:hover, [aria-current])::after {
+  transform: none;
+}
+.login {
+  font-size: 1rem;
+  padding-inline: 23px;
+  min-height: 44px;
+}
+.hamburger {
+  display: none;
+}
+.waterfront {
+  isolation: isolate;
+  position: relative;
+  background: var(--paper);
+  border-block: 1px solid #dfdfd4;
+  overflow: hidden;
+}
+.harbour {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 62%;
+  z-index: -1;
+  background: url(/images/kochi.webp) right center/cover no-repeat;
+  mask-image: linear-gradient(to right, transparent, #000 27%);
+  animation: tide 0.95s var(--ease);
+}
+.intro {
+  padding: clamp(54px, 5vw, 78px) 0;
+  width: 49%;
+  animation: enter 0.55s var(--ease);
+}
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--teal);
+  font-size: 0.84rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-weight: 700;
+}
+.kicker::before {
+  content: "";
+  height: 3px;
+  width: 32px;
+  background: var(--gold);
+}
+.intro h1,
+.auth-hero-pane h1 {
+  font: 680 clamp(2.85rem, 4.65vw, 4.65rem)/1.07 var(--serif);
+  letter-spacing: -0.05em;
+  margin: 18px 0;
+  color: var(--navy);
+}
+.intro p,
+.auth-hero-pane p {
+  font-size: 1.21rem;
+  color: #354d5d;
+  max-width: min(425px, 90%);
+  line-height: 1.48;
+}
+.actions {
+  gap: 14px;
+  margin-top: 30px;
+}
+.actions button {
+  font-size: 1.065rem;
+  min-height: 52px;
+  padding-inline: 23px;
+  gap: 10px;
+}
+.actions .btn-primary {
+  background: var(--teal);
+}
+.actions .btn-primary:hover {
+  background: #004f46;
+}
+.actions .btn-secondary {
+  border-color: var(--navy);
+  background: #fffcf5;
+}
+.actions .btn-secondary:hover {
+  background: white;
+}
+.portal h2,
+.auth-form-card h2,
+.app-main h1 {
+  font: 660 2rem/1.18 var(--serif) !important;
+  letter-spacing: -0.035em;
+}
+.directory,
+#process,
+#help {
+  padding-block: 46px 56px;
+}
+.categories {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin-top: 24px;
+}
+.categories button {
+  position: relative;
+  display: grid;
+  text-align: left;
+  align-content: start;
+  justify-content: stretch;
+  gap: 5px;
+  background: white;
+  border: 1px solid var(--border);
+  padding: 22px;
+  border-radius: 10px;
+  color: var(--navy);
+  transition:
+    transform 0.25s var(--ease),
+    border-color 0.25s,
+    box-shadow 0.25s;
+}
+.categories button:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px #102f4b0e;
+  border-color: var(--teal);
+}
+.categories span {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  background: #fff0d8;
+  color: #a35317;
+  border-radius: 50%;
+  margin-bottom: 10px;
+}
+.categories button:nth-child(2) span {
+  background: #e2f5e9;
+  color: #15704f;
+}
+.categories button:nth-child(3) span {
+  background: #e2f2fc;
+  color: #126897;
+}
+.categories button:last-child span {
+  background: #e9edf5;
+  color: #3e5278;
+}
+.categories button > svg {
+  position: absolute;
+  right: 18px;
+  top: 38px;
+  transition: transform 0.22s var(--ease);
+}
+.categories button:hover > svg {
+  transform: translateX(5px);
+}
+.categories strong {
+  font-size: 1.2rem;
+  line-height: 1.2;
+}
+.categories small,
+#process p,
+#help p,
+.portal dialog p {
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+#process {
+  background: var(--bg-page);
+}
+#process ol {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 40px;
+  padding: 0;
+  margin: 30px 0 0;
+}
+#process b {
+  font-size: 1.2rem;
+  color: var(--teal);
+  border-top: 2px solid var(--teal);
+  padding-top: 14px;
+  display: block;
+}
+#process h3 {
+  margin: 8px 0;
+  font-size: 1.2rem;
+}
+#help {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 30px;
+}
+.portal details {
+  border-bottom: 1px solid var(--border);
+}
+.portal summary {
+  list-style: none;
+  cursor: pointer;
+  gap: 18px;
+  padding: 16px 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.portal summary svg {
+  transition: transform 0.22s;
+  flex: none;
+}
+.portal details[open] svg {
+  transform: rotate(45deg);
+}
+#help p {
+  padding-bottom: 18px;
+}
+.portal footer .bound {
+  padding: 32px 0;
+  gap: 20px;
+  font-size: 0.95rem;
+  flex-wrap: wrap;
+}
+.portal dialog {
+  border: none;
+  border-radius: 12px;
+  color: var(--navy);
+  padding: 32px;
+  width: min(440px, 92%);
+  margin: auto;
+}
+.portal dialog[open],
+.app-main .stepper-header + .card > div,
+.auth-form-card {
+  animation: enter 0.32s var(--ease);
+}
+.portal dialog::backdrop {
+  background: #071e35a6;
+}
+.close {
+  position: absolute;
+  right: 12px;
+  top: 14px;
+}
+.portal dialog p {
+  margin: 14px 0;
+}
+.portal dialog [role="alert"] {
+  color: var(--error);
+}
+.portal dialog input {
+  margin: 6px 0 12px;
+}
+.portal dialog button:not(.close) {
+  width: 100%;
+  font-size: 1rem;
+}
+.auth-split-wrapper {
+  display: grid;
+  min-height: 100dvh;
+  grid-template-columns: 1fr 1fr;
+  background: white;
+  border-top: 6px solid var(--navy);
+}
+.auth-hero-pane {
+  background: var(--paper) url(/images/kochi.webp) right bottom/100% auto
+    no-repeat;
+  position: relative;
+  isolation: isolate;
+  padding: clamp(30px, 6vw, 100px);
+  padding-bottom: 23vw;
+}
+.auth-hero-pane:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(0deg, transparent 12vw, var(--paper) 25vw);
+}
+.auth-hero-pane > div {
+  margin-top: clamp(45px, 10vh, 130px);
+}
+.auth-hero-pane h1 {
+  font-size: clamp(2.5rem, 3.7vw, 4rem);
+}
+.auth-form-pane {
+  display: grid;
+  place-items: center;
+  padding: 40px 24px;
+}
+.auth-form-card {
+  width: min(100%, 405px);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.auth-form-card input,
+.auth-form-card .btn-primary {
+  min-height: 50px;
+  font-size: 1rem;
+}
+.auth-form-card label,
+.auth-form-card a {
+  font-size: 1rem !important;
+}
+.mobile-only-wordmark {
+  display: none;
+}
+.app-header {
+  border-top: 4px solid var(--navy);
+}
+.app-header .civic-brand {
+  font-size: 1.32rem;
+}
+.app-header .civic-brand small {
+  font-size: 0.57rem;
+}
+.nav-link {
+  min-height: 44px;
+  font-size: 1rem;
+}
+.app-main .container-reading {
+  padding: 0 16px;
+}
+.app-main .divided-item {
+  border-left: 4px solid transparent;
+}
+.app-main .divided-item:hover {
+  border-left-color: var(--teal);
+  background: #f6fbfa;
+}
+.app-main .status-indicator {
+  font-weight: 650;
+}
+.civic-banner {
+  padding: 30px;
+  background: var(--paper) url(/images/kochi.webp) right 60% / auto 190%
+    no-repeat;
+  border-radius: 10px;
+  margin-bottom: 20px;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+}
+.civic-banner::before {
+  position: absolute;
+  content: "";
+  inset: 0;
+  background: linear-gradient(105deg, var(--paper) 50%, transparent 88%);
+  z-index: -1;
+}
+.civic-banner p {
+  margin: 8px 0 16px;
+}
+.civic-banner .btn {
+  background: var(--teal);
+  font-size: 1rem;
+}
+.stepper-header > div {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.stepper-progress-fill {
+  background-color: var(--teal);
+  transition: width 0.35s var(--ease);
+}
+.stepper-header + .card label:has(input[type="radio"]:checked) {
+  background: #eff9f6 !important;
+  border-color: var(--teal) !important;
+}
+@keyframes tide {
+  from {
+    transform: translateX(2%) scale(1.03);
+    opacity: 0.55;
+  }
+}
+@keyframes enter {
+  from {
+    transform: translateY(8px);
+    opacity: 0.2;
+  }
+}
+@media (min-width: 1600px) {
+  .harbour {
+    width: 59%;
+    background-size: 100% 100%;
+  }
+}
+@media (max-width: 1100px) {
+  .bound {
+    width: 92%;
+  }
+  .mast,
+  .mast nav {
+    gap: 22px;
+  }
+  .categories {
+    gap: 12px;
+  }
+  .categories button {
+    padding: 16px;
+  }
+  .harbour {
+    width: 59%;
+    background-position: 72% center;
+    mask-image: linear-gradient(to right, transparent, #000 34%);
+  }
+  .actions button {
+    padding-inline: 15px;
+  }
+  .intro p {
+    font-size: 1.12rem;
+  }
+}
+@media (max-width: 900px) {
+  .mast {
+    height: 78px;
+    gap: 10px;
+  }
+  .login {
+    margin-left: auto;
+  }
+  .hamburger {
+    display: flex;
+    width: 44px;
+    padding: 0;
+  }
+  .mast nav {
+    display: none;
+  }
+  .mast nav.expanded {
+    display: grid;
+    position: absolute;
+    top: 100%;
+    left: -5%;
+    width: 110%;
+    height: auto;
+    padding: 14px 6% 20px;
+    gap: 0;
+    background: white;
+    z-index: 4;
+    box-shadow: 0 8px 16px #122b4517;
+    animation: enter 0.2s var(--ease);
+  }
+  .mast nav a {
+    min-height: 48px;
+  }
+  .categories {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .intro {
+    width: 56%;
+  }
+  .harbour {
+    width: 55%;
+    mask-image: linear-gradient(to right, transparent, #000 44%);
+  }
+  .actions {
+    gap: 9px;
+  }
+  .actions button {
+    font-size: 0.975rem;
+    padding: 10px 14px;
+  }
+  .civic-brand {
+    font-size: 1.35rem;
+  }
+  .civic-brand small {
+    font-size: 0.58rem;
+  }
+  .app-header .header-inner > div:first-child {
+    gap: 10px !important;
+  }
+  .app-header button[aria-label="User account menu"] > div:nth-child(2) {
+    display: none;
+  }
+  #help {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .utility a {
+    position: absolute;
+    left: -2000px;
+  }
+  .utility a:focus {
+    left: 8px;
+    background: var(--navy);
+    z-index: 2;
+  }
+  .utility {
+    font-size: 0.79rem;
+  }
+  .utility button {
+    width: 38px;
+    font-size: 0.92rem;
+  }
+  .utility i {
+    margin: 0 2px;
+  }
+  .bound {
+    width: 90%;
+  }
+  .mast {
+    height: 72px;
+    gap: 4px;
+  }
+  .mast .login {
+    padding: 0 11px;
+    font-size: 0.93rem;
+    gap: 5px;
+  }
+  .mast .hamburger {
+    margin-right: -9px;
+  }
+  .mast .seal,
+  .app-header .seal {
+    height: 37px !important;
+    width: 37px !important;
+  }
+  .civic-brand,
+  .app-header .civic-brand {
+    font-size: 1.2rem;
+    gap: 7px;
+  }
+  .civic-brand small {
+    font-size: 0.52rem;
+  }
+  .intro {
+    width: 100%;
+    padding: 34px 0 0;
+  }
+  .intro h1 {
+    font-size: clamp(2.4rem, 10.5vw, 3.2rem);
+    margin: 14px 0;
+  }
+  .intro p {
+    max-width: 415px;
+    font-size: 1.05rem;
+  }
+  .kicker {
+    font-size: 0.75rem;
+  }
+  .actions {
+    margin-top: 21px;
+    flex-wrap: wrap;
+  }
+  .actions button {
+    min-height: 48px;
+    padding: 9px 12px;
+    gap: 7px;
+  }
+  .harbour {
+    position: relative;
+    width: 100%;
+    height: 49vw;
+    margin-top: 0;
+    background-size: 100% auto;
+    background-position: right bottom;
+    mask-image: linear-gradient(transparent, #000 28%);
+  }
+  .directory,
+  #process,
+  #help {
+    padding-block: 30px;
+  }
+  .portal h2,
+  .app-main h1 {
+    font-size: 1.62rem !important;
+  }
+  .categories {
+    margin-top: 18px;
+  }
+  .categories button {
+    padding: 14px;
+    gap: 7px;
+  }
+  .categories button > svg {
+    right: 10px;
+    top: 25px;
+  }
+  .categories span {
+    width: 42px;
+    height: 42px;
+    margin: 0;
+  }
+  .categories span svg {
+    width: 23px;
+  }
+  .categories strong {
+    font-size: 1.05rem;
+  }
+  .categories small {
+    font-size: 0.91rem;
+  }
+  #process ol {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .auth-split-wrapper {
+    display: block;
+  }
+  .auth-hero-pane {
+    padding: 20px 6%;
+    background-size: 65% auto;
+    display: flex;
+    align-items: flex-start;
+    min-height: 105px;
+  }
+  .auth-hero-pane:before {
+    background: linear-gradient(105deg, var(--paper) 43%, transparent 79%);
+  }
+  .auth-hero-pane > div {
+    display: none;
+  }
+  .auth-form-pane {
+    padding: 32px 6%;
+  }
+  .app-header .header-nav {
+    position: absolute;
+    left: 0;
+    top: 100%;
+    width: 100%;
+    background: white;
+    border-bottom: 1px solid var(--border);
+    justify-content: center;
+  }
+  .app-header .nav-link {
+    font-size: 0.95rem;
+    padding: 6px 10px;
+    border-radius: 0;
+  }
+  .app-header:has(nav) {
+    margin-bottom: 44px;
+  }
+  .app-header .header-inner > div:last-child {
+    gap: 2px !important;
+  }
+  .civic-banner {
+    padding: 20px;
+    background-size: auto 100%;
+  }
+  .civic-banner::before {
+    background: linear-gradient(
+      100deg,
+      var(--paper) 30%,
+      #fff8ebed 55%,
+      #fff8eb55
+    );
+  }
+  .app-main .page-container {
+    padding-inline: 16px !important;
+  }
+  .app-main .divided-item {
+    padding: 15px 12px !important;
+  }
+  .stepper-header + .card {
+    padding: 18px !important;
+  }
+  .auth-form-card button {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 389px) {
+  .actions button {
+    padding: 8px 9px;
+    font-size: 0.92rem;
+  }
+  .utility button {
+    width: 32px;
+  }
+  .mast .login svg {
+    display: none;
+  }
+  .categories button {
+    padding: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+.issue-review {
+  display: grid;
+  gap: 12px;
+  border-block: 1px solid var(--border);
+  padding: 20px 0;
+  margin: 18px 0;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+.issue-review p {
+  color: var(--text-muted);
+}
+.issue-review label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.issue-review summary {
+  padding: 12px 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+.issue-review select {
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+}
+.issue-review input[type="checkbox"] {
+  width: 19px;
+  min-height: 19px;
+  flex-shrink: 0;
+}
+.issue-review details label {
+  display: block;
+}
+.hint {
+  border-left: 3px solid var(--teal);
+  padding: 14px;
+  background: #edf7f4;
+  font-size: 0.94rem;
+  color: var(--text-ink);
+}
+.hint strong {
+  display: block;
+}
+.receipt {
+  border-left: 3px solid var(--teal);
+  background: #e7f7ef;
+  margin-bottom: 14px;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  color: var(--teal);
+}
+.receipt svg {
+  animation: stamp 0.45s var(--ease);
+}
+@keyframes stamp {
+  0% {
+    opacity: 0;
+    transform: rotate(-25deg) scale(1.7);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.9);
+  }
+}
+@media (max-width: 760px) {
+  .harbour {
+    margin-top: 12px;
+  }
+  .app-main .container-reading {
+    max-width: 100%;
+  }
+}
+.demo-label {
+  font-weight: 600;
+  color: var(--teal);
+}
+@media (max-width: 1000px) {
+  .demo-label {
+    display: none;
+  }
+  .app-header .civic-brand small {
+    font-size: 0;
+  }
+  .app-header .civic-brand small:after {
+    content: "Academic demo";
+    font-size: 0.55rem;
+    letter-spacing: 0.12em;
+  }
+}
+@media (max-width: 1000px) {
+  .admin-layout-grid,
+  .senior-charts-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .admin-layout-grid aside {
+    flex-direction: row !important;
+    overflow-x: auto;
+    white-space: nowrap;
+    max-width: 100%;
+  }
+  .admin-layout-grid main {
+    overflow-x: auto;
+  }
+  .metrics-summary-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .metrics-summary-row > div {
+    border-bottom: 1px solid var(--border);
+    padding: 14px !important;
+    overflow-wrap: anywhere;
+  }
+  .metrics-summary-row > div:last-child {
+    grid-column: 1/-1;
+  }
+  .senior-charts-grid > div {
+    min-width: 0;
+    overflow: auto;
+  }
+  .app-header .profile-name {
+    display: none !important;
+  }
+  .app-header .header-inner > div:first-child {
+    gap: 5px !important;
+  }
+  .app-main .page-container {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 760px) {
+  .app-header .header-nav:has(a:only-child) {
+    display: none;
+  }
+  .app-header:has(a.nav-link:only-child) {
+    margin-bottom: 0;
+  }
+  .app-header [aria-label="User account menu"] {
+    min-width: 44px;
+    min-height: 44px !important;
+  }
+  .admin-layout-grid main > div > div:first-child {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}

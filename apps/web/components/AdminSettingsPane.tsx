@@ -787,7 +787,7 @@ export function AdminSettingsPane({
               </thead>
               <tbody>
                 {(() => {
-                  const stats = suggestionSummary?.feature_stats || [
+                  const stats = suggestionSummary?.feature_stats ? Object.entries(suggestionSummary.feature_stats as Record<string,{shown:number;agreed:number;not_right:number}>).map(([key,value])=>({feature:suggestionSummary.features?.[key]?.name || key,...value})) : [
                     {
                       feature: "Photo check",
                       shown: suggestionSummary?.stats_30_days?.suggestions_made || 0,

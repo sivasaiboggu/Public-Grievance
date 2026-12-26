@@ -38,7 +38,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     const allowedPrefixes = ROLE_PREFIXES[userRole] || [];
 
     // Verify if active path is permitted for this role
-    const isAllowed = allowedPrefixes.some((prefix) => pathname.startsWith(prefix));
+    const isAllowed = pathname === "/profile" || allowedPrefixes.some((prefix) => pathname.startsWith(prefix));
 
     if (!isAllowed) {
       // Wrong role! Redirect to role's designated home
@@ -77,7 +77,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                     body: data.body || "New event received",
                     icon: "/favicon.ico",
                   });
-                } catch {}
+                } catch { /* A malformed optional event must not stop other updates. */ }
               }
             } else if (msg.event === "report.updated") {
               window.dispatchEvent(new CustomEvent("gg:report:updated", { detail: msg.data }));
@@ -87,14 +87,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 if (auth.user?.role === "supervisor" || (auth.user?.role as string) === "senior") {
                   setSeniorAlert(payload);
                 }
-              } catch {}
+              } catch { /* A malformed optional event must not stop other updates. */ }
             }
           },
-          onerror(err) {
+          onerror() {
             // fetchEventSource will retry automatically with Last-Event-ID
           },
         });
-      } catch (e) {
+      } catch {
         // Fallback polling already exists in bell component
       }
     };

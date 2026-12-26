@@ -1,23 +1,18 @@
 "use client";
 
 import React, { useEffect, useState, useMemo } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Search,
   ChevronLeft,
-  ArrowUpDown,
   Loader2,
-  Calendar,
-  ExternalLink,
-  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { PageContainer } from "../../../../components/Layout";
 import { ReportRow, type ReportRowData } from "../../../../components/ReportRow";
 import { getStoredAuth } from "../../../../lib/auth";
 import { showToastError } from "../../../../lib/api";
-import { formatDateTime, formatDate, formatPlural, formatDuration } from "../../../../lib/labels";
+import { formatDate } from "../../../../lib/labels";
 
 interface SeniorPerson {
   id: string;
@@ -50,7 +45,7 @@ interface SeniorPersonDetail extends SeniorPerson {
 type SortField = "name" | "role" | "team_name" | "open_count" | "fixed_count" | "overdue_count" | "avg_fix_hours" | "last_active";
 
 export default function SeniorOfficersPage() {
-  const auth = getStoredAuth();
+  const [auth] = useState(getStoredAuth);
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -60,7 +55,7 @@ export default function SeniorOfficersPage() {
   const [people, setPeople] = useState<SeniorPerson[]>([]);
   const [personDetail, setPersonDetail] = useState<SeniorPersonDetail | null>(null);
   const [loading, setLoading] = useState(true);
-  const [loadingDetail, setLoadingDetail] = useState(false);
+  const [, setLoadingDetail] = useState(false);
 
   const [sortField, setSortField] = useState<SortField>("name");
   const [sortAsc, setSortAsc] = useState(true);
@@ -130,8 +125,8 @@ export default function SeniorOfficersPage() {
 
   const sortedPeople = useMemo(() => {
     return [...people].sort((a, b) => {
-      let valA: any = a[sortField];
-      let valB: any = b[sortField];
+      let valA = a[sortField];
+      let valB = b[sortField];
       if (valA == null) return 1;
       if (valB == null) return -1;
       if (typeof valA === "string") valA = valA.toLowerCase();
@@ -242,7 +237,7 @@ export default function SeniorOfficersPage() {
                   id: r.id,
                   tracking_id: r.tracking_id,
                   title: r.title,
-                  status: r.status as any,
+                  status: r.status as import("@grievancegrid/api-client").Status,
                   category: r.category,
                   location_text: r.location_text,
                   area_name: r.area_name,

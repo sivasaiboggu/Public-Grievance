@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Lock, LogOut, Shield, Smartphone, User as UserIcon } from "lucide-react";
+import { Lock, Smartphone, User as UserIcon } from "lucide-react";
 import { clearStoredAuth, getStoredAuth } from "../../../lib/auth";
 import { PLAIN_ROLE_LABELS } from "../../../lib/labels";
 
@@ -15,7 +15,7 @@ interface SessionItem {
 
 export default function ProfilePage() {
   const router = useRouter();
-  const auth = getStoredAuth();
+  const [auth] = useState(getStoredAuth);
 
   const [name, setName] = useState(auth?.user.name || "");
   const [phone, setPhone] = useState(auth?.user.phone || "");

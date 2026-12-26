@@ -21,6 +21,7 @@ const CATEGORY_COLORS: Record<string, string> = {
   garbage: "#059669",
   waterlogging: "#0284c7",
   manhole: "#dc2626",
+  open_drain: "#dc2626",
 };
 
 export function SeniorClusterMap() {
@@ -38,7 +39,7 @@ export function SeniorClusterMap() {
         });
         if (res.ok) {
           const data = await res.json();
-          setClusters(data);
+          setClusters(Array.isArray(data.clusters) ? data.clusters : []);
         }
       } catch {
         // Ignored
@@ -91,16 +92,8 @@ export function SeniorClusterMap() {
         }).addTo(map);
 
         const statusLabel = cl.state === "confirmed" ? "Confirmed problem" : "Suggested cluster (Exploratory)";
-        const popupContent = `
-          <div style="font-family: inherit; font-size: 12px; line-height: 1.4; min-width: 160px;">
-            <div style="font-weight: 600; font-size: 13px; margin-bottom: 4px;">${cl.center_address || "Ward Area"}</div>
-            <div style="color: #64748b; margin-bottom: 2px;">Category: <b>${formatCategoryName(cl.category)}</b></div>
-            <div style="margin-bottom: 4px;"><b>${cl.report_count}</b> reports (${cl.open_report_count} open)</div>
-            <div style="font-size: 11px; color: ${cl.state === "confirmed" ? "#059669" : "#d97706"}; font-weight: 500;">
-              ${statusLabel}
-            </div>
-          </div>
-        `;
+        const popupContent = document.createElement("div");
+        popupContent.textContent = `${cl.center_address || "Ward area"} · ${formatCategoryName(cl.category)} · ${cl.report_count} reports (${cl.open_report_count} open) · ${statusLabel}`;
         circle.bindPopup(popupContent);
       });
 
@@ -174,7 +167,7 @@ export function SeniorClusterMap() {
       />
 
       <div style={{ fontSize: "11px", color: "var(--text-muted)", lineHeight: 1.4 }}>
-        Exploratory density map. Bubble size indicates report volume. Suggested clusters represent algorithmically grouped nearby reports within category radius.
+        Exploratory density map. Bubble size indicates report volume. Suggested clusters represent algorithmically grouped nearby reports within the category radius. Low reporting can hide problems.
       </div>
     </div>
   );

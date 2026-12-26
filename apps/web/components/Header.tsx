@@ -43,7 +43,8 @@ export function Header({ auth }: HeaderProps) {
     <header className="app-header">
       <div className="shell header-inner">
         <div style={{ display: "flex", alignItems: "center", gap: "28px" }}>
-          <Wordmark href={homePath} size={20} />
+          <Wordmark href={homePath} size={40} />
+          <small className="demo-label">Academic demo</small>
 
           {/* Role navigation */}
           {role === "citizen" && (
@@ -152,7 +153,7 @@ export function Header({ auth }: HeaderProps) {
                 >
                   {auth.user.name.charAt(0).toUpperCase()}
                 </div>
-                <div style={{ textAlign: "left", display: "flex", flexDirection: "column", lineHeight: 1.2 }}>
+                <div className="profile-name" style={{ textAlign: "left", display: "flex", flexDirection: "column", lineHeight: 1.2 }}>
                   <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "var(--color-text)" }}>
                     {auth.user.name}
                   </span>

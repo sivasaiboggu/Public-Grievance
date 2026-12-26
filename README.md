@@ -1,8 +1,14 @@
 # GrievanceGrid
 
-A production-grade civic grievance redressal platform connecting citizens, municipal triage officers, field workers, and senior authorities across four essential infrastructure categories: **Road Damage**, **Garbage Dumping**, **Waterlogging**, and **Manhole Defects**.
+An academic civic grievance redressal platform connecting citizens, municipal triage officers, field workers, and senior authorities across four essential infrastructure categories: **Road Damage**, **Garbage Dumping**, **Waterlogging**, and **Manhole Defects**.
 
 ---
+
+[Desktop preview](docs/previews/portal-desktop.png) · [Phone preview](docs/previews/portal-mobile.png) · [Dataset audit, model results and reproduction](docs/civic.md)
+
+The Kochi portal is an academic demonstration without municipal affiliation. The local text and photo models give optional hints. Residents choose their category and officers confirm individual issues, incident links and closure.
+
+![GrievanceGrid homepage](docs/previews/portal-desktop.png)
 
 ## Architecture Overview
 
@@ -18,12 +24,12 @@ A production-grade civic grievance redressal platform connecting citizens, munic
   ├── Officer Triage             ├── Mobile Triage & Assign     ├── Redis Pub/Sub & Celery
   ├── Senior Executive           ├── Field Worker Crew          ├── SSE Live Events (/events/stream)
   ├── Admin Console              └── SecureStore Sessions       ├── Photo Authenticity & ML
-  └── Slideshow Auth (/login)                                   └── Audit Logs & System Settings
+  └── Sign in (/sign-in)                                        └── Audit Logs & System Settings
 ```
 
 ---
 
-## Core Capabilities (Pass 10 Complete)
+## Core capabilities
 
 1. **Resident Reporting & Service Charter**:
    - Step-by-step reporting with automatic reverse geocoding, optional photos, and retry-safe submissions.
@@ -39,7 +45,7 @@ A production-grade civic grievance redressal platform connecting citizens, munic
 
 3. **Field Worker Execution**:
    - Turn-by-turn navigation links to reported coordinates.
-   - Completion photo capture and status transition to *Fixed* with mandatory resident progress notes.
+   - After-photo capture and submission for officer verification. Completing a field order returns the report to review.
 
 4. **Senior Authority Oversight**:
    - 5-column executive metric bar with "Answered on time" SLA compliance percentage.
@@ -62,7 +68,7 @@ A production-grade civic grievance redressal platform connecting citizens, munic
 | :--- | :--- | :--- |
 | **Web Frontend** | Next.js, React, CSS Modules / Design Tokens | 16.4 / 19.2 |
 | **Mobile App** | React Native, Expo SDK, TypeScript | Expo 57 / React 19.2 |
-| **Backend API** | FastAPI, SQLAlchemy 2, Alembic, Pydantic 2 | Python 3.11+ |
+| **Backend API** | FastAPI, SQLAlchemy 2, Alembic, Pydantic 2 | Python 3.12+ |
 | **Database** | PostgreSQL 17 + PostGIS (Production) / SQLite (Local) | SQLAlchemy |
 | **Background & Queue** | Celery 5.4, Redis 7 | Redis Pub/Sub |
 | **Inference Runtime** | ONNX Runtime (CPU), Sentence-Transformers | PyTorch offline |
@@ -73,8 +79,8 @@ A production-grade civic grievance redressal platform connecting citizens, munic
 ## Quickstart (Local Windows Setup)
 
 ### 1. Prerequisites
-- **Python 3.11+** installed and added to PATH.
-- **Node.js 20+** installed.
+- **Python 3.12+** installed and added to PATH.
+- **Node.js 22.13+ and pnpm 11.25** installed.
 - **Docker Desktop** (optional for Mailpit/Redis, or run standalone).
 
 ### 2. Backend Setup
@@ -85,6 +91,7 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.lock
 pip install --no-deps -e .
+python -m app.ml.install
 alembic upgrade head
 python -m app.seed_demo
 ```
@@ -98,10 +105,8 @@ uvicorn app.main:app --reload --port 8000
 ### 3. Web Frontend Setup
 In a new terminal:
 ```powershell
-cd apps/web
-npm install
-npm run build
-npm run dev
+pnpm install --frozen-lockfile
+pnpm web
 ```
 Open **`http://localhost:3000`** in your browser.
 

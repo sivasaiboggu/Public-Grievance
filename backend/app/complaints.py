@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from app.config import get_settings
 from app.models import Assignment, Complaint, ComplaintStatus, Evidence, Role, StatusEvent, Team, User, now_utc
 from app.notifications import create_notification
+from app.reviews import require_complete_review
 from app.schemas import ComplaintCreate, ComplaintDetail, ComplaintPage, StatusUpdate
 from app.security import CurrentUser, Database, can_review, get_visible_complaint
 
@@ -264,7 +265,9 @@ def set_status(tracking_id: str, data: StatusUpdate, user: CurrentUser, db: Data
     complaint = get_visible_complaint(db, tracking_id, user)
     if complaint.version != data.expected_version:
         raise HTTPException(409, "Complaint changed. Refresh before updating")
-    if data.status not in TRANSITIONS[complaint.status]:
+    if data.status == "resolved":
+        require_complete_review(db, complaint)
+    if data.status != complaint.status and data.status not in TRANSITIONS[complaint.status]:
         raise HTTPException(422, "Status transition is not allowed")
     result = db.execute(
         update(Complaint)

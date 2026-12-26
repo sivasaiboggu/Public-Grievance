@@ -158,6 +158,7 @@ def find_possible_duplicates(
         select(Complaint)
         .where(
             Complaint.id != target.id,
+            Complaint.jurisdiction_id == target.jurisdiction_id,
             Complaint.received_at >= earliest_time,
             Complaint.received_at <= target_time + timedelta(days=1),
             Complaint.status.in_(["submitted", "under_review", "in_progress", "resolved"]),

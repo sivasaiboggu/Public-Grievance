@@ -80,7 +80,7 @@ def get_report_suggestions(
             or_(Complaint.id == tracking_or_id, Complaint.tracking_id == tracking_or_id)
         )
     )
-    if not complaint:
+    if not complaint or complaint.jurisdiction_id != user.jurisdiction_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report not found")
 
     # Fetch stored predictions
@@ -112,6 +112,8 @@ def get_report_suggestions(
             data = json.loads(p.output_json)
         except Exception:
             data = {}
+        if not isinstance(data, dict):
+            continue
         pred_item = {
             "id": p.id,
             "kind": p.kind,
@@ -156,7 +158,7 @@ def get_report_suggestions(
 
                 if is_same:
                     other_c = db.get(Complaint, oe.complaint_id)
-                    if other_c:
+                    if other_c and other_c.jurisdiction_id == user.jurisdiction_id:
                         same_photo_hint = f"This photo looks the same as one on {other_c.tracking_id}. It may be the same place."
                         break
         if same_photo_hint:
@@ -229,7 +231,7 @@ def submit_suggestion_feedback(
 ) -> dict[str, Any]:
     """Store officer feedback ('right' or 'wrong') on a suggestion."""
     pred = db.get(MLPrediction, prediction_id)
-    if not pred:
+    if not pred or not db.scalar(select(Complaint.id).where(Complaint.id == pred.report_id, Complaint.jurisdiction_id == user.jurisdiction_id)):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Suggestion not found")
 
     # Standardize choice
@@ -275,7 +277,7 @@ def get_report_duplicates(
             or_(Complaint.id == tracking_or_id, Complaint.tracking_id == tracking_or_id)
         )
     )
-    if not complaint:
+    if not complaint or complaint.jurisdiction_id != user.jurisdiction_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report not found")
 
     # Find candidates
@@ -283,6 +285,8 @@ def get_report_duplicates(
 
     # Attach thumbnail URL and confirmed link decision if already decided
     for cand in candidates:
+        cand["location_text"] = cand["place"]
+        cand["match_reasons"] = ["Nearby report", "Earlier report marked fixed — check for recurrence" if cand["status"]=="resolved" else "Compare location and description"]
         # Check if already linked
         link = db.scalar(
             select(IncidentLink).where(
@@ -327,9 +331,13 @@ def link_duplicate_decision(
             or_(Complaint.id == other_id, Complaint.tracking_id == other_id)
         )
     )
-    if not c1 or not c2:
+    if not c1 or not c2 or c1.jurisdiction_id != user.jurisdiction_id or c2.jurisdiction_id != user.jurisdiction_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Reports not found")
 
+    if user.role != Role.GRO:
+        raise HTTPException(403, "Reviewing officer required")
+    if c1.id == c2.id or not payload.reason or not 8 <= len(payload.reason.strip()) <= 500:
+        raise HTTPException(422,"Select a different report and provide a reason of 8–500 characters.")
     valid_decisions = ("same_problem", "different_problem", "recurrence")
     if payload.decision not in valid_decisions:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid duplicate decision")
@@ -401,9 +409,11 @@ def undo_duplicate_link(
             or_(Complaint.id == other_id, Complaint.tracking_id == other_id)
         )
     )
-    if not c1 or not c2:
+    if not c1 or not c2 or c1.jurisdiction_id != user.jurisdiction_id or c2.jurisdiction_id != user.jurisdiction_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Reports not found")
 
+    if user.role != Role.GRO:
+        raise HTTPException(403,"Reviewing officer required")
     db.execute(
         delete(IncidentLink).where(
             or_(
@@ -439,7 +449,7 @@ def recheck_report_ml(
             or_(Complaint.id == tracking_or_id, Complaint.tracking_id == tracking_or_id)
         )
     )
-    if not complaint:
+    if not complaint or complaint.jurisdiction_id != user.jurisdiction_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report not found")
 
     settings = get_settings()
@@ -526,7 +536,7 @@ def senior_remind_officer(
             or_(Complaint.id == tracking_or_id, Complaint.tracking_id == tracking_or_id)
         )
     )
-    if not complaint:
+    if not complaint or complaint.jurisdiction_id != user.jurisdiction_id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report not found")
 
     # Add internal note to timeline
@@ -572,7 +582,8 @@ def get_admin_suggestions_summary(
 
     # Check model file availability on disk
     models_dir = Path(settings.ml_assets_dir) / "models"
-    models_exist = models_dir.exists() and any(models_dir.glob("*.onnx"))
+    from app.ml.civic import WEIGHTS
+    models_exist = (models_dir.exists() and any(models_dir.glob("*.onnx"))) or all((WEIGHTS / x).exists() for x in ["vision.npz","mobile.onnx"])
 
     total_preds = db.scalar(
         select(func.count())

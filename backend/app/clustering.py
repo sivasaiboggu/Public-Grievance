@@ -24,6 +24,7 @@ router = APIRouter(tags=["Clustering"])
 
 CATEGORY_RADII = {
     "manhole": 30.0,
+    "open_drain": 30.0,
     "road_damage": 60.0,
     "garbage": 100.0,
     "waterlogging": 200.0,
@@ -65,6 +66,8 @@ def assign_report_to_cluster(db: Session, complaint_id: str) -> IncidentCluster 
         db.scalars(
             select(IncidentCluster).where(
                 IncidentCluster.category == report.category,
+                IncidentCluster.first_reported_at >= window_start,
+                IncidentCluster.id.in_(select(IncidentClusterMember.cluster_id).join(Complaint, Complaint.id == IncidentClusterMember.report_id).where(Complaint.jurisdiction_id == report.jurisdiction_id)),
                 IncidentCluster.closed_at.is_(None),
             )
         )
@@ -89,14 +92,14 @@ def assign_report_to_cluster(db: Session, complaint_id: str) -> IncidentCluster 
             # If any member in this cluster has an explicit "different" link to this report, skip
             has_different = db.scalar(
                 select(IncidentLink).where(
-                    IncidentLink.status == "rejected",
+                    IncidentLink.decision.in_(["different_problem","recurrence"]),
                     (
-                        (IncidentLink.anchor_id == report.id)
-                        & (IncidentLink.candidate_id.in_(members))
+                        (IncidentLink.report_id_1 == report.id)
+                        & (IncidentLink.report_id_2.in_(members))
                     )
                     | (
-                        (IncidentLink.candidate_id == report.id)
-                        & (IncidentLink.anchor_id.in_(members))
+                        (IncidentLink.report_id_2 == report.id)
+                        & (IncidentLink.report_id_1.in_(members))
                     ),
                 )
             )
@@ -131,7 +134,6 @@ def assign_report_to_cluster(db: Session, complaint_id: str) -> IncidentCluster 
                     ).where(IncidentClusterMember.cluster_id == best_cluster.id)
                 )
             )
-            all_members.append(report)
             valid_coords = [(m.latitude, m.longitude) for m in all_members if m.latitude and m.longitude]
             if valid_coords:
                 best_cluster.center_latitude = sum(c[0] for c in valid_coords) / len(valid_coords)
@@ -213,7 +215,7 @@ def get_complaint_cluster(complaint_id: str, db: Database, user: CurrentUser):
     comp = db.scalar(
         select(Complaint).where(or_(Complaint.id == complaint_id, Complaint.tracking_id == complaint_id))
     )
-    if not comp:
+    if not comp or comp.jurisdiction_id != user.jurisdiction_id or (user.role == Role.CITIZEN and comp.citizen_id != user.id):
         raise HTTPException(404, "Complaint not found")
 
     member_record = db.scalar(
@@ -264,10 +266,10 @@ def get_complaint_cluster(complaint_id: str, db: Database, user: CurrentUser):
     comp_rcv = comp.received_at.replace(tzinfo=UTC) if comp.received_at.tzinfo is None else comp.received_at
 
     for m in all_member_records:
-        if m.report_id == complaint_id and len(all_member_records) > 1:
+        if m.report_id == comp.id:
             continue
         c = db.get(Complaint, m.report_id)
-        if not c:
+        if not c or c.jurisdiction_id != comp.jurisdiction_id:
             continue
 
         c_rcv = c.received_at.replace(tzinfo=UTC) if c.received_at.tzinfo is None else c.received_at
@@ -285,7 +287,7 @@ def get_complaint_cluster(complaint_id: str, db: Database, user: CurrentUser):
                 id=c.id,
                 tracking_id=c.tracking_id,
                 title=c.title,
-                location=c.location_description,
+                location=c.location_text,
                 latitude=c.latitude,
                 longitude=c.longitude,
                 distance_meters=round(dist, 1),
@@ -304,7 +306,7 @@ def get_complaint_cluster(complaint_id: str, db: Database, user: CurrentUser):
         is_clustered=is_clustered,
         total_members=len(all_member_records),
         members=members_out,
-        is_recurrence=False,
+        is_recurrence=cluster.state=="recurrence",
     )
 
 
@@ -326,7 +328,7 @@ def record_cluster_decision(
     comp = db.scalar(
         select(Complaint).where(or_(Complaint.id == complaint_id, Complaint.tracking_id == complaint_id))
     )
-    if not comp:
+    if not comp or comp.jurisdiction_id != user.jurisdiction_id or (user.role == Role.CITIZEN and comp.citizen_id != user.id):
         raise HTTPException(404, "Complaint not found")
 
     member = db.scalar(
@@ -353,7 +355,7 @@ def record_cluster_decision(
             category=comp.category,
             center_latitude=comp.latitude or cluster.center_latitude,
             center_longitude=comp.longitude or cluster.center_longitude,
-            center_address=comp.location_description,
+            center_address=comp.location_text,
             first_reported_at=comp.received_at,
             state="single",
         )
@@ -389,7 +391,7 @@ def get_senior_clusters(db: Database, user: CurrentUser):
     clusters = list(
         db.scalars(
             select(IncidentCluster)
-            .where(IncidentCluster.closed_at.is_(None))
+            .where(IncidentCluster.closed_at.is_(None), IncidentCluster.id.in_(select(IncidentClusterMember.cluster_id).join(Complaint, Complaint.id == IncidentClusterMember.report_id).where(Complaint.jurisdiction_id == user.jurisdiction_id)))
             .order_by(IncidentCluster.created_at.desc())
         )
     )

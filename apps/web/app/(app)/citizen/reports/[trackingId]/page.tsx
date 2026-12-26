@@ -9,15 +9,16 @@ import {
   Copy,
   Check,
   AlertCircle,
-  RefreshCw,
   RotateCcw,
 } from "lucide-react";
 import { toast } from "sonner";
+import { IssueReview } from "../../../../../components/IssueReview";
 import type { Detail } from "@grievancegrid/api-client";
 import { PhotoGallery } from "../../../../../components/PhotoGallery";
 import { PhotoUploader } from "../../../../../components/PhotoUploader";
 import { StatusChip } from "../../../../../components/StatusChip";
 import { ReadingContainer } from "../../../../../components/Layout";
+import { getStoredAuth } from "../../../../../lib/auth";
 import { getApiClient } from "../../../../../lib/api";
 import { formatFullDate, getCategorySLA } from "../../../../../lib/labels";
 
@@ -36,6 +37,12 @@ export default function CitizenReportDetailPage({
   const resolvedParams = use(params);
   const trackingId = resolvedParams.trackingId;
 
+  const [receipt,setReceipt]=useState(false);
+  useEffect(()=>{
+    const fresh=sessionStorage.getItem("gg-receipt")===trackingId;
+    setReceipt(fresh);
+    if(fresh)sessionStorage.removeItem("gg-receipt");
+  },[trackingId]);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -61,12 +68,12 @@ export default function CitizenReportDetailPage({
 
       // Check cluster status
       try {
-        const cRes = await fetch(`/api/v1/complaints/${encodeURIComponent(res.id)}/cluster`);
+        const cRes = await fetch(`/api/v1/complaints/${encodeURIComponent(res.id)}/cluster`,{headers:{Authorization:"Bearer "+getStoredAuth()?.access_token}});
         if (cRes.ok) {
           const cData = await cRes.json();
           setIsClustered(cData.is_clustered);
         }
-      } catch {}
+      } catch { /* A malformed optional event must not stop other updates. */ }
     } catch {
       setError(`Could not find report "${trackingId}". It may belong to another account or does not exist.`);
     } finally {
@@ -199,6 +206,7 @@ export default function CitizenReportDetailPage({
         <span>Back to my reports</span>
       </Link>
 
+      {receipt&&<div role="status" className="receipt"><Check size={24}/>Report received. Keep your reference number for tracking.</div>}
       <div className="card wrap-anywhere" style={{ padding: "clamp(20px, 3.5vw, 36px)" }}>
         {/* Header Block: Tracking ID, Copy Button, Status, Title */}
         <div style={{ paddingBottom: "24px", borderBottom: "1px solid var(--border)" }}>
@@ -282,7 +290,7 @@ export default function CitizenReportDetailPage({
           </p>
           {isClustered && (
             <p style={{ margin: 0, color: "var(--primary, #0284c7)", fontWeight: 500 }}>
-              Other people reported this too. We are handling it together.
+              Nearby reports may describe the same issue. An officer checks possible matches.
             </p>
           )}
         </div>
@@ -480,6 +488,7 @@ export default function CitizenReportDetailPage({
           </div>
         )}
       </div>
+    <IssueReview key={trackingId} tracking={trackingId} primary={detail.category}/>
     </ReadingContainer>
   );
 }

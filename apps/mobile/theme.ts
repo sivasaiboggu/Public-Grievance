@@ -1,18 +1,19 @@
 export const colors = {
-  bgPage: "#F6F5F2",
+  bgPage: "#F3F6F7",
   bgSurface: "#FFFFFF",
-  bgSubtle: "#ECEAE4",
-  border: "#E3E1DB",
-  borderFocus: "#1D4ED8",
+  bgSubtle: "#EAF0F3",
+  border: "#D5DFE5",
+  borderFocus: "#103F65",
 
-  textInk: "#15171C",
-  textMuted: "#5B5F66",
+  textInk: "#112E46",
+  textMuted: "#4C6070",
   textInverse: "#FFFFFF",
 
-  primary: "#1D4ED8",
-  primaryHover: "#1E40AF",
-  primaryTint: "#E8EEFC",
-  primaryText: "#173B9E",
+  action: "#00665A",
+  primary: "#103F65",
+  primaryHover: "#092F50",
+  primaryTint: "#E6F1F7",
+  primaryText: "#123C62",
 
   priorityCritical: "#B42318",
   priorityCriticalBg: "#FEE4E2",
@@ -75,9 +76,9 @@ export const PLAIN_STATUS_LABELS: Record<string, string> = {
 export const STATUS_DOT_COLORS: Record<string, string> = {
   submitted: "#C2540A",
   under_review: "#9A6700",
-  in_progress: "#1D4ED8",
+  in_progress: "#103F65",
   resolved: "#1E7A4C",
-  rejected: "#5B5F66",
+  rejected: "#4C6070",
 };
 
 export const PLAIN_ROLE_LABELS: Record<string, string> = {

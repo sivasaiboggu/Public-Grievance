@@ -1,20 +1,14 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React from "react";
 import Link from "next/link";
 
 export default function ErrorPage({
-  error,
   reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  useEffect(() => {
-    // Log the technical error to console only, keeping UI calm
-    console.error("Page error:", error);
-  }, [error]);
-
   return (
     <div
       style={{

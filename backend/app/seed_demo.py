@@ -25,6 +25,7 @@ from app.models import (
     User,
     EscalationEvent,
     IncidentLink,
+    IssueReview,
     MLPrediction,
     MLFeedback,
     SystemSetting,
@@ -644,6 +645,7 @@ def seed():
                     if pred_ids:
                         db.query(MLFeedback).filter(MLFeedback.prediction_id.in_(pred_ids)).delete(synchronize_session=False)
                     db.query(MLPrediction).filter(MLPrediction.report_id == c.id).delete(synchronize_session=False)
+                    db.query(IssueReview).filter(IssueReview.complaint_id == c.id).delete(synchronize_session=False)
                     db.query(StatusEvent).filter(StatusEvent.complaint_id == c.id).delete(synchronize_session=False)
                     db.query(Assignment).filter(Assignment.complaint_id == c.id).delete(synchronize_session=False)
                     db.query(Evidence).filter(Evidence.complaint_id == c.id).delete(synchronize_session=False)
@@ -1110,7 +1112,7 @@ def seed():
         n_count = backfill_notifications(db)
         print(f"Backfilled {n_count} notifications.")
 
-        print("7. Seeding System Settings, ML Suggestions, Feedback, and Photo Signals...")
+        print("7. Seeding system settings...")
         admin = user_map.get("admin@grievancegrid.test")
         admin_id = admin.id if admin else None
 
@@ -1138,149 +1140,7 @@ def seed():
                 updated_by_id=admin_id,
             ))
 
-        # Pre-fetch evidence IDs map
-        recent_complaints = list(db.scalars(
-            select(Complaint)
-            .where(Complaint.received_at >= now - timedelta(days=30))
-            .order_by(Complaint.received_at.desc())
-        ))
-
-        all_evidence = list(db.scalars(select(Evidence)))
-        comp_ev_map: dict[str, list[Evidence]] = {}
-        for ev in all_evidence:
-            comp_ev_map.setdefault(ev.complaint_id, []).append(ev)
-
-        pred_count = 0
-        feedback_count = 0
-        feedbacks_to_add = []
-        signals_to_add = []
-
-        for c in recent_complaints[:25]:
-            evs = comp_ev_map.get(c.id, [])
-            ev_id = evs[0].id if evs else None
-
-            # 1. Photo check suggestion
-            pred_id = str(uuid.uuid4())
-            db.add(MLPrediction(
-                id=pred_id,
-                kind="photo_check",
-                report_id=c.id,
-                photo_id=ev_id,
-                model_name="efficientnet_b0_ensemble",
-                model_version="v1.0",
-                output_json=json.dumps({
-                    "primary_suggestion": c.category,
-                    "models_available": True,
-                    "relevance_hint": f"Photo shows features consistent with {c.category.replace('_', ' ')}.",
-                }),
-                created_at=c.received_at + timedelta(minutes=5),
-            ))
-            pred_count += 1
-
-            choice = "right" if random.random() < 0.85 else "wrong"
-            feedbacks_to_add.append(MLFeedback(
-                id=str(uuid.uuid4()),
-                prediction_id=pred_id,
-                user_id=officer.id,
-                feedback_choice=choice,
-                created_at=c.received_at + timedelta(hours=2),
-            ))
-            feedback_count += 1
-
-            # 2. Priority suggestion
-            pred_prio_id = str(uuid.uuid4())
-            is_urgent = c.category in ("manhole", "waterlogging")
-            db.add(MLPrediction(
-                id=pred_prio_id,
-                kind="priority_suggestion",
-                report_id=c.id,
-                photo_id=None,
-                model_name="rule_rubric_v1",
-                model_version="v1.0",
-                output_json=json.dumps({
-                    "priority": "HIGH" if is_urgent else "MEDIUM",
-                    "target_hours": 24 if is_urgent else 48,
-                    "why_this_order": [
-                        "Baseline hazard rules for pedestrian and traffic risk"
-                    ],
-                }),
-                created_at=c.received_at + timedelta(minutes=6),
-            ))
-            pred_count += 1
-
-            if random.random() < 0.8:
-                feedbacks_to_add.append(MLFeedback(
-                    id=str(uuid.uuid4()),
-                    prediction_id=pred_prio_id,
-                    user_id=officer.id,
-                    feedback_choice="right",
-                    created_at=c.received_at + timedelta(hours=3),
-                ))
-                feedback_count += 1
-
-            # 3. Duplicate match
-            pred_dup_id = str(uuid.uuid4())
-            db.add(MLPrediction(
-                id=pred_dup_id,
-                kind="duplicate_match",
-                report_id=c.id,
-                photo_id=None,
-                model_name="minilm_strategy2",
-                model_version="v1.0",
-                output_json=json.dumps([]),
-                created_at=c.received_at + timedelta(minutes=7),
-            ))
-            pred_count += 1
-
-            # 4. Photo authenticity
-            if ev_id:
-                pred_auth_id = str(uuid.uuid4())
-                db.add(MLPrediction(
-                    id=pred_auth_id,
-                    kind="photo_authenticity",
-                    report_id=c.id,
-                    photo_id=ev_id,
-                    model_name="authenticity_signals_v1",
-                    model_version="v1.0",
-                    output_json=json.dumps({
-                        "level": "none",
-                        "reasons": [],
-                        "flags": [],
-                    }),
-                    created_at=c.received_at + timedelta(minutes=8),
-                ))
-                pred_count += 1
-
-                signals_to_add.append(PhotoSignal(
-                    id=str(uuid.uuid4()),
-                    evidence_id=ev_id,
-                    complaint_id=c.id,
-                    has_c2pa=False,
-                    software_tag=None,
-                    has_camera_metadata=True,
-                    camera_make="Samsung",
-                    camera_model="Galaxy S21",
-                    capture_time=c.received_at,
-                    time_flag=None,
-                    distance_meters=80.0,
-                    place_flag=None,
-                    dimensions="1920x1080",
-                    dimension_flag=False,
-                    authenticity_level="none",
-                    reasons_json=json.dumps([]),
-                    created_at=c.received_at + timedelta(minutes=5),
-                ))
-
-        # Flush predictions first so foreign keys exist
-        db.flush()
-
-        for fb in feedbacks_to_add:
-            db.add(fb)
-        for sig in signals_to_add:
-            db.add(sig)
-
         db.commit()
-        print(f"Seeded {pred_count} ML predictions and {feedback_count} feedback records.")
 
         print("8. Seeding Incident Clusters in Kochi...")
         from app.ml.cluster_engine import rebuild_clusters

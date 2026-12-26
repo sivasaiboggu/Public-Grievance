@@ -4,27 +4,22 @@ import React, { useEffect, useState, useRef, useMemo } from "react";
 import {
   Camera,
   CheckCircle2,
-  ExternalLink,
   MapPin,
   Loader2,
   ChevronLeft,
-  RotateCcw,
-  Trash2,
   Navigation,
-  Check,
 } from "lucide-react";
 import { toast } from "sonner";
 import imageCompression from "browser-image-compression";
 import { getTimeOfDayGreeting, displayName } from "@grievancegrid/api-client";
-import { PhotoGallery } from "../../../components/PhotoGallery";
 import { StatusChip } from "../../../components/StatusChip";
 import { ReportRow, type ReportRowData } from "../../../components/ReportRow";
-import { PageContainer } from "../../../components/Layout";
 import { getStoredAuth } from "../../../lib/auth";
 import { showToastError } from "../../../lib/api";
-import { formatDateTime, formatPlural, CATEGORY_METADATA } from "../../../lib/labels";
+import { CATEGORY_METADATA } from "../../../lib/labels";
 
 interface FieldAssignment {
+  assignment_status: string;
   id: string;
   complaint_id: string;
   tracking_id: string;
@@ -39,6 +34,10 @@ interface FieldAssignment {
   notes: string | null;
   assigned_at: string;
   evidence_count?: number;
+}
+
+function activeJob(a:FieldAssignment){
+  return ["assigned","in_progress"].includes(a.assignment_status) && a.status!=="resolved" && a.status!=="rejected";
 }
 
 interface ComplaintDetailState {
@@ -60,12 +59,12 @@ interface PhotoSlotState {
 }
 
 export default function FieldOperationsPage() {
-  const auth = getStoredAuth();
+  const [auth] = useState(getStoredAuth);
   const [assignments, setAssignments] = useState<FieldAssignment[]>([]);
   const [selected, setSelected] = useState<FieldAssignment | null>(null);
   const [detailData, setDetailData] = useState<ComplaintDetailState | null>(null);
   const [loading, setLoading] = useState(true);
-  const [loadingDetail, setLoadingDetail] = useState(false);
+  const [, setLoadingDetail] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [note, setNote] = useState("");
   const [mobileView, setMobileView] = useState<"list" | "detail">("list");
@@ -222,7 +221,7 @@ export default function FieldOperationsPage() {
         formData.append("after_photo", afterSlot.file);
       }
 
-      const res = await fetch(`/api/v1/field/tasks/${selected.complaint_id}/progress`, {
+      const res = await fetch(`/api/v1/field/tasks/${selected.id}/progress`, {
         method: "POST",
         headers,
         body: formData,
@@ -233,7 +232,7 @@ export default function FieldOperationsPage() {
           action === "started"
             ? "Work marked as started."
             : action === "fixed"
-            ? "Job marked as fixed."
+            ? "Work submitted for officer verification."
             : "Note saved."
         );
         setNote("");
@@ -272,7 +271,7 @@ export default function FieldOperationsPage() {
   };
 
   // Action Buttons Component
-  const ActionButtons = () => (
+  const ActionButtons = () => !selected || !activeJob(selected) ? <p>Work order complete. Check the report for verification updates.</p> : (
     <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
       <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
         {selected?.status !== "in_progress" && selected?.status !== "resolved" && (
@@ -305,7 +304,7 @@ export default function FieldOperationsPage() {
             disabled={updating || !canMarkFixed}
             style={{ minHeight: "44px", padding: "0 20px", fontSize: "14px", marginLeft: "auto" }}
           >
-            {updating ? <Loader2 size={16} className="spin" /> : "Mark as fixed"}
+            {updating ? <Loader2 size={16} className="spin" /> : "Submit for verification"}
           </button>
         )}
       </div>
@@ -334,7 +333,7 @@ export default function FieldOperationsPage() {
         {(() => {
           const workerName = displayName(auth?.user?.name);
           const greeting = workerName ? `${getTimeOfDayGreeting()}, ${workerName}` : getTimeOfDayGreeting();
-          const activeJobs = assignments.filter((a) => a.status !== "resolved" && a.status !== "rejected");
+          const activeJobs = assignments.filter((a) => activeJob(a));
           const liveSentence =
             activeJobs.length === 0
               ? "You have no open jobs assigned right now."
@@ -405,8 +404,8 @@ export default function FieldOperationsPage() {
             </div>
           ) : (
             (() => {
-              const todoJobs = assignments.filter((a) => a.status !== "resolved" && a.status !== "rejected");
-              const doneJobs = assignments.filter((a) => a.status === "resolved" || a.status === "rejected");
+              const todoJobs = assignments.filter((a) => activeJob(a));
+              const doneJobs = assignments.filter((a) => !activeJob(a));
 
               return (
                 <div>
@@ -434,7 +433,7 @@ export default function FieldOperationsPage() {
                         id: item.id,
                         tracking_id: item.tracking_id,
                         title: item.title,
-                        status: item.status as any,
+                        status: item.status as import("@grievancegrid/api-client").Status,
                         category: item.category,
                         location_text: item.location_text,
                         area_name: item.area_name,
@@ -475,7 +474,7 @@ export default function FieldOperationsPage() {
                           id: item.id,
                           tracking_id: item.tracking_id,
                           title: item.title,
-                          status: item.status as any,
+                          status: item.status as import("@grievancegrid/api-client").Status,
                           category: item.category,
                           location_text: item.location_text,
                           area_name: item.area_name,
@@ -549,7 +548,7 @@ export default function FieldOperationsPage() {
                   >
                     {selected.tracking_id}
                   </span>
-                  <StatusChip status={selected.status as any} />
+                  <StatusChip status={selected.status} />
                 </div>
 
                 <h2
@@ -707,7 +706,6 @@ export default function FieldOperationsPage() {
                         <Loader2 size={24} className="spin" color="var(--primary)" />
                       ) : beforeSlot.previewUrl ? (
                         <>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={beforeSlot.previewUrl}
                             alt="Before preview"
@@ -801,7 +799,6 @@ export default function FieldOperationsPage() {
                         <Loader2 size={24} className="spin" color="var(--primary)" />
                       ) : afterSlot.previewUrl ? (
                         <>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={afterSlot.previewUrl}
                             alt="After preview"
@@ -905,7 +902,7 @@ export default function FieldOperationsPage() {
       </div>
 
       {/* Sticky Bottom Bar for Phone Screens */}
-      {selected && (
+      {selected && mobileView==="detail" && (
         <div
           className="mobile-sticky-actions"
           style={{

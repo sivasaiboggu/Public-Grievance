@@ -41,12 +41,14 @@ class Category(StrEnum):
     GARBAGE = "garbage"
     WATERLOGGING = "waterlogging"
     MANHOLE = "manhole"
+    OPEN_DRAIN = "open_drain"
 
 
 CATEGORY_LABELS = {
     Category.ROAD_DAMAGE: "Potholes / visible road damage",
     Category.GARBAGE: "Garbage dumping / accumulation",
     Category.WATERLOGGING: "Road waterlogging",
+    Category.OPEN_DRAIN: "Manhole or open drain",
     Category.MANHOLE: "Missing / broken manhole cover",
 }
 
@@ -106,6 +108,7 @@ class Complaint(Base):
     location_source: Mapped[str] = mapped_column(String(20), default="manual")
     area_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
     image_note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    research_consent: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     status: Mapped[str] = mapped_column(String(32), default=ComplaintStatus.SUBMITTED)
     version: Mapped[int] = mapped_column(Integer, default=1)
     priority_level: Mapped[str | None] = mapped_column(String(20), default="medium")
@@ -338,3 +341,16 @@ class PhotoSignal(Base):
 
 
 
+
+
+class IssueReview(Base):
+    """Append-only officer decisions, independent of the resident's original report."""
+    __tablename__ = "issue_reviews"
+    __table_args__ = (UniqueConstraint("complaint_id", "revision"),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    complaint_id: Mapped[str] = mapped_column(ForeignKey("complaints.id"))
+    reviewer_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    revision: Mapped[int] = mapped_column(Integer)
+    outcomes: Mapped[str] = mapped_column(Text)
+    rationale: Mapped[str] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)

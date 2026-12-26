@@ -32,3 +32,4 @@ Thumbs.db
 .superdesign/
 assets-src/
 scripts-local/
+/backend/app/ml/weights/mobile.*

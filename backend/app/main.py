@@ -20,6 +20,7 @@ from app.metrics import router as metrics_router
 from app.models import CATEGORY_LABELS
 from app.notifications import router as notifications_router
 from app.senior import router as senior_router
+from app.reviews import router as reviews_router
 from app.suggestions import router as suggestions_router
 from app.security import Database
 
@@ -148,6 +149,7 @@ app.include_router(assignments_router, prefix="/api/v1")
 app.include_router(metrics_router, prefix="/api/v1")
 app.include_router(notifications_router, prefix="/api/v1")
 app.include_router(senior_router, prefix="/api/v1")
+app.include_router(reviews_router, prefix="/api/v1")
 app.include_router(suggestions_router, prefix="/api/v1")
 app.include_router(clustering_router)
 app.include_router(events_router, prefix="/api/v1")

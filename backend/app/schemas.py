@@ -1,5 +1,5 @@
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
@@ -25,7 +25,7 @@ class Register(BaseModel):
 
 class Login(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    email: EmailStr
+    email: EmailStr | Annotated[str, Field(pattern=r"^[a-z0-9._-]{1,64}@grievancegrid\.test$")]
     password: str = Field(min_length=1, max_length=128)
 
 

@@ -314,8 +314,8 @@ def photo_check(evidence_id: str) -> dict[str, Any] | None:
                 kind="photo_check",
                 report_id=complaint.id,
                 photo_id=ev.id,
-                model_name="efficientnet_b0_ensemble",
-                model_version="v1.0",
+                model_name="photo_check",
+                model_version="civic-1",
                 output_json=json.dumps(results),
             )
             db.add(pred)

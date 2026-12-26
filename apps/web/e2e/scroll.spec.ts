@@ -37,8 +37,8 @@ for (const vp of VIEWPORTS) {
       // Mock citizen auth session in localStorage
       await page.goto("/sign-in");
       await page.evaluate(() => {
-        localStorage.setItem(
-          "gg-auth-storage",
+        sessionStorage.setItem(
+          "gg_auth",
           JSON.stringify({
             access_token: "mock-token",
             user: { id: "u-citizen", name: "Aarav", role: "citizen" },
@@ -52,14 +52,14 @@ for (const vp of VIEWPORTS) {
       // Scroll test
       const initialScroll = await page.evaluate(() => window.scrollY);
       await page.evaluate(() => window.scrollBy(0, 250));
-      await page.waitForTimeout(100);
+      await page.waitForTimeout(500);
 
       const afterScrollDown = await page.evaluate(() => window.scrollY);
       // On taller viewports with short content scroll might be 0, but no errors thrown
       expect(afterScrollDown).toBeGreaterThanOrEqual(initialScroll);
 
       await page.evaluate(() => window.scrollTo(0, 0));
-      await page.waitForTimeout(100);
+      await page.waitForTimeout(500);
       const afterScrollUp = await page.evaluate(() => window.scrollY);
       expect(afterScrollUp).toBe(0);
 
@@ -71,8 +71,8 @@ for (const vp of VIEWPORTS) {
     test("officer workspace panes collapse to normal document scrolling on narrow viewports", async ({ page }) => {
       await page.goto("/sign-in");
       await page.evaluate(() => {
-        localStorage.setItem(
-          "gg-auth-storage",
+        sessionStorage.setItem(
+          "gg_auth",
           JSON.stringify({
             access_token: "mock-token",
             user: { id: "u-officer", name: "Priya", role: "gro" },

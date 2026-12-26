@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { DraftHints } from "../../../../components/IssueReview";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -8,17 +9,12 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle,
-  AlertTriangle,
-  Trash2,
-  Droplets,
-  Disc,
 } from "lucide-react";
 import type { Category } from "@grievancegrid/api-client";
 import { getApiClient } from "../../../../lib/api";
 import { ReadingContainer } from "../../../../components/Layout";
 import { LocationPicker } from "../../../../components/LocationPicker";
 import { PhotoUploader } from "../../../../components/PhotoUploader";
-import { CATEGORY_METADATA } from "../../../../lib/labels";
 
 const STEPS = [
   { step: 1, name: "Category" },
@@ -48,6 +44,7 @@ const DEFAULT_CATEGORIES: DynamicCategory[] = [
 export default function ReportStepperPage() {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState(1);
+  const attempt = useRef({key:"",id:""});
   const [busy, setBusy] = useState(false);
   const [categoriesList, setCategoriesList] = useState<DynamicCategory[]>(DEFAULT_CATEGORIES);
 
@@ -58,7 +55,10 @@ export default function ReportStepperPage() {
         if (res.ok) {
           const data = await res.json();
           if (data.length > 0) {
-            setCategoriesList(data);
+            const supported: DynamicCategory[] = data.filter((c:DynamicCategory)=>DEFAULT_CATEGORIES.some(x=>x.code===c.code));
+            setCategoriesList(supported);
+            const requested = new URLSearchParams(window.location.search).get("category");
+            setCategory((current)=>(supported.find(c=>c.code===(requested||current))?.code||supported[0]?.code||current) as Category);
           }
         }
       } catch {
@@ -85,6 +85,7 @@ export default function ReportStepperPage() {
   const stepMeta = STEPS[currentStep - 1];
 
   const handleNext = () => {
+    if(currentStep===1 && !selectedCategoryMeta){toast.error("No active service is available.");return}
     if (currentStep === 2) {
       if (title.trim().length < 5) {
         toast.error("Please enter a title of at least 5 characters.");
@@ -132,7 +133,9 @@ export default function ReportStepperPage() {
     setBusy(true);
     try {
       const client = getApiClient();
-      const requestId = crypto.randomUUID();
+      const key=JSON.stringify([title,description,category,latitude,longitude,landmark,locationSource,cannotTakeSafely,safetyReason]);
+      if(attempt.current.key!==key)attempt.current={key,id:crypto.randomUUID()};
+      const requestId=attempt.current.id;
       const result = await client.submit({
         client_request_id: requestId,
         title: title.trim(),
@@ -156,8 +159,8 @@ export default function ReportStepperPage() {
         }
       }
 
-      toast.success(`Report submitted. Reference: ${result.tracking_id}`);
-      router.push(`/citizen/reports/${result.tracking_id}`);
+      sessionStorage.setItem("gg-receipt",result.tracking_id);
+      router.replace(`/citizen/reports/${result.tracking_id}`);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Could not submit report. Please retry.";
       toast.error(msg);
@@ -189,7 +192,7 @@ export default function ReportStepperPage() {
       {/* Stepper Header with Progress Bar */}
       <div className="stepper-header">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-          <h1 style={{ fontSize: "1.75rem", fontWeight: 600, margin: 0 }}>What is the problem?</h1>
+          <h1 style={{ fontSize: "1.75rem", fontWeight: 600, margin: 0 }}>Lodge a grievance</h1>
           <span className="text-muted tabular" style={{ fontSize: "0.875rem" }}>
             Step {currentStep} of {STEPS.length} · {stepMeta.name}
           </span>
@@ -292,6 +295,7 @@ export default function ReportStepperPage() {
                   Min 20 characters ({description.length}/2000)
                 </span>
               </div>
+              <DraftHints text={title+". "+description} category={category}/>
             </div>
           </div>
         )}
@@ -382,7 +386,7 @@ export default function ReportStepperPage() {
                   lineHeight: 1.5,
                 }}
               >
-                Municipal software checks photos to confirm they match the selected category ({selectedCategoryMeta?.label}). If a different issue is detected, the reviewing officer can reassign it.
+                An officer reviews your photo. Automated suggestions may miss issues or identify the wrong category.
               </div>
             )}
 

@@ -120,7 +120,7 @@ def test_field_progress_requires_after_photo_for_fixed(client, account, db_facto
         files={"after_photo": ("after.jpg", after_img, "image/jpeg")},
     )
     assert fix_res.status_code == 200
-    assert fix_res.json()["complaint_status"] == "resolved"
+    assert fix_res.json()["complaint_status"] == "under_review"
 
     # Verify photos recorded with correct phase in complaint detail
     detail_res = client.get(f"{API}/complaints/{c.tracking_id}", headers=officer)

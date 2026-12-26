@@ -1,3 +1,4 @@
+import kochi from "./assets/kochi.webp";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -20,6 +21,7 @@ import * as Location from "expo-location";
 import * as ImagePicker from "expo-image-picker";
 import * as SecureStore from "expo-secure-store";
 import {
+  Landmark,
   FileText,
   PlusCircle,
   Search,
@@ -37,8 +39,6 @@ import {
   ExternalLink,
   ChevronDown,
   ChevronUp,
-  FolderCheck,
-  Users,
 } from "lucide-react-native";
 import {
   ApiError,
@@ -127,29 +127,6 @@ const DEMO_ACCOUNTS = [
   { label: "Admin (System Administrator)", email: "admin@grievancegrid.test", pass: "Admin@12345" },
 ];
 
-const MOBILE_SLIDES = [
-  {
-    image: require("./assets/slide-1-road-damage.jpg"),
-    headline: "Report it. Track it. See it fixed.",
-    support: "Potholes and broken roads fixed on a clear timeline.",
-  },
-  {
-    image: require("./assets/slide-2-garbage.jpg"),
-    headline: "Clean streets, documented every day.",
-    support: "Track overflow reports from pickup to disposal.",
-  },
-  {
-    image: require("./assets/slide-3-waterlogging.jpg"),
-    headline: "Fast drainage response when monsoon hits.",
-    support: "Monitored round the clock with senior alerts.",
-  },
-  {
-    image: require("./assets/slide-4-manhole.jpg"),
-    headline: "Safe footpaths and covered drains.",
-    support: "Urgent hazards prioritized within 4 hours.",
-  },
-];
-
 function getMobileSLAInfo(receivedAt: string, status: string, category: string) {
   const targets: Record<string, { firstResponse: number; fix: number }> = {
     road_damage: { firstResponse: 24, fix: 72 },
@@ -191,9 +168,6 @@ class MobileErrorBoundary extends React.Component<
   state = { hasError: false };
   static getDerivedStateFromError() {
     return { hasError: true };
-  }
-  componentDidCatch(error: unknown) {
-    console.error("Mobile error boundary caught:", error);
   }
   render() {
     if (this.state.hasError) {
@@ -239,17 +213,7 @@ function AppContent() {
   const [password, setPassword] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   const [showDevMenu, setShowDevMenu] = useState(false);
-  const [slideIndex, setSlideIndex] = useState(0);
-
-  useEffect(() => {
-    if (auth) return;
-    const timer = setInterval(() => {
-      setSlideIndex((prev) => (prev + 1) % MOBILE_SLIDES.length);
-    }, 6000);
-    return () => clearInterval(timer);
-  }, [auth]);
-
-  const [fieldWorkers, setFieldWorkers] = useState<any[]>([]);
+  const [fieldWorkers, setFieldWorkers] = useState<{id:string;name:string;team_name?:string}[]>([]);
   const [assignSheetOpen, setAssignSheetOpen] = useState(false);
   const [assigningWorker, setAssigningWorker] = useState(false);
 
@@ -330,6 +294,27 @@ function AppContent() {
   const [showManualCoords, setShowManualCoords] = useState(false);
   const [submittingReport, setSubmittingReport] = useState(false);
   const retryId = useRef("");
+  const [issueHints, setIssueHints] = useState<string[]>([]);
+  useEffect(() => {
+    setIssueHints([]);
+    if (!auth || step !== 2 || reportDesc.trim().length < 15) return;
+    const ctrl = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`${baseUrl}/api/v1/issue-hints`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${auth.access_token}`, "Content-Type": "application/json" },
+          signal: ctrl.signal,
+          body: JSON.stringify({text: reportTitle + ". " + reportDesc}),
+        });
+        if (res.ok) {
+          const data: {categories:string[]} = await res.json();
+          if(!ctrl.signal.aborted)setIssueHints(CATEGORIES.filter(c=>c.id!==reportCategory && data.categories.includes(c.id)).map(c=>c.label));
+        }
+      } catch { /* Optional hints never block manual reporting. */ }
+    }, 650);
+    return () => {clearTimeout(timer);ctrl.abort()};
+  }, [auth,step,reportTitle,reportCategory,reportDesc]);
 
   // Officer Decision State
   const [nextStatus, setNextStatus] = useState<Status>("under_review");
@@ -341,19 +326,19 @@ function AppContent() {
 
   // Keyboard tracking (Expo Go compatible)
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
 
   useEffect(() => {
     const showEvent = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
     const hideEvent = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
 
-    const showSub = Keyboard.addListener(showEvent, (e) => {
+    const showSub = Keyboard.addListener(showEvent, () => {
       setIsKeyboardVisible(true);
-      setKeyboardHeight(e.endCoordinates.height);
+
     });
     const hideSub = Keyboard.addListener(hideEvent, () => {
       setIsKeyboardVisible(false);
-      setKeyboardHeight(0);
+
     });
     return () => {
       showSub.remove();
@@ -362,7 +347,7 @@ function AppContent() {
   }, []);
 
   // Field tasks
-  const [fieldTasks, setFieldTasks] = useState<any[]>([]);
+  const [fieldTasks, setFieldTasks] = useState<(Pick<Detail,"tracking_id"|"title"|"status"|"location_text"|"area_name"|"latitude"|"longitude"> & {id:string;complaint_id:string;assignment_status:string})[]>([]);
   const [loadingTasks, setLoadingTasks] = useState(false);
 
   const loadFieldTasks = useCallback(async (token?: string) => {
@@ -835,19 +820,10 @@ function AppContent() {
         {/* Top Header */}
         <View style={styles.header}>
           <View style={styles.headerBrand}>
-            <View style={styles.brandIcon}>
-              <View style={styles.brandRow}>
-                <View style={styles.brandSquare} />
-                <View style={styles.brandSquare} />
-              </View>
-              <View style={styles.brandRow}>
-                <View style={styles.brandSquare} />
-                <View style={styles.brandSquare} />
-              </View>
-            </View>
-            <View style={{ flexDirection: "row", alignItems: "center" }}>
-              <Text style={styles.brandBold}>Grievance</Text>
-              <Text style={styles.brandRegular}>Grid</Text>
+            <Landmark size={29} color={colors.primary}/>
+            <View>
+              <Text style={styles.brandBold}>GrievanceGrid</Text>
+              <Text style={{fontSize:11,color:colors.action,fontWeight:"600",letterSpacing:1}}>{areaName} · Demo</Text>
             </View>
           </View>
 
@@ -1119,7 +1095,7 @@ function AppContent() {
                       {fieldWorkers.length === 0 ? (
                         <Text style={{ fontSize: 12, color: colors.textMuted, padding: 4 }}>Loading active workers…</Text>
                       ) : (
-                        fieldWorkers.map((w: any) => (
+                        fieldWorkers.map((w) => (
                           <Pressable
                             key={w.id}
                             onPress={() => handleAssignWorker(w.id)}
@@ -1155,43 +1131,19 @@ function AppContent() {
           <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
             {!isKeyboardVisible && (
               <View style={styles.authPhotoBand}>
-                <RNImage
-                  source={MOBILE_SLIDES[slideIndex].image}
-                  style={styles.authPhotoImage}
-                  resizeMode="cover"
-                />
-                <View style={styles.authPhotoOverlay} />
-                <View style={styles.authPhotoTextWrap}>
-                  <Text style={styles.authPhotoHeadline}>{MOBILE_SLIDES[slideIndex].headline}</Text>
-                  <Text style={styles.authPhotoSupport}>
-                    {MOBILE_SLIDES[slideIndex].support}
-                  </Text>
-                  <View style={{ flexDirection: "row", gap: 6, marginTop: 10 }}>
-                    {MOBILE_SLIDES.map((_, idx) => (
-                      <Pressable
-                        key={idx}
-                        onPress={() => setSlideIndex(idx)}
-                        style={{
-                          width: idx === slideIndex ? 18 : 6,
-                          height: 4,
-                          borderRadius: 2,
-                          backgroundColor: idx === slideIndex ? "#FFFFFF" : "rgba(255,255,255,0.4)",
-                        }}
-                      />
-                    ))}
-                  </View>
-                </View>
+                <RNImage source={kochi} style={styles.authPhotoImage}
+                  accessibilityLabel="Kochi waterfront" resizeMode="cover" />
               </View>
             )}
 
             <View style={styles.authCard}>
               <Text style={styles.authTitle}>
-                {isRegister ? "Create an account" : "Sign in to GrievanceGrid"}
+                {isRegister ? "Create an account" : "Sign in"}
               </Text>
               <Text style={styles.authSubtitle}>
                 {isRegister
                   ? "Sign up as a resident to submit and track local reports."
-                  : "Access your active reports and official updates."}
+                  : "Track your reports or access your staff workspace."}
               </Text>
 
               {isRegister && (
@@ -1424,6 +1376,9 @@ function AppContent() {
                         style={[styles.textInput, { height: 90, textAlignVertical: "top" }]}
                       />
                     </View>
+                    {issueHints.length>0 && <Text accessibilityLiveRegion="polite" style={styles.categoryNotice}>
+                      Also mentioned? {issueHints.join(", ")}. Check the main category and describe each issue separately.
+                    </Text>}
                     <View style={styles.stepperActions}>
                       <Pressable onPress={() => setStep(1)} style={styles.secondaryButton}>
                         <Text style={styles.secondaryButtonText}>Back</Text>
@@ -1756,9 +1711,9 @@ function AppContent() {
                         : "Your work"}
                     </Text>
                     <Text style={styles.pageSubtitle}>
-                      {fieldTasks.filter((t) => t.status !== "resolved" && t.status !== "rejected").length > 0
-                        ? `${fieldTasks.filter((t) => t.status !== "resolved" && t.status !== "rejected").length} job${
-                            fieldTasks.filter((t) => t.status !== "resolved" && t.status !== "rejected").length === 1 ? "" : "s"
+                      {fieldTasks.filter((t) => ["assigned","in_progress"].includes(t.assignment_status) && t.status !== "resolved" && t.status !== "rejected").length > 0
+                        ? `${fieldTasks.filter((t) => ["assigned","in_progress"].includes(t.assignment_status) && t.status !== "resolved" && t.status !== "rejected").length} job${
+                            fieldTasks.filter((t) => ["assigned","in_progress"].includes(t.assignment_status) && t.status !== "resolved" && t.status !== "rejected").length === 1 ? "" : "s"
                           } assigned to you today`
                         : "No open jobs assigned right now."}
                     </Text>
@@ -1781,7 +1736,7 @@ function AppContent() {
                   <View style={{ gap: 10 }}>
                     {fieldTasks.map((task) => (
                       <Pressable
-                        key={task.assignment_id || task.complaint_id}
+                        key={task.id || task.complaint_id}
                         onPress={() => handleOpenDetail(task.tracking_id)}
                         style={styles.cardItem}
                       >
@@ -2054,7 +2009,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bgPage,
   },
   header: {
-    height: 56,
+    minHeight: 70,
+    borderTopColor: colors.primary,
+    borderTopWidth: 4,
     backgroundColor: colors.bgSurface,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
@@ -2068,29 +2025,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
   },
-  brandIcon: {
-    width: 20,
-    height: 20,
-    justifyContent: "space-between",
-  },
-  brandRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  brandSquare: {
-    width: 8,
-    height: 8,
-    backgroundColor: colors.primary,
-    borderRadius: 2,
-  },
   brandBold: {
     fontSize: 18,
     fontWeight: "700",
-    color: colors.textInk,
-  },
-  brandRegular: {
-    fontSize: 18,
-    fontWeight: "400",
     color: colors.textInk,
   },
   headerUser: {
@@ -2280,7 +2217,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   primaryButton: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     borderRadius: 6,
     minHeight: 48,
     justifyContent: "center",
@@ -2372,31 +2309,6 @@ const styles = StyleSheet.create({
     width: "100%",
     height: "100%",
     position: "absolute",
-  },
-  authPhotoOverlay: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    top: 0,
-    bottom: 0,
-    backgroundColor: "rgba(0, 0, 0, 0.38)",
-  },
-  authPhotoTextWrap: {
-    position: "absolute",
-    bottom: 14,
-    left: 16,
-    right: 16,
-  },
-  authPhotoHeadline: {
-    color: "#FFFFFF",
-    fontSize: 17,
-    fontWeight: "700",
-    marginBottom: 3,
-  },
-  authPhotoSupport: {
-    color: "rgba(255, 255, 255, 0.92)",
-    fontSize: 12,
-    lineHeight: 16,
   },
   categoryNotice: {
     fontSize: 13,

@@ -4,6 +4,7 @@ WORKDIR /app
 COPY pyproject.toml requirements.lock ./
 RUN pip install --no-cache-dir -r requirements.lock
 COPY app ./app
+RUN python -m app.ml.install
 COPY migrations ./migrations
 COPY alembic.ini ./
 RUN useradd --create-home appuser && mkdir -p /app/var/evidence && chown -R appuser:appuser /app

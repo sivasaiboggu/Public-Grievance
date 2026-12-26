@@ -1,0 +1,14 @@
+{
+  "bbmp_rows": 1316505,
+  "excluded_dates": 972,
+  "nyc_rows": 50000,
+  "nyc_with_response": 39530,
+  "city_rows": 16071,
+  "candidate_pairs": 5214,
+  "reviewed_by_script": 0,
+  "sha256": {
+    "a60abf5c-3a15-4967-af32-c3074248580f.csv": "8d13841db4b00698d6d2ff9094bd297d769afc13bd0541e40971b52b192f2e18",
+    "bbmp.gz": "cd7c20690a52e7a64243c61dbe8125cbb384aa886be59ebe2d7c9c21a148c37d",
+    "nyc.csv": "0a7b80a50cbc3aa99578cfbfcd4762dac197f87433f8a25244d2ac57eff81315"
+  }
+}

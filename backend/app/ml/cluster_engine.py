@@ -52,6 +52,8 @@ def assign_report_to_cluster(db: Session, complaint: Complaint) -> str | None:
         db.scalars(
             select(IncidentCluster).where(
                 IncidentCluster.category == complaint.category,
+                IncidentCluster.first_reported_at >= window_start,
+                IncidentCluster.id.in_(select(IncidentClusterMember.cluster_id).join(Complaint, Complaint.id == IncidentClusterMember.report_id).where(Complaint.jurisdiction_id == complaint.jurisdiction_id)),
                 IncidentCluster.closed_at.is_(None),
             )
         )
@@ -75,7 +77,7 @@ def assign_report_to_cluster(db: Session, complaint: Complaint) -> str | None:
             )
             has_diff = db.scalar(
                 select(IncidentLink).where(
-                    IncidentLink.decision == "different_problem",
+                    IncidentLink.decision.in_(["different_problem","recurrence"]),
                     or_(
                         (IncidentLink.report_id_1 == complaint.id) & IncidentLink.report_id_2.in_(member_ids),
                         (IncidentLink.report_id_2 == complaint.id) & IncidentLink.report_id_1.in_(member_ids),
@@ -112,6 +114,7 @@ def assign_report_to_cluster(db: Session, complaint: Complaint) -> str | None:
         db.scalars(
             select(Complaint).where(
                 Complaint.id != complaint.id,
+                Complaint.jurisdiction_id == complaint.jurisdiction_id,
                 Complaint.category == complaint.category,
                 Complaint.received_at >= window_start,
                 Complaint.status.in_(["submitted", "under_review", "in_progress"]),
@@ -131,7 +134,7 @@ def assign_report_to_cluster(db: Session, complaint: Complaint) -> str | None:
             # Verify no different_problem link
             has_diff = db.scalar(
                 select(IncidentLink).where(
-                    IncidentLink.decision == "different_problem",
+                    IncidentLink.decision.in_(["different_problem","recurrence"]),
                     or_(
                         (IncidentLink.report_id_1 == complaint.id) & (IncidentLink.report_id_2 == peer.id),
                         (IncidentLink.report_id_2 == complaint.id) & (IncidentLink.report_id_1 == peer.id),

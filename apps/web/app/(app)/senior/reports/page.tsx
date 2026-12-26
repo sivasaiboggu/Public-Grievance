@@ -1,21 +1,14 @@
 "use client";
 
 import React, { useEffect, useState, useMemo } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Search,
   ChevronLeft,
-  Filter,
-  X,
   MapPin,
   ExternalLink,
   Copy,
   Check,
-  Loader2,
-  Calendar,
-  Clock,
-  UserCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import { PageContainer } from "../../../../components/Layout";
@@ -27,7 +20,6 @@ import { showToastError } from "../../../../lib/api";
 import {
   PLAIN_STATUS_LABELS,
   formatDateTime,
-  formatDate,
   formatPlural,
   getReportSLAInfo,
 } from "../../../../lib/labels";
@@ -38,6 +30,7 @@ interface ReportItem {
   title: string;
   description: string;
   category: string;
+  cluster_count?: number;
   status: string;
   location_text: string;
   area_name?: string;
@@ -60,7 +53,7 @@ interface ReportDetail extends ReportItem {
 }
 
 export default function SeniorReportsPage() {
-  const auth = getStoredAuth();
+  const [auth] = useState(getStoredAuth);
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -77,7 +70,7 @@ export default function SeniorReportsPage() {
   const [totalCount, setTotalCount] = useState(0);
   const [selectedReport, setSelectedReport] = useState<ReportDetail | null>(null);
   const [loadingList, setLoadingList] = useState(true);
-  const [loadingDetail, setLoadingDetail] = useState(false);
+  const [, setLoadingDetail] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
 
   const headers = useMemo(
@@ -212,7 +205,7 @@ export default function SeniorReportsPage() {
                   {copiedCode ? <Check size={14} color="var(--success)" /> : <Copy size={14} color="var(--text-muted)" />}
                 </button>
               </div>
-              <StatusChip status={selectedReport.status as any} />
+              <StatusChip status={selectedReport.status} />
             </div>
 
             <h1
@@ -502,14 +495,14 @@ export default function SeniorReportsPage() {
               id: r.id,
               tracking_id: r.tracking_id,
               title: r.title,
-              status: r.status as any,
+              status: r.status as import("@grievancegrid/api-client").Status,
               category: r.category,
               location_text: r.location_text,
               area_name: r.area_name,
               received_at: r.received_at,
               isOverdue: sla.isOverdue,
               dueText: sla.text,
-              clusterCount: (r as any).cluster_count,
+              clusterCount: r.cluster_count,
             };
             return (
               <ReportRow

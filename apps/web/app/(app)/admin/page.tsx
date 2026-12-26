@@ -1,39 +1,27 @@
 "use client";
+import { ResearchExport } from "../../../components/IssueReview";
 
 import React, { useEffect, useState, useMemo } from "react";
 import {
   AlertTriangle,
-  Check,
   ChevronRight,
-  Clock,
-  Copy,
-  Edit2,
   FolderCheck,
   History,
-  Mail,
-  MoreVertical,
   Plus,
-  RefreshCw,
   Search,
   Settings as SettingsIcon,
   Shield,
-  Smartphone,
-  Trash2,
-  UserCheck,
-  UserMinus,
   UserPlus,
   Users,
   X,
-  Filter,
 } from "lucide-react";
 import { toast } from "sonner";
 import { toList } from "@grievancegrid/api-client";
-import Link from "next/link";
 import { StatusChip } from "../../../components/StatusChip";
 import { PageContainer } from "../../../components/Layout";
 import { getStoredAuth } from "../../../lib/auth";
 import { showToastError } from "../../../lib/api";
-import { PLAIN_ROLE_LABELS, formatDateTime, formatPlural } from "../../../lib/labels";
+import { PLAIN_ROLE_LABELS, formatDateTime } from "../../../lib/labels";
 import { AdminSettingsPane } from "../../../components/AdminSettingsPane";
 
 type AdminTab = "overview" | "people" | "categories" | "activity" | "settings";
@@ -97,7 +85,7 @@ interface AuditItem {
 }
 
 export default function AdminControlCentre() {
-  const auth = getStoredAuth();
+  const [auth] = useState(getStoredAuth);
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
   const [loading, setLoading] = useState(true);
 
@@ -137,27 +125,13 @@ export default function AdminControlCentre() {
   const [activitySearch, setActivitySearch] = useState("");
   const [activityDateFilter, setActivityDateFilter] = useState("");
 
-  // Settings form
-  const [areaName, setAreaName] = useState("City Municipality");
-  const [emergencyPhone, setEmergencyPhone] = useState("112");
-  const [defaultTargetHours, setDefaultTargetHours] = useState(48);
-  const [emailSenderName, setEmailSenderName] = useState("City Municipality Team");
-  const [emailReportUpdates, setEmailReportUpdates] = useState(true);
-  const [emailNewJobs, setEmailNewJobs] = useState(true);
-  const [emailInvites, setEmailInvites] = useState(true);
-  const [settingsSaved, setSettingsSaved] = useState(false);
 
   // Read-only complaint modal
-  const [readOnlyComplaint, setReadOnlyComplaint] = useState<any | null>(null);
+  const [readOnlyComplaint, setReadOnlyComplaint] = useState<import("@grievancegrid/api-client").Detail | null>(null);
   const [loadingComplaintModal, setLoadingComplaintModal] = useState(false);
 
   // Suggestions admin settings & summary
-  const [suggestionSummary, setSuggestionSummary] = useState<any | null>(null);
-  const [photoCheckEnabled, setPhotoCheckEnabled] = useState(true);
-  const [duplicateMatchEnabled, setDuplicateMatchEnabled] = useState(true);
-  const [priorityEngineEnabled, setPriorityEngineEnabled] = useState(true);
-  const [citizenPhotoHintEnabled, setCitizenPhotoHintEnabled] = useState(true);
-
+  const [suggestionSummary, setSuggestionSummary] = useState<Record<string,unknown> | null>(null);
   useEffect(() => {
     if (activeTab === "settings") {
       fetch("/api/v1/admin/suggestions/summary", {
@@ -194,14 +168,6 @@ export default function AdminControlCentre() {
       setLoadingComplaintModal(false);
     }
   };
-
-  // Dialog state
-  const [confirmDialog, setConfirmDialog] = useState<{
-    open: boolean;
-    title: string;
-    description: string;
-    action: () => Promise<void>;
-  }>({ open: false, title: "", description: "", action: async () => {} });
 
   const headers = {
     Authorization: `Bearer ${auth?.access_token}`,
@@ -305,7 +271,6 @@ export default function AdminControlCentre() {
       });
 
       if (res.ok) {
-        const data = await res.json();
         toast.success(`Invite sent to ${inviteEmail}.`);
         setInviteName("");
         setInviteEmail("");
@@ -439,13 +404,14 @@ export default function AdminControlCentre() {
           <h1 style={{ fontSize: "1.5rem", fontWeight: 600, color: "var(--text-ink)", margin: 0 }}>
             Admin
           </h1>
-          {activeTab === "overview" && (
+          {loading ? <p role="status">Loading administration…</p> : activeTab === "overview" && (
             <p style={{ margin: "4px 0 0", color: "var(--text-muted)", fontSize: "0.85rem" }}>
               Admins look after people and settings. Officers decide on reports.
             </p>
           )}
         </div>
-        <div style={{ display: "flex", gap: "8px" }}>
+        <div style={{ display: "flex", gap: "8px", flexWrap:"wrap" }}>
+          <ResearchExport/>
           <button
             type="button"
             className="btn-primary"
@@ -622,7 +588,7 @@ export default function AdminControlCentre() {
         {/* Tab Content Area */}
         <main style={{ minWidth: 0 }}>
           {/* TAB 1: OVERVIEW */}
-          {activeTab === "overview" && (
+          {loading ? <p role="status">Loading administration…</p> : activeTab === "overview" && (
             <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
               {/* Four summary numbers in one row with hairlines */}
               <div

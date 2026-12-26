@@ -1,5 +1,6 @@
 "use client";
 
+import { destination } from "../../../lib/portal";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -66,7 +67,7 @@ export default function SignInPage() {
       const client = getApiClient();
       const res = await client.login(trimmedEmail, password);
       saveStoredAuth(res);
-      router.push(getRoleHomePath(res.user.role));
+      router.replace(destination(res.user.role,getRoleHomePath(res.user.role)));
     } catch (err: unknown) {
       let msg = "Could not sign in. Check your email and password, then try again.";
       if (err instanceof ApiError) {
@@ -108,7 +109,7 @@ export default function SignInPage() {
           <div style={{ marginBottom: "24px" }}>
             <h2 style={{ fontSize: "1.5rem", fontWeight: 600, margin: "0 0 6px" }}>Sign in</h2>
             <p className="text-muted" style={{ margin: 0, fontSize: "0.875rem" }}>
-              Welcome back.
+              Access your reports or staff workspace.
             </p>
           </div>
 
