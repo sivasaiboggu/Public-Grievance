@@ -40,7 +40,7 @@ The Kochi portal is an academic demonstration without municipal affiliation. The
    - Keyboard-navigable queue with dual SLA timers (First Response & Fix target).
    - Combobox field assignment grouped by matching team and active workload.
    - Advisory software suggestions: category defect classification, deduplication, and priority rationale.
-   - Layered Photo Authenticity: flags generative tags (Midjourney, DALL-E) and editing metadata (Photoshop, Canva) with "Look closer" advisory cards.
+   - Photo review flags combined timestamp and location discrepancies for inspection. Metadata alone cannot establish authenticity.
    - Incident Clustering: category radii (30m manhole, 60m road, 100m garbage, 200m waterlogging) with 3 officer choices: *Same problem*, *Different problem*, *Came back*.
 
 3. **Field Worker Execution**:
