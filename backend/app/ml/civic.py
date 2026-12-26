@@ -48,11 +48,24 @@ def weights(kind):
         return dict(archive)
 
 
+# Suppress explicit denials before scoring the draft and its clauses. Avoid
+# negating service failures such as "no garbage collection" or "no manhole cover".
+DENIAL = re.compile(
+    r"\b(?:no(?:\s+more)?|not(?:\s+an?|\s+any)?|without(?:\s+an?|\s+any)?)\s+"
+    r"(?:pot\s*holes?|road damage|water\s*logging|flooding|standing water|"
+    r"garbage dumping|garbage dumps?|open manholes?|broken manholes?)\b",
+    re.IGNORECASE,
+)
+
+
 def suggest(text):
     """Score clauses independently to surface multiple categories without labelling spans."""
     try:
         model = weights("text")
     except (ValueError, OSError, KeyError):
+        return []
+    text, removed = DENIAL.subn(" ", text)
+    if removed and not any(i >= SIZE - 4 for i in features(tokens(text))):
         return []
     results = {}
     for clause in [text, *re.split(r"[.;!?,\n]|\band\b|\balso\b", text, flags=re.I)[:20]]:

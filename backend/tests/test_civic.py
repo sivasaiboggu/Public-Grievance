@@ -123,3 +123,11 @@ def test_photo_worker_inspection_reads_bytes_and_records_advice():
     assert signals["dimensions"] == "320x240"
     assert signals["authenticity_level"] == "none"
     assert db.add.call_count == 2
+
+
+def test_draft_denials_do_not_mask_other_issues():
+    assert suggest("No potholes on this street") == []
+    assert suggest("This is not a pothole") == []
+    assert suggest("No waterlogging, but an open manhole") == ["open_drain"]
+    assert "open_drain" in suggest("No manhole cover near the shop")
+    assert "garbage" in suggest("No garbage collection for a week")
