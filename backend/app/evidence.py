@@ -119,6 +119,7 @@ def upload_evidence(
     if get_settings().analysis_state == "enabled":
         try:
             from app.worker.tasks import process_report_photo
+
             process_report_photo.delay(evidence.id)
         except Exception:
             pass

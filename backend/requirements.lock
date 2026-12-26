@@ -80,3 +80,15 @@ numpy==2.3.5
 onnxruntime==1.32.0
 flatbuffers==26.12.11
 protobuf==7.37.1
+amqp==5.4.2
+billiard==4.3.2
+celery==5.7.0
+click-didyoumean==0.3.1
+click-plugins==1.1.1.2
+click-repl==0.4.1
+kombu==5.7.0
+prompt_toolkit==3.0.53
+redis==8.2.1
+tzlocal==5.4.5
+vine==5.1.0
+wcwidth==0.9.5

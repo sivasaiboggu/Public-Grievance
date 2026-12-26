@@ -8,7 +8,17 @@ from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 
 from app.config import get_settings
-from app.models import Assignment, Complaint, ComplaintStatus, Evidence, Role, StatusEvent, Team, User, now_utc
+from app.models import (
+    Assignment,
+    Complaint,
+    ComplaintStatus,
+    Evidence,
+    Role,
+    StatusEvent,
+    Team,
+    User,
+    now_utc,
+)
 from app.notifications import create_notification
 from app.reviews import require_complete_review
 from app.schemas import ComplaintCreate, ComplaintDetail, ComplaintPage, StatusUpdate
@@ -27,9 +37,18 @@ TRANSITIONS = {
 
 def extract_area_name(location_text: str) -> str:
     known_areas = [
-        "Fort Kochi", "Mattancherry", "Marine Drive", "Edappally",
-        "Kaloor", "Panampilly Nagar", "Vyttila", "Palarivattom",
-        "Kakkanad", "Ernakulam South", "Ernakulam North", "Thrikkakara"
+        "Fort Kochi",
+        "Mattancherry",
+        "Marine Drive",
+        "Edappally",
+        "Kaloor",
+        "Panampilly Nagar",
+        "Vyttila",
+        "Palarivattom",
+        "Kakkanad",
+        "Ernakulam South",
+        "Ernakulam North",
+        "Thrikkakara",
     ]
     for area in known_areas:
         if area.lower() in location_text.lower():
@@ -44,6 +63,7 @@ def extract_area_name(location_text: str) -> str:
 
 def complaint_detail(db, complaint):
     import time
+
     from app.evidence import make_evidence_signature
     from app.schemas import ComplaintOut, EvidenceOut
 
@@ -71,7 +91,10 @@ def complaint_detail(db, complaint):
     # Check current active assignment
     active_assign = db.scalar(
         select(Assignment)
-        .where(Assignment.complaint_id == complaint.id, Assignment.status.in_(["assigned", "in_progress"]))
+        .where(
+            Assignment.complaint_id == complaint.id,
+            Assignment.status.in_(["assigned", "in_progress"]),
+        )
         .order_by(Assignment.assigned_at.desc())
         .limit(1)
     )
@@ -90,11 +113,19 @@ def complaint_detail(db, complaint):
     # Attach cluster_count
     try:
         from app.models import IncidentClusterMember
-        member_rec = db.scalar(select(IncidentClusterMember).where(IncidentClusterMember.report_id == complaint.id))
+
+        member_rec = db.scalar(
+            select(IncidentClusterMember).where(IncidentClusterMember.report_id == complaint.id)
+        )
         if member_rec:
-            complaint.cluster_count = db.scalar(
-                select(func.count(IncidentClusterMember.id)).where(IncidentClusterMember.cluster_id == member_rec.cluster_id)
-            ) or 1
+            complaint.cluster_count = (
+                db.scalar(
+                    select(func.count(IncidentClusterMember.id)).where(
+                        IncidentClusterMember.cluster_id == member_rec.cluster_id
+                    )
+                )
+                or 1
+            )
         else:
             complaint.cluster_count = 1
     except Exception:
@@ -168,7 +199,11 @@ def submit(data: ComplaintCreate, user: CurrentUser, db: Database):
         )
         # In-app notification for GRO staff in this jurisdiction
         officers = db.scalars(
-            select(User).where(User.jurisdiction_id == complaint.jurisdiction_id, User.role == Role.GRO, User.active == True)
+            select(User).where(
+                User.jurisdiction_id == complaint.jurisdiction_id,
+                User.role == Role.GRO,
+                User.active.is_(True),
+            )
         ).all()
         for off in officers:
             create_notification(
@@ -184,13 +219,15 @@ def submit(data: ComplaintCreate, user: CurrentUser, db: Database):
         # Incremental analysis: cluster assignment, duplicate matching, priority recommendation
         try:
             from app.ml.cluster_engine import assign_report_to_cluster
+
             assign_report_to_cluster(db, complaint)
         except Exception:
             pass
 
         if get_settings().analysis_state == "enabled":
             try:
-                from app.worker.tasks import match_incidents, compute_priority
+                from app.worker.tasks import compute_priority, match_incidents
+
                 match_incidents.delay(complaint.id)
                 compute_priority.delay(complaint.id)
             except Exception:
@@ -231,15 +268,19 @@ def list_complaints(
     if item_ids:
         try:
             from app.models import IncidentClusterMember
+
             member_rows = db.execute(
-                select(IncidentClusterMember.report_id, IncidentClusterMember.cluster_id)
-                .where(IncidentClusterMember.report_id.in_(item_ids))
+                select(IncidentClusterMember.report_id, IncidentClusterMember.cluster_id).where(
+                    IncidentClusterMember.report_id.in_(item_ids)
+                )
             ).all()
             cl_ids = [r[1] for r in member_rows if r[1]]
             if cl_ids:
                 counts_by_cl = dict(
                     db.execute(
-                        select(IncidentClusterMember.cluster_id, func.count(IncidentClusterMember.id))
+                        select(
+                            IncidentClusterMember.cluster_id, func.count(IncidentClusterMember.id)
+                        )
                         .where(IncidentClusterMember.cluster_id.in_(cl_ids))
                         .group_by(IncidentClusterMember.cluster_id)
                     ).all()

@@ -92,7 +92,6 @@ class UserProfileUpdate(BaseModel):
     phone: str | None = Field(default=None, max_length=30)
 
 
-
 class ComplaintCreate(Input):
     client_request_id: UUID
     title: str = Field(min_length=5, max_length=160)

@@ -19,10 +19,10 @@ from app.evidence import router as evidence_router
 from app.metrics import router as metrics_router
 from app.models import CATEGORY_LABELS
 from app.notifications import router as notifications_router
-from app.senior import router as senior_router
 from app.reviews import router as reviews_router
-from app.suggestions import router as suggestions_router
 from app.security import Database
+from app.senior import router as senior_router
+from app.suggestions import router as suggestions_router
 
 settings = get_settings()
 app = FastAPI(title="GrievanceGrid API", version="0.1.0")
@@ -40,7 +40,7 @@ auth_lock = Lock()
 @app.on_event("startup")
 def startup_checks():
     s = get_settings()
-    
+
     # Production security guardrail
     if s.environment.lower() in ("production", "prod"):
         insecure_keys = [
@@ -62,11 +62,13 @@ def startup_checks():
     print(f"  Municipality:   {s.jurisdiction_name} ({s.jurisdiction_id})")
     print(f"  Emergency No:   {s.emergency_number}")
     print(f"  Environment:    {s.environment}")
-    print(f"  Database URL:   {s.database_url.split('@')[-1] if '@' in s.database_url else s.database_url}")
+    print(
+        f"  Database URL:   {s.database_url.split('@')[-1] if '@' in s.database_url else s.database_url}"
+    )
     print(f"  Mail Backend:   {s.mail_backend}")
     print(f"  Redis URL:      {s.redis_url}")
     print(f"  ML Suggestions: {'Enabled' if s.ml_enabled else 'Disabled'}")
-    print(f"  SSE Stream:     /api/v1/events/stream")
+    print("  SSE Stream:     /api/v1/events/stream")
     print("=" * 60)
 
 
@@ -115,11 +117,14 @@ def health_ready(db: Database):
     try:
         db.execute(text("SELECT 1 FROM users LIMIT 1"))
     except Exception:
-        return JSONResponse({"status": "not_ready", "checks": {"database": "error"}}, status_code=503)
-    
+        return JSONResponse(
+            {"status": "not_ready", "checks": {"database": "error"}}, status_code=503
+        )
+
     # Try redis ping if available
     try:
         import redis
+
         r = redis.Redis.from_url(settings.redis_url, socket_timeout=1)
         if r.ping():
             checks["redis"] = "ok"
@@ -154,6 +159,3 @@ app.include_router(suggestions_router, prefix="/api/v1")
 app.include_router(clustering_router)
 app.include_router(events_router, prefix="/api/v1")
 app.include_router(events_router)
-
-
-

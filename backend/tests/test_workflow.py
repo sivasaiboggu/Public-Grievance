@@ -253,7 +253,9 @@ def test_photo_access_and_signed_urls_across_roles(client, account):
     evidence_id = upload.json()["id"]
 
     # 1. Citizen generates signed URL
-    signed_res = client.get(f"{API}/complaints/{tracking}/evidence/{evidence_id}/signed-url", headers=citizen)
+    signed_res = client.get(
+        f"{API}/complaints/{tracking}/evidence/{evidence_id}/signed-url", headers=citizen
+    )
     assert signed_res.status_code == 200
     signed_data = signed_res.json()
     signed_url = signed_data["signed_url"]
@@ -268,7 +270,9 @@ def test_photo_access_and_signed_urls_across_roles(client, account):
     assert client.get(tampered_url).status_code == 401
 
     # 4. Expired timestamp is rejected
-    expired_url = signed_url.split("expires=")[0] + "expires=1000000000&sig=" + signed_url.split("&sig=")[1]
+    expired_url = (
+        signed_url.split("expires=")[0] + "expires=1000000000&sig=" + signed_url.split("&sig=")[1]
+    )
     assert client.get(expired_url).status_code == 401
 
     # 5. All staff roles in the same jurisdiction can generate signed URLs and view evidence
@@ -278,20 +282,28 @@ def test_photo_access_and_signed_urls_across_roles(client, account):
             f"{API}/complaints/{tracking}/evidence/{evidence_id}/signed-url",
             headers=staff_headers,
         )
-        assert staff_signed.status_code == 200, f"Role {role} failed to get signed URL: {staff_signed.text}"
+        assert staff_signed.status_code == 200, (
+            f"Role {role} failed to get signed URL: {staff_signed.text}"
+        )
         staff_img = client.get(staff_signed.json()["signed_url"])
         assert staff_img.status_code == 200, f"Role {role} failed to download image"
 
     # 6. Unrelated citizen cannot access
     other_citizen = account()
-    assert client.get(
-        f"{API}/complaints/{tracking}/evidence/{evidence_id}/signed-url",
-        headers=other_citizen,
-    ).status_code == 404
+    assert (
+        client.get(
+            f"{API}/complaints/{tracking}/evidence/{evidence_id}/signed-url",
+            headers=other_citizen,
+        ).status_code
+        == 404
+    )
 
     # 7. Staff from different jurisdiction cannot access
     other_gro = account(Role.GRO, "different-municipality")
-    assert client.get(
-        f"{API}/complaints/{tracking}/evidence/{evidence_id}/signed-url",
-        headers=other_gro,
-    ).status_code == 404
+    assert (
+        client.get(
+            f"{API}/complaints/{tracking}/evidence/{evidence_id}/signed-url",
+            headers=other_gro,
+        ).status_code
+        == 404
+    )

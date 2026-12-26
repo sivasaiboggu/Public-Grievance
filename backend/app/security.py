@@ -42,10 +42,14 @@ def current_user(credentials: Credentials, db: Database) -> User:
     if expires.tzinfo is None:
         expires = expires.replace(tzinfo=UTC)
     user = db.get(User, session.user_id)
-    if expires <= datetime.now(UTC) or user is None or not user.active or getattr(user, "status", "active") == "disabled":
+    if (
+        expires <= datetime.now(UTC)
+        or user is None
+        or not user.active
+        or getattr(user, "status", "active") == "disabled"
+    ):
         raise HTTPException(401, "Session expired or account disabled")
     return user
-
 
 
 CurrentUser = Annotated[User, Depends(current_user)]

@@ -3,7 +3,7 @@ import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Cookie, HTTPException, Request, Response, status
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 
@@ -19,8 +19,8 @@ from app.schemas import (
     ResetPasswordRequest,
     SessionOut,
     TokenOut,
-    UserProfileUpdate,
     UserOut,
+    UserProfileUpdate,
     VerifyEmailRequest,
 )
 from app.security import (
@@ -38,12 +38,14 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 settings = get_settings()
 
 
-def create_refresh_token(db: Database, user: User, device_info: str | None = None, family_id: str | None = None) -> tuple[str, RefreshToken]:
+def create_refresh_token(
+    db: Database, user: User, device_info: str | None = None, family_id: str | None = None
+) -> tuple[str, RefreshToken]:
     raw_token = secrets.token_urlsafe(64)
     hashed = hashlib.sha256(raw_token.encode()).hexdigest()
     expires = datetime.now(UTC) + timedelta(days=7)
     fam_id = family_id or secrets.token_hex(16)
-    
+
     rt = RefreshToken(
         user_id=user.id,
         token_hash=hashed,
@@ -124,7 +126,12 @@ def register(data: Register, db: Database):
 def login(data: Login, request: Request, response: Response, db: Database):
     user = db.scalar(select(User).where(User.email == str(data.email).lower()))
     valid = password_hasher.verify(data.password, user.password_hash if user else dummy_hash)
-    if user is None or not valid or not user.active or getattr(user, "status", "active") == "disabled":
+    if (
+        user is None
+        or not valid
+        or not user.active
+        or getattr(user, "status", "active") == "disabled"
+    ):
         raise HTTPException(401, "Email or password is incorrect")
 
     # Update last active
@@ -152,7 +159,9 @@ def refresh_session(
     body: RefreshRequest | None = None,
     refresh_token_cookie: Annotated[str | None, Cookie(alias="refresh_token")] = None,
 ):
-    raw_token = (body.refresh_token if body and body.refresh_token else None) or refresh_token_cookie
+    raw_token = (
+        body.refresh_token if body and body.refresh_token else None
+    ) or refresh_token_cookie
     if not raw_token:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "No refresh token provided")
 
@@ -166,17 +175,19 @@ def refresh_session(
     # REUSE DETECTION: If an already-revoked refresh token is presented, revoke its entire family!
     if rt.revoked:
         db.execute(
-            update(RefreshToken)
-            .where(RefreshToken.family_id == rt.family_id)
-            .values(revoked=True)
+            update(RefreshToken).where(RefreshToken.family_id == rt.family_id).values(revoked=True)
         )
         db.commit()
         clear_refresh_cookie(response)
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Session compromised; please sign in again")
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED, "Session compromised; please sign in again"
+        )
 
     # Check expiration
     now = datetime.now(UTC)
-    rt_expires = rt.expires_at.replace(tzinfo=UTC) if rt.expires_at.tzinfo is None else rt.expires_at
+    rt_expires = (
+        rt.expires_at.replace(tzinfo=UTC) if rt.expires_at.tzinfo is None else rt.expires_at
+    )
     if rt_expires < now:
         rt.revoked = True
         db.commit()
@@ -191,7 +202,9 @@ def refresh_session(
     # Rotate refresh token: revoke current, issue new one in same family
     rt.revoked = True
     user_agent = request.headers.get("user-agent", "Unknown Device")
-    new_raw_refresh, _ = create_refresh_token(db, user, device_info=user_agent, family_id=rt.family_id)
+    new_raw_refresh, _ = create_refresh_token(
+        db, user, device_info=user_agent, family_id=rt.family_id
+    )
     new_access_token, expires = new_session(db, user)
     set_refresh_cookie(response, new_raw_refresh)
 
@@ -220,17 +233,15 @@ def update_profile(data: UserProfileUpdate, user: CurrentUser, db: Database):
 
 
 @router.post("/change-password")
-def change_password(data: ChangePasswordRequest, user: CurrentUser, response: Response, db: Database):
+def change_password(
+    data: ChangePasswordRequest, user: CurrentUser, response: Response, db: Database
+):
     if not password_hasher.verify(data.current_password, user.password_hash):
         raise HTTPException(400, "Current password does not match")
 
     user.password_hash = password_hasher.hash(data.new_password)
     # Revoke all other refresh tokens for this user
-    db.execute(
-        update(RefreshToken)
-        .where(RefreshToken.user_id == user.id)
-        .values(revoked=True)
-    )
+    db.execute(update(RefreshToken).where(RefreshToken.user_id == user.id).values(revoked=True))
     # Revoke existing auth sessions
     db.execute(
         update(AuthSession)
@@ -254,7 +265,7 @@ def forgot_password(data: ForgotPasswordRequest, db: Database):
         raw_token = secrets.token_urlsafe(32)
         hashed = hashlib.sha256(raw_token.encode()).hexdigest()
         expires = datetime.now(UTC) + timedelta(minutes=30)
-        
+
         token_record = UserToken(
             user_id=user.id,
             token_hash=hashed,
@@ -296,7 +307,11 @@ def reset_password(data: ResetPasswordRequest, db: Database):
     if not record:
         raise HTTPException(400, "Reset link is invalid or has already been used")
 
-    rec_expires = record.expires_at.replace(tzinfo=UTC) if record.expires_at.tzinfo is None else record.expires_at
+    rec_expires = (
+        record.expires_at.replace(tzinfo=UTC)
+        if record.expires_at.tzinfo is None
+        else record.expires_at
+    )
     if rec_expires < now:
         raise HTTPException(400, "Reset link has expired")
 
@@ -306,11 +321,9 @@ def reset_password(data: ResetPasswordRequest, db: Database):
 
     user.password_hash = password_hasher.hash(data.new_password)
     record.used_at = now
-    
+
     # Revoke all existing sessions and refresh tokens
-    db.execute(
-        update(RefreshToken).where(RefreshToken.user_id == user.id).values(revoked=True)
-    )
+    db.execute(update(RefreshToken).where(RefreshToken.user_id == user.id).values(revoked=True))
     db.commit()
 
     return {"message": "Password updated successfully. You can now sign in with your new password."}
@@ -330,7 +343,11 @@ def accept_invite(data: AcceptInviteRequest, db: Database):
     if not record:
         raise HTTPException(400, "Invitation link is invalid or has already been used")
 
-    rec_expires = record.expires_at.replace(tzinfo=UTC) if record.expires_at.tzinfo is None else record.expires_at
+    rec_expires = (
+        record.expires_at.replace(tzinfo=UTC)
+        if record.expires_at.tzinfo is None
+        else record.expires_at
+    )
     if rec_expires < now:
         raise HTTPException(400, "Invitation link has expired")
 
@@ -375,7 +392,11 @@ def verify_email(data: VerifyEmailRequest, db: Database):
     if not record:
         raise HTTPException(400, "Verification link is invalid or has already been used")
 
-    rec_expires = record.expires_at.replace(tzinfo=UTC) if record.expires_at.tzinfo is None else record.expires_at
+    rec_expires = (
+        record.expires_at.replace(tzinfo=UTC)
+        if record.expires_at.tzinfo is None
+        else record.expires_at
+    )
     if rec_expires < now:
         raise HTTPException(400, "Verification link has expired")
 
@@ -421,11 +442,13 @@ def resend_verification(user: CurrentUser, db: Database):
 def list_sessions(user: CurrentUser, db: Database):
     now = datetime.now(UTC)
     tokens = db.scalars(
-        select(RefreshToken).where(
+        select(RefreshToken)
+        .where(
             RefreshToken.user_id == user.id,
-            RefreshToken.revoked == False,
+            RefreshToken.revoked.is_(False),
             RefreshToken.expires_at > now,
-        ).order_by(RefreshToken.created_at.desc())
+        )
+        .order_by(RefreshToken.created_at.desc())
     ).all()
 
     return [
@@ -442,11 +465,11 @@ def list_sessions(user: CurrentUser, db: Database):
 
 @router.post("/sessions/revoke-all")
 def revoke_all_sessions(user: CurrentUser, response: Response, db: Database):
+    db.execute(update(RefreshToken).where(RefreshToken.user_id == user.id).values(revoked=True))
     db.execute(
-        update(RefreshToken).where(RefreshToken.user_id == user.id).values(revoked=True)
-    )
-    db.execute(
-        update(AuthSession).where(AuthSession.user_id == user.id).values(expires_at=datetime.now(UTC))
+        update(AuthSession)
+        .where(AuthSession.user_id == user.id)
+        .values(expires_at=datetime.now(UTC))
     )
     db.commit()
     clear_refresh_cookie(response)

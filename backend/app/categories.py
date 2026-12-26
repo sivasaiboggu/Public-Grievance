@@ -62,7 +62,7 @@ def list_active_categories(db: Database) -> list[CategoryOut]:
     categories = list(
         db.scalars(
             select(CategoryRecord)
-            .where(CategoryRecord.active == True)
+            .where(CategoryRecord.active.is_(True))
             .order_by(CategoryRecord.label)
         )
     )
@@ -104,14 +104,17 @@ def list_admin_categories(admin: AdminUser, db: Database) -> list[CategoryOut]:
             if team:
                 team_name = team.name
 
-        open_count = db.scalar(
-            select(func.count())
-            .select_from(Complaint)
-            .where(
-                Complaint.category == c.code,
-                Complaint.status.in_(["submitted", "under_review", "in_progress"]),
+        open_count = (
+            db.scalar(
+                select(func.count())
+                .select_from(Complaint)
+                .where(
+                    Complaint.category == c.code,
+                    Complaint.status.in_(["submitted", "under_review", "in_progress"]),
+                )
             )
-        ) or 0
+            or 0
+        )
 
         result.append(
             CategoryOut(
@@ -184,7 +187,9 @@ def create_category(data: CategoryCreate, admin: AdminUser, db: Database) -> Cat
 
 
 @router.put("/admin/categories/{category_id}")
-def update_category(category_id: str, data: CategoryUpdate, admin: AdminUser, db: Database) -> CategoryOut:
+def update_category(
+    category_id: str, data: CategoryUpdate, admin: AdminUser, db: Database
+) -> CategoryOut:
     """Update category properties."""
     record = db.get(CategoryRecord, category_id)
     if not record:
@@ -220,14 +225,17 @@ def update_category(category_id: str, data: CategoryUpdate, admin: AdminUser, db
         if team:
             team_name = team.name
 
-    open_count = db.scalar(
-        select(func.count())
-        .select_from(Complaint)
-        .where(
-            Complaint.category == record.code,
-            Complaint.status.in_(["submitted", "under_review", "in_progress"]),
+    open_count = (
+        db.scalar(
+            select(func.count())
+            .select_from(Complaint)
+            .where(
+                Complaint.category == record.code,
+                Complaint.status.in_(["submitted", "under_review", "in_progress"]),
+            )
         )
-    ) or 0
+        or 0
+    )
 
     return CategoryOut(
         id=record.id,
@@ -263,14 +271,17 @@ def toggle_category(category_id: str, admin: AdminUser, db: Database) -> Categor
         if team:
             team_name = team.name
 
-    open_count = db.scalar(
-        select(func.count())
-        .select_from(Complaint)
-        .where(
-            Complaint.category == record.code,
-            Complaint.status.in_(["submitted", "under_review", "in_progress"]),
+    open_count = (
+        db.scalar(
+            select(func.count())
+            .select_from(Complaint)
+            .where(
+                Complaint.category == record.code,
+                Complaint.status.in_(["submitted", "under_review", "in_progress"]),
+            )
         )
-    ) or 0
+        or 0
+    )
 
     return CategoryOut(
         id=record.id,
@@ -294,9 +305,12 @@ def delete_category(category_id: str, admin: AdminUser, db: Database):
     if not record:
         raise HTTPException(404, "Category not found")
 
-    reports_count = db.scalar(
-        select(func.count()).select_from(Complaint).where(Complaint.category == record.code)
-    ) or 0
+    reports_count = (
+        db.scalar(
+            select(func.count()).select_from(Complaint).where(Complaint.category == record.code)
+        )
+        or 0
+    )
 
     if reports_count > 0:
         raise HTTPException(

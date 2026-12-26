@@ -126,7 +126,7 @@ def run_photo_classification(
     fake_scores: dict[str, float] | None = None,
 ) -> dict[str, Any]:
     """Run all 4 binary classifiers on the given image.
-    
+
     Returns raw scores, decisions, confidence bands, plain language descriptions,
     relevance hint, and dHash values.
     """
@@ -150,7 +150,12 @@ def run_photo_classification(
         logger.warning("Could not open/preprocess image %s: %s", image_path, e)
         return results
 
-    active_models = ["pothole_road_damage", "garbage_dumping", "road_waterlogging", "manhole_defect"]
+    active_models = [
+        "pothole_road_damage",
+        "garbage_dumping",
+        "road_waterlogging",
+        "manhole_defect",
+    ]
     scores: dict[str, float] = {}
 
     transfer = {}
@@ -232,6 +237,8 @@ def run_photo_classification(
         if target_category not in results["flagged_categories"]:
             strongest_cat = results["flagged_categories"][0]
             cat_label = CATEGORY_PLAIN_NAMES.get(strongest_cat, strongest_cat)
-            results["relevance_hint"] = f"The photo may show a different problem ({cat_label}). Please look."
+            results["relevance_hint"] = (
+                f"The photo may show a different problem ({cat_label}). Please look."
+            )
 
     return results

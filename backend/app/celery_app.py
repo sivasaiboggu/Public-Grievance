@@ -5,6 +5,7 @@ all CLI forms work seamlessly:
   - celery -A app.celery_app worker
   - celery -A app.worker.celery_app worker
 """
+
 from app.worker.celery_app import celery_app
 
 celery = celery_app

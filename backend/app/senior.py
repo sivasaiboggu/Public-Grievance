@@ -1,11 +1,19 @@
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy import func, or_, select
 
-from app.models import Assignment, CategoryRecord, Complaint, ComplaintStatus, Evidence, Role, StatusEvent, Team, User
+from app.models import (
+    Assignment,
+    Complaint,
+    ComplaintStatus,
+    Role,
+    StatusEvent,
+    Team,
+    User,
+)
 from app.schemas import ComplaintOut, ComplaintPage
 from app.security import CurrentUser, Database
 
@@ -58,7 +66,7 @@ def list_officers_and_field_workers(
         .where(
             User.jurisdiction_id == user.jurisdiction_id,
             User.role.in_([Role.GRO, Role.FIELD_OFFICER]),
-            User.active == True,
+            User.active.is_(True),
         )
     )
 
@@ -78,38 +86,47 @@ def list_officers_and_field_workers(
     for u, team in users_with_teams:
         if u.role == Role.FIELD_OFFICER:
             # Stats for field worker based on Assignment table
-            open_count = db.scalar(
-                select(func.count())
-                .select_from(Assignment)
-                .join(Complaint, Assignment.complaint_id == Complaint.id)
-                .where(
-                    Assignment.assigned_to_id == u.id,
-                    Assignment.status.in_(["assigned", "in_progress"]),
-                    Complaint.status.in_(["under_review", "in_progress"]),
+            open_count = (
+                db.scalar(
+                    select(func.count())
+                    .select_from(Assignment)
+                    .join(Complaint, Assignment.complaint_id == Complaint.id)
+                    .where(
+                        Assignment.assigned_to_id == u.id,
+                        Assignment.status.in_(["assigned", "in_progress"]),
+                        Complaint.status.in_(["under_review", "in_progress"]),
+                    )
                 )
-            ) or 0
+                or 0
+            )
 
-            fixed_count = db.scalar(
-                select(func.count())
-                .select_from(Assignment)
-                .join(Complaint, Assignment.complaint_id == Complaint.id)
-                .where(
-                    Assignment.assigned_to_id == u.id,
-                    Complaint.status == ComplaintStatus.RESOLVED,
-                    Complaint.updated_at >= period_start,
+            fixed_count = (
+                db.scalar(
+                    select(func.count())
+                    .select_from(Assignment)
+                    .join(Complaint, Assignment.complaint_id == Complaint.id)
+                    .where(
+                        Assignment.assigned_to_id == u.id,
+                        Complaint.status == ComplaintStatus.RESOLVED,
+                        Complaint.updated_at >= period_start,
+                    )
                 )
-            ) or 0
+                or 0
+            )
 
-            overdue_count = db.scalar(
-                select(func.count())
-                .select_from(Assignment)
-                .join(Complaint, Assignment.complaint_id == Complaint.id)
-                .where(
-                    Assignment.assigned_to_id == u.id,
-                    Assignment.status.in_(["assigned", "in_progress"]),
-                    Complaint.received_at < seven_days_ago,
+            overdue_count = (
+                db.scalar(
+                    select(func.count())
+                    .select_from(Assignment)
+                    .join(Complaint, Assignment.complaint_id == Complaint.id)
+                    .where(
+                        Assignment.assigned_to_id == u.id,
+                        Assignment.status.in_(["assigned", "in_progress"]),
+                        Complaint.received_at < seven_days_ago,
+                    )
                 )
-            ) or 0
+                or 0
+            )
 
             # Average time to fix
             resolved_assignments = db.execute(
@@ -137,34 +154,43 @@ def list_officers_and_field_workers(
 
         else:
             # Officer (GRO)
-            open_count = db.scalar(
-                select(func.count())
-                .select_from(Complaint)
-                .where(
-                    Complaint.jurisdiction_id == user.jurisdiction_id,
-                    Complaint.status.in_(["submitted", "under_review"]),
+            open_count = (
+                db.scalar(
+                    select(func.count())
+                    .select_from(Complaint)
+                    .where(
+                        Complaint.jurisdiction_id == user.jurisdiction_id,
+                        Complaint.status.in_(["submitted", "under_review"]),
+                    )
                 )
-            ) or 0
+                or 0
+            )
 
-            fixed_count = db.scalar(
-                select(func.count())
-                .select_from(Complaint)
-                .where(
-                    Complaint.jurisdiction_id == user.jurisdiction_id,
-                    Complaint.status == ComplaintStatus.RESOLVED,
-                    Complaint.updated_at >= period_start,
+            fixed_count = (
+                db.scalar(
+                    select(func.count())
+                    .select_from(Complaint)
+                    .where(
+                        Complaint.jurisdiction_id == user.jurisdiction_id,
+                        Complaint.status == ComplaintStatus.RESOLVED,
+                        Complaint.updated_at >= period_start,
+                    )
                 )
-            ) or 0
+                or 0
+            )
 
-            overdue_count = db.scalar(
-                select(func.count())
-                .select_from(Complaint)
-                .where(
-                    Complaint.jurisdiction_id == user.jurisdiction_id,
-                    Complaint.status.in_(["submitted", "under_review", "in_progress"]),
-                    Complaint.received_at < seven_days_ago,
+            overdue_count = (
+                db.scalar(
+                    select(func.count())
+                    .select_from(Complaint)
+                    .where(
+                        Complaint.jurisdiction_id == user.jurisdiction_id,
+                        Complaint.status.in_(["submitted", "under_review", "in_progress"]),
+                        Complaint.received_at < seven_days_ago,
+                    )
                 )
-            ) or 0
+                or 0
+            )
 
             resolved_reports = db.execute(
                 select(Complaint.received_at, Complaint.updated_at).where(
@@ -198,7 +224,9 @@ def list_officers_and_field_workers(
                 email=u.email,
                 role="Officer" if u.role == Role.GRO else "Field worker",
                 role_code=u.role,
-                team_name=team.name if team else ("Roads & Pavements" if u.role == Role.GRO else None),
+                team_name=team.name
+                if team
+                else ("Roads & Pavements" if u.role == Role.GRO else None),
                 open_count=open_count,
                 fixed_count=fixed_count,
                 overdue_count=overdue_count,
@@ -360,7 +388,7 @@ def remind_officer_about_report(
             select(User).where(
                 User.jurisdiction_id == comp.jurisdiction_id,
                 User.role == Role.GRO,
-                User.active == True,
+                User.active.is_(True),
             )
         )
     )
@@ -369,8 +397,8 @@ def remind_officer_about_report(
     title = f"Senior reminder: Action required on {comp.tracking_id}"
     body = f"Senior Authority {user.name} sent a reminder regarding overdue report {comp.tracking_id} ({comp.title})."
 
-    from app.notifications import create_notification
     from app.events import dispatch_event
+    from app.notifications import create_notification
 
     for o in officers:
         create_notification(
@@ -408,4 +436,3 @@ def remind_officer_about_report(
         "status": "success",
         "message": f"Reminder sent to {len(officers)} officer(s) for report {comp.tracking_id}.",
     }
-

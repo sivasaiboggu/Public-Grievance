@@ -100,3 +100,26 @@ def test_recurrence_requires_review(client, account):
     assert client.get(path, headers=gro).json()[0]["existing_decision"] == "recurrence"
     assert client.delete(url, headers=gro).status_code == 200
     assert client.get(path, headers=gro).json()[0]["existing_decision"] is None
+
+
+def test_photo_worker_inspection_reads_bytes_and_records_advice():
+    from datetime import UTC, datetime
+    from io import BytesIO
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    from PIL import Image
+
+    from app.ml.photo_authenticity import extract_and_save_photo_signals
+
+    payload = BytesIO()
+    Image.new("RGB", (320, 240)).save(payload, "JPEG")
+    db = Mock()
+    db.scalar.return_value = None
+    report = SimpleNamespace(id="r", latitude=9.97, longitude=76.25, received_at=datetime.now(UTC))
+    signals = extract_and_save_photo_signals(
+        db, SimpleNamespace(id="e"), report, payload.getvalue()
+    )
+    assert signals["dimensions"] == "320x240"
+    assert signals["authenticity_level"] == "none"
+    assert db.add.call_count == 2

@@ -1,11 +1,16 @@
 import io
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 from PIL import Image
-import pytest
 
-from app.models import Assignment, CategoryRecord, Complaint, ComplaintStatus, Evidence, Role, Team, User
+from app.models import (
+    Assignment,
+    Complaint,
+    ComplaintStatus,
+    Role,
+    User,
+)
 
 API = "/api/v1"
 
@@ -48,7 +53,7 @@ def test_category_photo_rule(client, account):
 
 
 def test_field_progress_requires_after_photo_for_fixed(client, account, db_factory):
-    citizen = account(Role.CITIZEN)
+    account(Role.CITIZEN)
     officer = account(Role.GRO)
     field_worker = account(Role.FIELD_OFFICER)
 
@@ -79,15 +84,17 @@ def test_field_progress_requires_after_photo_for_fixed(client, account, db_facto
         db.add(c)
         db.flush()
 
-        db.add(Assignment(
-            id=str(uuid.uuid4()),
-            complaint_id=c.id,
-            assigned_by_id=gro_user.id,
-            assigned_to_id=field_user.id,
-            status="assigned",
-            notes="Please repair promptly",
-            assigned_at=datetime.now(UTC),
-        ))
+        db.add(
+            Assignment(
+                id=str(uuid.uuid4()),
+                complaint_id=c.id,
+                assigned_by_id=gro_user.id,
+                assigned_to_id=field_user.id,
+                status="assigned",
+                notes="Please repair promptly",
+                assigned_at=datetime.now(UTC),
+            )
+        )
         db.commit()
         complaint_id = c.id
 

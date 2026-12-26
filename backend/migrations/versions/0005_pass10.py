@@ -16,13 +16,25 @@ depends_on = None
 
 def upgrade():
     # 1. Add SLA clock fields to categories
-    op.add_column("categories", sa.Column("first_response_hours", sa.Integer(), nullable=False, server_default="24"))
-    op.add_column("categories", sa.Column("fix_hours", sa.Integer(), nullable=False, server_default="48"))
-    op.add_column("categories", sa.Column("escalate_after_hours", sa.Integer(), nullable=False, server_default="24"))
+    op.add_column(
+        "categories",
+        sa.Column("first_response_hours", sa.Integer(), nullable=False, server_default="24"),
+    )
+    op.add_column(
+        "categories", sa.Column("fix_hours", sa.Integer(), nullable=False, server_default="48")
+    )
+    op.add_column(
+        "categories",
+        sa.Column("escalate_after_hours", sa.Integer(), nullable=False, server_default="24"),
+    )
 
     # 2. Add SLA and cluster fields to complaints
-    op.add_column("complaints", sa.Column("first_response_at", sa.DateTime(timezone=True), nullable=True))
-    op.add_column("complaints", sa.Column("first_response_due_at", sa.DateTime(timezone=True), nullable=True))
+    op.add_column(
+        "complaints", sa.Column("first_response_at", sa.DateTime(timezone=True), nullable=True)
+    )
+    op.add_column(
+        "complaints", sa.Column("first_response_due_at", sa.DateTime(timezone=True), nullable=True)
+    )
     op.add_column("complaints", sa.Column("cluster_id", sa.String(36), nullable=True, index=True))
 
     # 3. Create settings table for business settings layer
@@ -54,8 +66,16 @@ def upgrade():
     op.create_table(
         "incident_cluster_members",
         sa.Column("id", sa.String(36), primary_key=True),
-        sa.Column("cluster_id", sa.String(36), sa.ForeignKey("incident_clusters.id"), nullable=False, index=True),
-        sa.Column("report_id", sa.String(36), sa.ForeignKey("complaints.id"), nullable=False, index=True),
+        sa.Column(
+            "cluster_id",
+            sa.String(36),
+            sa.ForeignKey("incident_clusters.id"),
+            nullable=False,
+            index=True,
+        ),
+        sa.Column(
+            "report_id", sa.String(36), sa.ForeignKey("complaints.id"), nullable=False, index=True
+        ),
         sa.Column("added_by", sa.String(20), nullable=False, server_default="auto"),
         sa.Column("score", sa.Float(), nullable=False, server_default="0.0"),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
@@ -66,8 +86,21 @@ def upgrade():
     op.create_table(
         "photo_signals",
         sa.Column("id", sa.String(36), primary_key=True),
-        sa.Column("evidence_id", sa.String(36), sa.ForeignKey("evidence.id"), nullable=False, unique=True, index=True),
-        sa.Column("complaint_id", sa.String(36), sa.ForeignKey("complaints.id"), nullable=False, index=True),
+        sa.Column(
+            "evidence_id",
+            sa.String(36),
+            sa.ForeignKey("evidence.id"),
+            nullable=False,
+            unique=True,
+            index=True,
+        ),
+        sa.Column(
+            "complaint_id",
+            sa.String(36),
+            sa.ForeignKey("complaints.id"),
+            nullable=False,
+            index=True,
+        ),
         sa.Column("has_c2pa", sa.Boolean(), nullable=False, server_default=sa.text("0")),
         sa.Column("software_tag", sa.String(120), nullable=True),
         sa.Column("has_camera_metadata", sa.Boolean(), nullable=False, server_default=sa.text("0")),

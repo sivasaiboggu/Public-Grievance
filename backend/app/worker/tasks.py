@@ -4,7 +4,6 @@ import smtplib
 from datetime import UTC, datetime, timedelta
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
-from pathlib import Path
 from typing import Any
 
 from PIL import Image, ImageOps
@@ -13,7 +12,6 @@ from sqlalchemy import func, select, update
 from app.config import get_settings
 from app.db import SessionLocal
 from app.models import (
-    Assignment,
     CategoryRecord,
     Complaint,
     ComplaintStatus,
@@ -23,6 +21,8 @@ from app.models import (
     MLPrediction,
     Notification,
     RefreshToken,
+    Role,
+    StatusEvent,
     User,
     UserToken,
 )
@@ -32,17 +32,21 @@ from app.worker.celery_app import celery_app
 logger = logging.getLogger("grievancegrid.tasks")
 
 
-@celery_app.task(name="app.worker.tasks.send_email", bind=True, max_retries=3, default_retry_delay=5)
-def send_email(self, to_email: str, subject: str, body_text: str, html_content: str | None = None) -> bool:
+@celery_app.task(
+    name="app.worker.tasks.send_email", bind=True, max_retries=3, default_retry_delay=5
+)
+def send_email(
+    self, to_email: str, subject: str, body_text: str, html_content: str | None = None
+) -> bool:
     settings = get_settings()
     logger.info("Sending email to %s: %s", to_email, subject)
 
     if settings.mail_backend == "console":
-        print(f"\n--- [MAIL CONSOLE] ---")
+        print("\n--- [MAIL CONSOLE] ---")
         print(f"To: {to_email}")
         print(f"Subject: {subject}")
         print(f"Body:\n{body_text}")
-        print(f"----------------------\n")
+        print("----------------------\n")
         return True
 
     msg = MIMEMultipart("alternative")
@@ -99,23 +103,28 @@ def process_report_photo(self, evidence_id: str) -> bool:
 
             # Extract provenance & authenticity signals BEFORE EXIF is stripped
             complaint = db.get(Complaint, ev.complaint_id)
-            if complaint:
+            if complaint and get_settings().photo_authenticity_enabled:
                 try:
                     from app.ml.photo_authenticity import extract_and_save_photo_signals
+
                     extract_and_save_photo_signals(db, ev, complaint, raw_bytes)
                 except Exception as e:
-                    logger.warning("Could not extract photo authenticity signals for %s: %s", evidence_id, e)
+                    db.rollback()
+                    logger.warning(
+                        "Could not extract photo authenticity signals for %s: %s", evidence_id, e
+                    )
 
             img = Image.open(io.BytesIO(raw_bytes))
-            
+
             # Correct orientation from EXIF if present, then strip EXIF completely
             img = ImageOps.exif_transpose(img)
 
             # Compute dHash if missing
             from app.ml.photo_classifier import compute_dhash
+
             if not ev.dhash:
                 ev.dhash = compute_dhash(img)
-            
+
             # Generate WebP display copy (max 1600x1600, preserving aspect ratio)
             display_img = img.copy()
             display_img.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
@@ -175,7 +184,7 @@ def notify_status_change(complaint_id: str, new_status: str, note: str) -> bool:
         # Send email notification
         body = (
             f"Hello {citizen.name},\n\n"
-            f"There is an update on your reported issue: \"{complaint.title}\" (Ref: {complaint.tracking_id}).\n\n"
+            f'There is an update on your reported issue: "{complaint.title}" (Ref: {complaint.tracking_id}).\n\n'
             f"New status: {new_status}\n"
             f"Officer note: {note}\n\n"
             f"You can view the full progress of your report at: {get_settings().frontend_url}/citizen\n\n"
@@ -192,7 +201,11 @@ def check_overdue_reports() -> int:
         now = datetime.now(UTC)
         cutoff = now - timedelta(days=7)
         # Find open reports older than 7 days that haven't been resolved
-        open_statuses = [ComplaintStatus.SUBMITTED.value, ComplaintStatus.IN_REVIEW.value, ComplaintStatus.ACTION_PROPOSED.value]
+        open_statuses = [
+            ComplaintStatus.SUBMITTED.value,
+            ComplaintStatus.IN_REVIEW.value,
+            ComplaintStatus.ACTION_PROPOSED.value,
+        ]
         overdue_complaints = db.scalars(
             select(Complaint).where(
                 Complaint.status.in_(open_statuses),
@@ -209,11 +222,14 @@ def check_overdue_reports() -> int:
 def refresh_dashboard_stats() -> dict[str, Any]:
     """Caches aggregated statistics in Redis for high-performance dashboard reads."""
     from app.metrics import compute_metrics
+
     with SessionLocal() as db:
         stats = compute_metrics(db, days=30)
         try:
             import json
+
             import redis
+
             r = redis.Redis.from_url(get_settings().redis_url, socket_timeout=2)
             r.set("grievancegrid:metrics:30d", json.dumps(stats), ex=300)
             logger.info("Refreshed dashboard metrics in Redis")
@@ -226,20 +242,26 @@ def refresh_dashboard_stats() -> dict[str, Any]:
 def build_summary_export(days: int = 30) -> str:
     """Generates senior CSV export data."""
     import csv
-    from app.metrics import compute_metrics
+
     with SessionLocal() as db:
         # Generate summary CSV
         output = io.StringIO()
         writer = csv.writer(output)
-        writer.writerow(["Report Reference", "Title", "Category", "Status", "Received Date", "Days Open"])
-        
+        writer.writerow(
+            ["Report Reference", "Title", "Category", "Status", "Received Date", "Days Open"]
+        )
+
         complaints = db.scalars(select(Complaint).order_by(Complaint.received_at.desc())).all()
         now = datetime.now(UTC)
         for c in complaints:
-            rcv = c.received_at.replace(tzinfo=UTC) if c.received_at.tzinfo is None else c.received_at
+            rcv = (
+                c.received_at.replace(tzinfo=UTC) if c.received_at.tzinfo is None else c.received_at
+            )
             days_open = (now - rcv).days
-            writer.writerow([c.tracking_id, c.title, c.category, c.status, rcv.strftime("%Y-%m-%d"), days_open])
-        
+            writer.writerow(
+                [c.tracking_id, c.title, c.category, c.status, rcv.strftime("%Y-%m-%d"), days_open]
+            )
+
         return output.getvalue()
 
 
@@ -249,7 +271,7 @@ def cleanup_expired() -> int:
     with SessionLocal() as db:
         now = datetime.now(UTC)
         cutoff = now - timedelta(days=30)
-        
+
         # Delete old used/expired user tokens
         tokens = db.scalars(
             select(UserToken).where((UserToken.expires_at < now) | (UserToken.used_at.is_not(None)))
@@ -260,7 +282,9 @@ def cleanup_expired() -> int:
 
         # Delete revoked refresh tokens older than 30 days
         old_refresh = db.scalars(
-            select(RefreshToken).where(RefreshToken.revoked == True, RefreshToken.created_at < cutoff)
+            select(RefreshToken).where(
+                RefreshToken.revoked.is_(True), RefreshToken.created_at < cutoff
+            )
         ).all()
         deleted += len(old_refresh)
         for r in old_refresh:
@@ -277,12 +301,15 @@ def analyse_report(complaint_id: str) -> dict[str, str]:
     Hook only: disabled-by-default task that computes rule-based priority reasons from real fields.
     No ML models or AI output is generated.
     """
+
+
 @celery_app.task(name="app.worker.tasks.photo_check")
 def photo_check(evidence_id: str) -> dict[str, Any] | None:
     """Run 4 binary classifiers and dHash calculation on uploaded evidence."""
-    import tempfile
-    import os
     import json
+    import os
+    import tempfile
+
     storage = get_storage()
     with SessionLocal() as db:
         ev = db.get(Evidence, evidence_id)
@@ -292,7 +319,8 @@ def photo_check(evidence_id: str) -> dict[str, Any] | None:
         if not complaint:
             return None
 
-        from app.ml.photo_classifier import run_photo_classification, compute_dhash
+        from app.ml.photo_classifier import compute_dhash, run_photo_classification
+
         try:
             raw_bytes = storage.get(ev.object_key)
             img = Image.open(io.BytesIO(raw_bytes))
@@ -330,11 +358,13 @@ def photo_check(evidence_id: str) -> dict[str, Any] | None:
 def match_incidents(complaint_id: str) -> list[dict[str, Any]]:
     """Find and rank potential duplicate reports using Strategy 2 heuristic."""
     import json
+
     with SessionLocal() as db:
         complaint = db.get(Complaint, complaint_id)
         if not complaint:
             return []
         from app.ml.incident_matcher import find_possible_duplicates
+
         candidates = find_possible_duplicates(db, complaint)
         pred = MLPrediction(
             kind="duplicate_match",
@@ -353,21 +383,28 @@ def match_incidents(complaint_id: str) -> list[dict[str, Any]]:
 def compute_priority(complaint_id: str) -> dict[str, Any] | None:
     """Compute priority recommendation as max(hazard, due_date_pressure)."""
     import json
+
     with SessionLocal() as db:
         complaint = db.get(Complaint, complaint_id)
         if not complaint:
             return None
         from app.ml.priority_engine import compute_priority_recommendation
-        
+
         cat_rec = db.scalar(select(CategoryRecord).where(CategoryRecord.id == complaint.category))
         target_hours = cat_rec.target_resolution_hours if cat_rec else 48
 
-        confirmed_count = db.scalar(
-            select(func.count()).select_from(IncidentLink).where(
-                (IncidentLink.report_id_1 == complaint.id) | (IncidentLink.report_id_2 == complaint.id),
-                IncidentLink.decision == "same_problem",
+        confirmed_count = (
+            db.scalar(
+                select(func.count())
+                .select_from(IncidentLink)
+                .where(
+                    (IncidentLink.report_id_1 == complaint.id)
+                    | (IncidentLink.report_id_2 == complaint.id),
+                    IncidentLink.decision == "same_problem",
+                )
             )
-        ) or 0
+            or 0
+        )
         total_reports = 1 + confirmed_count
 
         res = compute_priority_recommendation(
@@ -400,18 +437,22 @@ def check_escalations() -> dict[str, int]:
     with SessionLocal() as db:
         now = datetime.now(UTC)
         open_statuses = ["submitted", "under_review", "in_progress"]
-        open_complaints = list(db.scalars(
-            select(Complaint).where(Complaint.status.in_(open_statuses))
-        ))
+        open_complaints = list(
+            db.scalars(select(Complaint).where(Complaint.status.in_(open_statuses)))
+        )
 
         # Close escalation events for resolved or closed complaints
-        resolved_ids = list(db.scalars(
-            select(Complaint.id).where(Complaint.status.in_(["resolved", "closed", "rejected"]))
-        ))
+        resolved_ids = list(
+            db.scalars(
+                select(Complaint.id).where(Complaint.status.in_(["resolved", "closed", "rejected"]))
+            )
+        )
         if resolved_ids:
             db.execute(
                 update(EscalationEvent)
-                .where(EscalationEvent.report_id.in_(resolved_ids), EscalationEvent.closed_at.is_(None))
+                .where(
+                    EscalationEvent.report_id.in_(resolved_ids), EscalationEvent.closed_at.is_(None)
+                )
                 .values(closed_at=now)
             )
 
@@ -426,11 +467,19 @@ def check_escalations() -> dict[str, int]:
 
             cat = categories_cache.get(c.category)
             target_hours = cat.target_resolution_hours if cat else 48
-            warn_hours = cat.warn_before_due_hours if cat and hasattr(cat, "warn_before_due_hours") else 12
-            pass_hours = cat.pass_to_senior_hours if cat and hasattr(cat, "pass_to_senior_hours") else 24
+            warn_hours = (
+                cat.warn_before_due_hours if cat and hasattr(cat, "warn_before_due_hours") else 12
+            )
+            pass_hours = (
+                cat.pass_to_senior_hours if cat and hasattr(cat, "pass_to_senior_hours") else 24
+            )
 
-            rcv = c.received_at.replace(tzinfo=UTC) if c.received_at.tzinfo is None else c.received_at
-            target_at = getattr(c, "target_resolution_at", None) or (rcv + timedelta(hours=target_hours))
+            rcv = (
+                c.received_at.replace(tzinfo=UTC) if c.received_at.tzinfo is None else c.received_at
+            )
+            target_at = getattr(c, "target_resolution_at", None) or (
+                rcv + timedelta(hours=target_hours)
+            )
             target_at = target_at.replace(tzinfo=UTC) if target_at.tzinfo is None else target_at
 
             remaining_hours = (target_at - now).total_seconds() / 3600.0
@@ -438,7 +487,12 @@ def check_escalations() -> dict[str, int]:
             # Determine applicable ladder levels
             applicable_levels: list[str] = []
             if remaining_hours < -(pass_hours + 48):
-                applicable_levels = ["due_soon", "overdue", "passed_to_senior", "needs_senior_attention"]
+                applicable_levels = [
+                    "due_soon",
+                    "overdue",
+                    "passed_to_senior",
+                    "needs_senior_attention",
+                ]
             elif remaining_hours < -pass_hours:
                 applicable_levels = ["due_soon", "overdue", "passed_to_senior"]
             elif remaining_hours < 0:
@@ -463,11 +517,15 @@ def check_escalations() -> dict[str, int]:
                     new_escalations += 1
 
                     # Send appropriate notification and dispatch events
-                    from app.notifications import create_notification
                     from app.events import dispatch_event
+                    from app.notifications import create_notification
 
                     if lvl in ("passed_to_senior", "needs_senior_attention"):
-                        seniors = list(db.scalars(select(User).where(User.role.in_([Role.SUPERVISOR, "senior"]))))
+                        seniors = list(
+                            db.scalars(
+                                select(User).where(User.role.in_([Role.SUPERVISOR, "senior"]))
+                            )
+                        )
                         for s in seniors:
                             create_notification(
                                 db=db,
@@ -503,15 +561,19 @@ def check_escalations() -> dict[str, int]:
                             )
                         )
                         if not has_notice:
-                            db.add(StatusEvent(
-                                complaint_id=c.id,
-                                status=c.status,
-                                note="This report is past its due date. A senior authority has been told.",
-                                created_at=now,
-                            ))
+                            db.add(
+                                StatusEvent(
+                                    complaint_id=c.id,
+                                    status=c.status,
+                                    note="This report is past its due date. A senior authority has been told.",
+                                    created_at=now,
+                                )
+                            )
 
                     elif lvl in ("due_soon", "overdue"):
-                        officers = list(db.scalars(select(User).where(User.role.in_([Role.GRO, "officer"]))))
+                        officers = list(
+                            db.scalars(select(User).where(User.role.in_([Role.GRO, "officer"])))
+                        )
                         for o in officers:
                             create_notification(
                                 db=db,

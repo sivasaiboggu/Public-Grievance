@@ -1,5 +1,3 @@
-from datetime import UTC, datetime, timedelta
-import pytest
 from app.models import Notification, Role, User
 from app.notifications import create_notification
 

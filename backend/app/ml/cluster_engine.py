@@ -11,12 +11,12 @@ Window: 30 days (or 90 days for recurrence detection).
 
 from __future__ import annotations
 
-import math
 from datetime import UTC, datetime, timedelta
-from typing import Any
+
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from app.ml.incident_matcher import haversine_distance_km
 from app.models import (
     Complaint,
     IncidentCluster,
@@ -24,7 +24,6 @@ from app.models import (
     IncidentLink,
     new_id,
 )
-from app.ml.incident_matcher import haversine_distance_km, score_strategy_2
 
 CATEGORY_RADII_KM = {
     "open_drain": 0.030,
@@ -53,7 +52,11 @@ def assign_report_to_cluster(db: Session, complaint: Complaint) -> str | None:
             select(IncidentCluster).where(
                 IncidentCluster.category == complaint.category,
                 IncidentCluster.first_reported_at >= window_start,
-                IncidentCluster.id.in_(select(IncidentClusterMember.cluster_id).join(Complaint, Complaint.id == IncidentClusterMember.report_id).where(Complaint.jurisdiction_id == complaint.jurisdiction_id)),
+                IncidentCluster.id.in_(
+                    select(IncidentClusterMember.cluster_id)
+                    .join(Complaint, Complaint.id == IncidentClusterMember.report_id)
+                    .where(Complaint.jurisdiction_id == complaint.jurisdiction_id)
+                ),
                 IncidentCluster.closed_at.is_(None),
             )
         )
@@ -77,10 +80,12 @@ def assign_report_to_cluster(db: Session, complaint: Complaint) -> str | None:
             )
             has_diff = db.scalar(
                 select(IncidentLink).where(
-                    IncidentLink.decision.in_(["different_problem","recurrence"]),
+                    IncidentLink.decision.in_(["different_problem", "recurrence"]),
                     or_(
-                        (IncidentLink.report_id_1 == complaint.id) & IncidentLink.report_id_2.in_(member_ids),
-                        (IncidentLink.report_id_2 == complaint.id) & IncidentLink.report_id_1.in_(member_ids),
+                        (IncidentLink.report_id_1 == complaint.id)
+                        & IncidentLink.report_id_2.in_(member_ids),
+                        (IncidentLink.report_id_2 == complaint.id)
+                        & IncidentLink.report_id_1.in_(member_ids),
                     ),
                 )
             )
@@ -134,10 +139,12 @@ def assign_report_to_cluster(db: Session, complaint: Complaint) -> str | None:
             # Verify no different_problem link
             has_diff = db.scalar(
                 select(IncidentLink).where(
-                    IncidentLink.decision.in_(["different_problem","recurrence"]),
+                    IncidentLink.decision.in_(["different_problem", "recurrence"]),
                     or_(
-                        (IncidentLink.report_id_1 == complaint.id) & (IncidentLink.report_id_2 == peer.id),
-                        (IncidentLink.report_id_2 == complaint.id) & (IncidentLink.report_id_1 == peer.id),
+                        (IncidentLink.report_id_1 == complaint.id)
+                        & (IncidentLink.report_id_2 == peer.id),
+                        (IncidentLink.report_id_2 == complaint.id)
+                        & (IncidentLink.report_id_1 == peer.id),
                     ),
                 )
             )
@@ -153,7 +160,9 @@ def assign_report_to_cluster(db: Session, complaint: Complaint) -> str | None:
             center_latitude=complaint.latitude,
             center_longitude=complaint.longitude,
             center_address=complaint.location_text or complaint.area_name,
-            first_reported_at=min(complaint.received_at, min(p.received_at for p in matching_peers)),
+            first_reported_at=min(
+                complaint.received_at, min(p.received_at for p in matching_peers)
+            ),
             state="suggested",
             created_at=now,
         )
@@ -196,7 +205,6 @@ def assign_report_to_cluster(db: Session, complaint: Complaint) -> str | None:
 
 def rebuild_clusters(db: Session) -> dict[str, int]:
     """Nightly deterministic batch job to synchronize and verify all incident clusters."""
-    now = datetime.now(UTC)
     active_comps = list(
         db.scalars(
             select(Complaint)

@@ -31,10 +31,11 @@ jobs:
           python-version: "3.13"
           cache: pip
           cache-dependency-path: backend/requirements.lock
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
-          cache: npm
+          cache: pnpm
       - name: Install API dependencies
         working-directory: backend
         run: |
@@ -48,30 +49,31 @@ jobs:
           python -m alembic upgrade head
           python -m pytest -q
       - name: Install clients
-        run: npm ci
+        run: pnpm install --frozen-lockfile
       - name: Check shared client and both apps
         run: |
-          npm test
-          npm run typecheck
-          npm run build:web
+          pnpm --filter @grievancegrid/api-client test
+          pnpm -r typecheck
+          pnpm --filter @grievancegrid/web build
       - name: Bundle React Native for Android
         working-directory: apps/mobile
         run: |
-          npx expo install --check
-          npx expo export --platform android --output-dir dist/android
+          pnpm exec expo install --check
+          pnpm exec expo export --platform android --output-dir dist/android
       - name: Install browser
-        run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+        run: pnpm exec playwright install --with-deps chromium
       - name: Start test servers
         run: |
           cd backend
           python -m tests.seed_e2e
           python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 > /tmp/gg-api.log 2>&1 &
           cd ..
-          npm run start --workspace=@grievancegrid/web > /tmp/gg-web.log 2>&1 &
+          pnpm --filter @grievancegrid/web start > /tmp/gg-web.log 2>&1 &
           python backend/tests/wait_for_servers.py
       - name: Test citizen-to-officer browser journey
         working-directory: apps/web
-        run: npx playwright test
+        run: pnpm exec playwright test
       - name: Keep failure evidence
         if: failure()
         uses: actions/upload-artifact@v4

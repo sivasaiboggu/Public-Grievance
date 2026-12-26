@@ -6,7 +6,7 @@ import logging
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from app.models import CategoryRecord, Complaint, IncidentLink, MLPrediction
+from app.models import Complaint
 
 logger = logging.getLogger("grievancegrid.ml.priority")
 
@@ -47,11 +47,15 @@ def compute_priority_recommendation(
     now: datetime | None = None,
 ) -> dict[str, Any]:
     """Compute deterministic priority recommendation as max(hazard, due_date_pressure).
-    
+
     Produces plain human rationale lines for 'Why this order'.
     """
     eval_time = now or datetime.now(UTC)
-    received = complaint.received_at.replace(tzinfo=UTC) if complaint.received_at.tzinfo is None else complaint.received_at
+    received = (
+        complaint.received_at.replace(tzinfo=UTC)
+        if complaint.received_at.tzinfo is None
+        else complaint.received_at
+    )
 
     # 1. Base Hazard Calculation
     base_hazard_str = BASE_CATEGORY_HAZARDS.get(complaint.category, "low")
@@ -104,7 +108,9 @@ def compute_priority_recommendation(
         "remaining_hours": round(remaining_hours, 1),
         "target_hours": target_hours,
         "why_this_order": rationale_lines,
-        "summary_line": rationale_lines[0] if rationale_lines else "Priority follows category due date",
+        "summary_line": rationale_lines[0]
+        if rationale_lines
+        else "Priority follows category due date",
     }
 
 
