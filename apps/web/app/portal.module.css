@@ -32,3 +32,14 @@ section.wrap { padding-block:var(--sp-8); }
 footer.wrap { border-top:1px solid var(--border); padding-block:var(--sp-3); }
 @media(max-width:850px){ .hero .wrap { grid-template-columns:1fr; gap:var(--sp-6); } .services { grid-template-columns:1fr 1fr; } }
 @media(max-width:540px){ .services { grid-template-columns:1fr; } .identity { font-size:1.15rem; gap:6px; } .identity small { font-size:.7rem; } .portal .signIn { padding:0 10px; gap:4px; } .utility .wrap, footer.wrap { flex-wrap:wrap; gap:4px; padding-top:8px; } .hero aside { padding:var(--sp-6); } .actions { gap:8px; } }
+.utility nav { display:flex; align-items:center; gap:var(--sp-4); }
+.utility button { color:inherit; background:transparent; min-height:44px; padding-inline:var(--sp-4); font:inherit; font-weight:700; border:0; border-inline:1px solid currentColor; cursor:pointer; }
+.utility button:hover { text-decoration:underline; }
+.portal summary { min-height:48px; padding-block:var(--sp-3); cursor:pointer; font-weight:600; }
+.portal details { border-bottom:1px solid var(--border); }
+.portal details p { max-width:72ch; padding-bottom:var(--sp-4); }
+.portal details:first-of-type { margin-top:var(--sp-4); border-top:1px solid var(--border); }
+.portal summary:focus-visible, .utility button:focus-visible { outline:3px solid var(--gold); box-shadow:0 0 0 5px var(--navy); }
+.portal:lang(hi) h1 { line-height:1.35; letter-spacing:normal; }
+.portal:lang(hi) .kicker { letter-spacing:normal; }
+@media(max-width:540px){ .utility nav { width:100%; justify-content:space-between; } }

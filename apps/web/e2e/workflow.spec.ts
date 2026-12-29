@@ -58,3 +58,15 @@ test("the portal fits a phone viewport and links to sign in", async ({page}) => 
   await page.getByRole("link",{name:"Sign in",exact:true}).click();
   await expect(page.getByRole("heading",{name:"Sign in",exact:true})).toBeVisible();
 });
+
+test("residents can read guidance in Hindi and return to English", async ({page}) => {
+  await page.setViewportSize({width: 360, height: 800});
+  await page.goto("/");
+  await page.getByRole("button", {name: "हिन्दी"}).click();
+  await expect(page.getByRole("heading", {name: "अपने इलाके की समस्या दर्ज करें"})).toBeVisible();
+  await page.getByText("स्थिति कैसे देखें?").click();
+  await expect(page.getByText(/जिस खाते से शिकायत/)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
+  await page.getByRole("button", {name: "English"}).click();
+  await expect(page.getByRole("heading", {name: "What you can report"})).toBeVisible();
+});
