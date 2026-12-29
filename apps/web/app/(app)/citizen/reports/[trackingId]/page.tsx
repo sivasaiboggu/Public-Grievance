@@ -44,7 +44,6 @@ export default function CitizenReportDetailPage({
   const [showAddPhoto, setShowAddPhoto] = useState(false);
   const [newPhoto, setNewPhoto] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [isClustered, setIsClustered] = useState(false);
 
   // Reopen form
   const [showReopen, setShowReopen] = useState(false);
@@ -58,15 +57,6 @@ export default function CitizenReportDetailPage({
       const client = getApiClient();
       const res = await client.get(trackingId);
       setDetail(res);
-
-      // Check cluster status
-      try {
-        const cRes = await fetch(`/api/v1/complaints/${encodeURIComponent(res.id)}/cluster`);
-        if (cRes.ok) {
-          const cData = await cRes.json();
-          setIsClustered(cData.is_clustered);
-        }
-      } catch {}
     } catch {
       setError(`Could not find report "${trackingId}". It may belong to another account or does not exist.`);
     } finally {
@@ -280,9 +270,9 @@ export default function CitizenReportDetailPage({
           <p style={{ margin: "0 0 4px 0" }}>
             {getCategorySLA(detail.category).charterLine}
           </p>
-          {isClustered && (
+          {(detail.cluster_count ?? 1) > 1 && (
             <p style={{ margin: 0, color: "var(--primary, #0284c7)", fontWeight: 500 }}>
-              Other people reported this too. We are handling it together.
+              Similar reports were found nearby. An officer reviews whether they describe the same issue.
             </p>
           )}
         </div>

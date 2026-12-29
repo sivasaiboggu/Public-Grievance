@@ -19,7 +19,7 @@ export interface ComplaintInput {
   area_name?: string | null;
 }
 export interface Complaint extends Omit<ComplaintInput, "client_request_id"> {
-  id: string; tracking_id: string; jurisdiction_id: string; status: Status;
+  id: string; tracking_id: string; cluster_count?: number | null; jurisdiction_id: string; status: Status;
   version: number; received_at: string; updated_at: string; analysis_state: "disabled" | "inline" | "enabled";
   area_name?: string | null;
 }
