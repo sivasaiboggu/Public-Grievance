@@ -113,8 +113,12 @@ class Complaint(Base):
     embedding_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
-    first_response_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    first_response_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    first_response_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    first_response_due_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     cluster_id: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
 
 
@@ -160,7 +164,9 @@ class CategoryRecord(Base):
     pass_to_senior_hours: Mapped[int | None] = mapped_column(Integer, nullable=True)
     warn_before_due_hours: Mapped[int | None] = mapped_column(Integer, nullable=True)
     icon: Mapped[str] = mapped_column(String(40), default="AlertTriangle")
-    photo_rule: Mapped[str] = mapped_column(String(20), default="recommended")  # required, recommended, optional
+    photo_rule: Mapped[str] = mapped_column(
+        String(20), default="recommended"
+    )  # required, recommended, optional
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     default_team_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
@@ -182,7 +188,9 @@ class Assignment(Base):
     assigned_by_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
     assigned_to_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
     team_id: Mapped[str | None] = mapped_column(ForeignKey("teams.id"), nullable=True)
-    status: Mapped[str] = mapped_column(String(32), default="assigned")  # assigned, in_progress, completed, cancelled
+    status: Mapped[str] = mapped_column(
+        String(32), default="assigned"
+    )  # assigned, in_progress, completed, cancelled
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     assigned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -205,7 +213,9 @@ class UserToken(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
     token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
-    token_type: Mapped[str] = mapped_column(String(30))  # verification, password_reset, staff_invite
+    token_type: Mapped[str] = mapped_column(
+        String(30)
+    )  # verification, password_reset, staff_invite
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
@@ -237,9 +247,13 @@ class Notification(Base):
 class MLPrediction(Base):
     __tablename__ = "ml_predictions"
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
-    kind: Mapped[str] = mapped_column(String(40), index=True)  # photo_check, duplicate_match, priority
+    kind: Mapped[str] = mapped_column(
+        String(40), index=True
+    )  # photo_check, duplicate_match, priority
     report_id: Mapped[str] = mapped_column(ForeignKey("complaints.id"), index=True)
-    photo_id: Mapped[str | None] = mapped_column(ForeignKey("evidence.id"), nullable=True, index=True)
+    photo_id: Mapped[str | None] = mapped_column(
+        ForeignKey("evidence.id"), nullable=True, index=True
+    )
     model_name: Mapped[str] = mapped_column(String(80))
     model_version: Mapped[str] = mapped_column(String(80))
     output_json: Mapped[str] = mapped_column(Text)
@@ -269,12 +283,12 @@ class IncidentLink(Base):
 
 class EscalationEvent(Base):
     __tablename__ = "escalation_events"
-    __table_args__ = (
-        UniqueConstraint("report_id", "level", name="uq_escalation_event_level"),
-    )
+    __table_args__ = (UniqueConstraint("report_id", "level", name="uq_escalation_event_level"),)
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     report_id: Mapped[str] = mapped_column(ForeignKey("complaints.id"), index=True)
-    level: Mapped[str] = mapped_column(String(40))  # due_soon, overdue, passed_to_senior, needs_senior_attention
+    level: Mapped[str] = mapped_column(
+        String(40)
+    )  # due_soon, overdue, passed_to_senior, needs_senior_attention
     silent: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -298,16 +312,16 @@ class IncidentCluster(Base):
     center_longitude: Mapped[float] = mapped_column(Float)
     center_address: Mapped[str | None] = mapped_column(String(240), nullable=True)
     first_reported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
-    state: Mapped[str] = mapped_column(String(20), default="suggested")  # suggested, confirmed, closed
+    state: Mapped[str] = mapped_column(
+        String(20), default="suggested"
+    )  # suggested, confirmed, closed
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
 
 class IncidentClusterMember(Base):
     __tablename__ = "incident_cluster_members"
-    __table_args__ = (
-        UniqueConstraint("cluster_id", "report_id", name="uq_cluster_member"),
-    )
+    __table_args__ = (UniqueConstraint("cluster_id", "report_id", name="uq_cluster_member"),)
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     cluster_id: Mapped[str] = mapped_column(ForeignKey("incident_clusters.id"), index=True)
     report_id: Mapped[str] = mapped_column(ForeignKey("complaints.id"), index=True)
@@ -335,6 +349,3 @@ class PhotoSignal(Base):
     authenticity_level: Mapped[str] = mapped_column(String(30), default="none")  # none, look_closer
     reasons_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
-
-
-

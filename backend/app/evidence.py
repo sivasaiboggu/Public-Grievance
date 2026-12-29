@@ -115,10 +115,37 @@ def upload_evidence(
             pass  # Operational orphan cleanup must reconcile storage with DB references.
         raise HTTPException(503, "Could not save evidence reference; retry upload") from None
 
-    # Queue background photo suggestion & validation analysis
-    if get_settings().analysis_state == "enabled":
+    settings = get_settings()
+    if (
+        settings.analysis_state in ("inline", "enabled")
+        and settings.ml_enabled
+        and settings.photo_authenticity_enabled
+    ):
+        from app.ml.photo_authenticity import extract_and_save_photo_signals
+
+        try:
+            extract_and_save_photo_signals(db, evidence, complaint, raw)
+        except Exception:
+            db.rollback()
+            import logging
+
+            logging.getLogger(__name__).warning("Metadata review unavailable")
+
+    if settings.analysis_state == "inline" and settings.ml_enabled:
+        from app.ml.review import review_photo
+
+        try:
+            review_photo(db, complaint, evidence, data)
+            db.commit()
+        except Exception:
+            db.rollback()
+            import logging
+
+            logging.getLogger(__name__).warning("Photo analysis unavailable")
+    elif settings.analysis_state == "enabled" and settings.ml_enabled:
         try:
             from app.worker.tasks import process_report_photo
+
             process_report_photo.delay(evidence.id)
         except Exception:
             pass

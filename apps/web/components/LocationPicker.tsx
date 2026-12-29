@@ -449,7 +449,7 @@ export function LocationPicker({
 
       {/* Address / Landmark Search Field */}
       <form onSubmit={handleAddressSearch} style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-        <label htmlFor="landmark-input">Landmark or street (optional but helpful)</label>
+        <label htmlFor="landmark-input">Landmark or street (required)</label>
         <div style={{ display: "flex", gap: "8px" }}>
           <input
             id="landmark-input"

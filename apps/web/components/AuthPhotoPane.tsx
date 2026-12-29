@@ -22,6 +22,12 @@ export interface SlideItem {
   };
 }
 
+const sources: Record<string, string> = {
+  "slide-1": "slide-1-road-damage.jpg",
+  "slide-2": "slide-2-garbage.jpg",
+  "slide-3": "slide-3-waterlogging.jpg",
+  "slide-4": "slide-4-manhole.jpg",
+};
 const slides: SlideItem[] = rawSlides as SlideItem[];
 
 interface AuthPhotoPaneProps {
@@ -154,7 +160,7 @@ export function AuthPhotoPane({
                 }}
               >
                 <Image
-                  src={slide.defaultSrc}
+                  src={`/images/auth/source/${sources[slide.id]}`}
                   alt={slide.alt}
                   fill
                   priority={idx === 0}

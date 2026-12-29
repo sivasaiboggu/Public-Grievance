@@ -32,3 +32,6 @@ Thumbs.db
 .superdesign/
 assets-src/
 scripts-local/
+
+ml_assets/minilm/
+ml_assets/models/

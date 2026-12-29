@@ -4,13 +4,11 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, or_, select
-from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.ml.incident_matcher import (
@@ -18,16 +16,16 @@ from app.ml.incident_matcher import (
     find_possible_duplicates,
 )
 from app.ml.photo_classifier import (
-    CATEGORY_PLAIN_NAMES,
     CATEGORY_TO_MODEL,
     dhash_distance,
     run_photo_classification,
 )
 from app.ml.priority_engine import compute_priority_recommendation
+from app.ml.topics import suggest
 from app.models import (
+    AuditLog,
     CategoryRecord,
     Complaint,
-    EscalationEvent,
     Evidence,
     IncidentLink,
     MLFeedback,
@@ -56,6 +54,36 @@ def require_staff_user(user: StaffUser) -> User:
     return user
 
 
+class TopicRequest(BaseModel):
+    text: str = Field(min_length=5, max_length=5200)
+
+
+@router.post("/topics")
+def topic_hints(payload: TopicRequest, user: CurrentUser):
+    if not get_settings().ml_enabled:
+        return {"categories": [], "enabled": False}
+    return {"categories": suggest(payload.text), "enabled": True}
+
+
+def compare_photos(evidences: list[Evidence]) -> str | None:
+    """Compare the latest field pair without assuming matching viewpoints or closure."""
+    after = max(
+        (ev for ev in evidences if ev.phase == "after"), key=lambda e: e.uploaded_at, default=None
+    )
+    if not after:
+        return None
+    before = max(
+        (ev for ev in evidences if ev.phase == "before" and ev.uploaded_at <= after.uploaded_at),
+        key=lambda e: e.uploaded_at,
+        default=None,
+    )
+    if not before or not before.dhash or not after.dhash:
+        return "No comparable before photo. Inspect the field evidence manually."
+    if dhash_distance(before.dhash, after.dhash) <= 6:
+        return "The before and after photos look very similar. Check for reuse and verify the work."
+    return "The photos differ. Check the location and confirm that the reported issue was fixed."
+
+
 class FeedbackIn(BaseModel):
     feedback_choice: str = Field(description="'right' or 'wrong' / 'looks_right' or 'not_right'")
     note: str | None = None
@@ -63,8 +91,7 @@ class FeedbackIn(BaseModel):
 
 class DuplicateDecisionIn(BaseModel):
     decision: str = Field(description="'same_problem', 'different_problem', or 'recurrence'")
-    reason: str | None = None
-    propagate_to_linked: bool = False
+    reason: str = Field(min_length=5, max_length=500, pattern=r"\S")
 
 
 @router.get("/reports/{tracking_or_id}/suggestions")
@@ -77,7 +104,8 @@ def get_report_suggestions(
     settings = get_settings()
     complaint = db.scalar(
         select(Complaint).where(
-            or_(Complaint.id == tracking_or_id, Complaint.tracking_id == tracking_or_id)
+            Complaint.jurisdiction_id == user.jurisdiction_id,
+            or_(Complaint.id == tracking_or_id, Complaint.tracking_id == tracking_or_id),
         )
     )
     if not complaint:
@@ -97,9 +125,7 @@ def get_report_suggestions(
     feedbacks = []
     if pred_ids:
         feedbacks = list(
-            db.scalars(
-                select(MLFeedback).where(MLFeedback.prediction_id.in_(pred_ids))
-            )
+            db.scalars(select(MLFeedback).where(MLFeedback.prediction_id.in_(pred_ids)))
         )
     feedback_map = {f.prediction_id: f.feedback_choice for f in feedbacks}
 
@@ -107,21 +133,38 @@ def get_report_suggestions(
     primary_suggestion: str | None = None
     relevance_hint: str | None = None
 
+    seen = set()
     for p in stored_preds:
+        if p.kind not in {"photo_check", "photo_authenticity"}:
+            continue
+        key = (p.photo_id, p.model_name)
+        if key in seen:
+            continue
+        seen.add(key)
         try:
             data = json.loads(p.output_json)
         except Exception:
             data = {}
+        if not isinstance(data, dict) or (p.kind == "photo_check" and not data.get("display")):
+            continue
         pred_item = {
             "id": p.id,
             "kind": p.kind,
             "model_name": p.model_name,
-            "display": data.get("display") or data.get("display_text") or ("; ".join(data.get("reasons", [])) if data.get("reasons") else None),
+            "display": data.get("display")
+            or data.get("display_text")
+            or ("; ".join(data.get("reasons", [])) if data.get("reasons") else None),
             "decision": data.get("decision") or data.get("authenticity_level"),
             "score": data.get("score"),
             "feedback": feedback_map.get(p.id),
             "created_at": p.created_at.isoformat(),
         }
+        if p.kind == "photo_check":
+            if data.get("decision") == "none":
+                continue
+            pred_item["display"] = (
+                f"Experimental suggestion · {pred_item['display']}. Check the original image."
+            )
         predictions_out.append(pred_item)
 
         if not primary_suggestion and data.get("display"):
@@ -143,6 +186,7 @@ def get_report_suggestions(
                     .where(
                         Evidence.complaint_id != complaint.id,
                         Complaint.citizen_id != complaint.citizen_id,
+                        Complaint.jurisdiction_id == user.jurisdiction_id,
                     )
                     .limit(50)
                 )
@@ -170,7 +214,10 @@ def get_report_suggestions(
     confirmed_links = list(
         db.scalars(
             select(IncidentLink).where(
-                or_(IncidentLink.report_id_1 == complaint.id, IncidentLink.report_id_2 == complaint.id),
+                or_(
+                    IncidentLink.report_id_1 == complaint.id,
+                    IncidentLink.report_id_2 == complaint.id,
+                ),
                 IncidentLink.decision == "same_problem",
             )
         )
@@ -182,7 +229,7 @@ def get_report_suggestions(
         complaint=complaint,
         target_hours=target_hours,
         confirmed_duplicate_count=duplicate_count,
-        photo_defect_confirmed=bool(primary_suggestion and "Looks like" in primary_suggestion),
+        photo_defect_confirmed=False,
     )
 
     # Check photo authenticity signals
@@ -209,6 +256,7 @@ def get_report_suggestions(
 
     return {
         "disclaimer": "Suggestions come from software. You decide.",
+        "field_review": compare_photos(evidences) if settings.after_photo_check_enabled else None,
         "primary_suggestion": primary_suggestion,
         "relevance_hint": relevance_hint,
         "same_photo_hint": same_photo_hint,
@@ -229,7 +277,11 @@ def submit_suggestion_feedback(
 ) -> dict[str, Any]:
     """Store officer feedback ('right' or 'wrong') on a suggestion."""
     pred = db.get(MLPrediction, prediction_id)
-    if not pred:
+    if not pred or not db.scalar(
+        select(Complaint.id).where(
+            Complaint.id == pred.report_id, Complaint.jurisdiction_id == user.jurisdiction_id
+        )
+    ):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Suggestion not found")
 
     # Standardize choice
@@ -272,7 +324,8 @@ def get_report_duplicates(
     """Return top 3 potential duplicate candidates using Strategy 2 formula."""
     complaint = db.scalar(
         select(Complaint).where(
-            or_(Complaint.id == tracking_or_id, Complaint.tracking_id == tracking_or_id)
+            Complaint.jurisdiction_id == user.jurisdiction_id,
+            or_(Complaint.id == tracking_or_id, Complaint.tracking_id == tracking_or_id),
         )
     )
     if not complaint:
@@ -283,12 +336,19 @@ def get_report_duplicates(
 
     # Attach thumbnail URL and confirmed link decision if already decided
     for cand in candidates:
+        cand["location_text"] = cand["place"]
+        cand["match_reasons"] = [
+            f"Text similarity {cand['text_similarity']:.0%}",
+            f"Combined score {cand['score']:.2f}",
+        ]
         # Check if already linked
         link = db.scalar(
             select(IncidentLink).where(
                 or_(
-                    (IncidentLink.report_id_1 == complaint.id) & (IncidentLink.report_id_2 == cand["id"]),
-                    (IncidentLink.report_id_1 == cand["id"]) & (IncidentLink.report_id_2 == complaint.id),
+                    (IncidentLink.report_id_1 == complaint.id)
+                    & (IncidentLink.report_id_2 == cand["id"]),
+                    (IncidentLink.report_id_1 == cand["id"])
+                    & (IncidentLink.report_id_2 == complaint.id),
                 )
             )
         )
@@ -319,20 +379,26 @@ def link_duplicate_decision(
     """Officer confirms: 'same_problem', 'different_problem', or 'recurrence'."""
     c1 = db.scalar(
         select(Complaint).where(
-            or_(Complaint.id == tracking_or_id, Complaint.tracking_id == tracking_or_id)
+            Complaint.jurisdiction_id == user.jurisdiction_id,
+            or_(Complaint.id == tracking_or_id, Complaint.tracking_id == tracking_or_id),
         )
     )
     c2 = db.scalar(
         select(Complaint).where(
-            or_(Complaint.id == other_id, Complaint.tracking_id == other_id)
+            Complaint.jurisdiction_id == user.jurisdiction_id,
+            or_(Complaint.id == other_id, Complaint.tracking_id == other_id),
         )
     )
     if not c1 or not c2:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Reports not found")
 
+    if c1.id == c2.id or len(payload.reason.strip()) < 5:
+        raise HTTPException(422, "Select distinct reports and explain your decision.")
     valid_decisions = ("same_problem", "different_problem", "recurrence")
     if payload.decision not in valid_decisions:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid duplicate decision")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid duplicate decision"
+        )
 
     # Find or create IncidentLink
     link = db.scalar(
@@ -368,6 +434,18 @@ def link_duplicate_decision(
         )
         db.add(link)
 
+    db.add(
+        AuditLog(
+            actor_id=user.id,
+            actor_name=user.name,
+            action="duplicate_decision",
+            target_type="complaint",
+            target_id=c1.id,
+            details=json.dumps(
+                {"other": c2.id, "decision": payload.decision, "reason": payload.reason}
+            ),
+        )
+    )
     # Add internal timeline event
     event = StatusEvent(
         id=new_id(),
@@ -393,17 +471,29 @@ def undo_duplicate_link(
     """Reversible undo for an officer duplicate decision."""
     c1 = db.scalar(
         select(Complaint).where(
-            or_(Complaint.id == tracking_or_id, Complaint.tracking_id == tracking_or_id)
+            Complaint.jurisdiction_id == user.jurisdiction_id,
+            or_(Complaint.id == tracking_or_id, Complaint.tracking_id == tracking_or_id),
         )
     )
     c2 = db.scalar(
         select(Complaint).where(
-            or_(Complaint.id == other_id, Complaint.tracking_id == other_id)
+            Complaint.jurisdiction_id == user.jurisdiction_id,
+            or_(Complaint.id == other_id, Complaint.tracking_id == other_id),
         )
     )
     if not c1 or not c2:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Reports not found")
 
+    db.add(
+        AuditLog(
+            actor_id=user.id,
+            actor_name=user.name,
+            action="duplicate_reversed",
+            target_type="complaint",
+            target_id=c1.id,
+            details=json.dumps({"other": c2.id}),
+        )
+    )
     db.execute(
         delete(IncidentLink).where(
             or_(
@@ -436,35 +526,26 @@ def recheck_report_ml(
     """Officer requests fresh photo check and duplicate calculation."""
     complaint = db.scalar(
         select(Complaint).where(
-            or_(Complaint.id == tracking_or_id, Complaint.tracking_id == tracking_or_id)
+            Complaint.jurisdiction_id == user.jurisdiction_id,
+            or_(Complaint.id == tracking_or_id, Complaint.tracking_id == tracking_or_id),
         )
     )
     if not complaint:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report not found")
 
-    settings = get_settings()
+    from app.ml.review import review_photo
+    from app.storage import get_storage
+
+    storage = get_storage()
+    checked = 0
     evidences = list(db.scalars(select(Evidence).where(Evidence.complaint_id == complaint.id)))
     for ev in evidences:
-        img_path = Path(settings.local_storage_path) / ev.object_key
-        if img_path.exists():
-            res = run_photo_classification(img_path, target_category=complaint.category)
-            if res.get("dhash"):
-                ev.dhash = res["dhash"]
-                db.add(ev)
-
-            # Record predictions
-            for m_name, pred in res.get("predictions", {}).items():
-                pred_row = MLPrediction(
-                    id=new_id(),
-                    kind="photo_check",
-                    report_id=complaint.id,
-                    photo_id=ev.id,
-                    model_name=m_name,
-                    model_version=pred.get("model_version", "v1.0"),
-                    output_json=json.dumps(pred),
-                    created_at=datetime.now(UTC),
-                )
-                db.add(pred_row)
+        if ev.phase == "report":
+            try:
+                result = review_photo(db, complaint, ev, storage.get(ev.object_key))
+            except Exception:
+                raise HTTPException(503, "Could not retrieve the report photo.") from None
+            checked += int(result["models_available"])
 
     # Recompute embeddings
     emb = compute_text_embedding(f"{complaint.title} {complaint.description}")
@@ -472,40 +553,35 @@ def recheck_report_ml(
     db.add(complaint)
     db.commit()
 
-    return {"status": "rechecked"}
+    return {"status": "rechecked", "photos_analyzed": checked}
 
 
 @router.post("/photo-check/preview")
 async def citizen_photo_preview(
+    user: CurrentUser,
     category: Annotated[str, Form(...)],
     file: UploadFile = File(...),
 ) -> dict[str, Any]:
-    """Citizen photo preview hint: rates photo and suggests category change if clearly different."""
+    """Ask residents to verify unclear evidence without steering their category choice."""
     # Enforce size limit
-    content = await file.read()
+    if not get_settings().citizen_photo_hint_enabled:
+        return {"hint": None, "suggested_category": None}
+    content = await file.read(5 * 1024 * 1024 + 1)
     if len(content) > 5 * 1024 * 1024:
-        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Photo must be under 5 MB.")
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Photo must be under 5 MB."
+        )
 
-    import tempfile
-    with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as tmp:
-        tmp.write(content)
-        tmp_path = Path(tmp.name)
+    from io import BytesIO
 
-    try:
-        res = run_photo_classification(tmp_path, target_category=category)
-    finally:
-        try:
-            tmp_path.unlink()
-        except Exception:
-            pass
+    from app.evidence import clean_image
 
+    res = run_photo_classification(BytesIO(clean_image(content)), target_category=category)
     flagged = res.get("flagged_categories", [])
     if flagged and category not in flagged:
-        detected = flagged[0]
-        detected_plain = CATEGORY_PLAIN_NAMES.get(detected, detected)
         return {
-            "hint": f"This looks more like {detected_plain}. Change the category?",
-            "suggested_category": detected,
+            "hint": "Check that the issue is visible. You can keep your chosen category.",
+            "suggested_category": None,
         }
 
     return {"hint": None, "suggested_category": None}
@@ -519,11 +595,15 @@ def senior_remind_officer(
 ) -> dict[str, Any]:
     """Senior authority presses 'Remind the officer' on an escalated report."""
     if user.role not in (Role.SUPERVISOR, Role.ADMIN):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only senior authorities can send reminders.")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only senior authorities can send reminders.",
+        )
 
     complaint = db.scalar(
         select(Complaint).where(
-            or_(Complaint.id == tracking_or_id, Complaint.tracking_id == tracking_or_id)
+            Complaint.jurisdiction_id == user.jurisdiction_id,
+            or_(Complaint.id == tracking_or_id, Complaint.tracking_id == tracking_or_id),
         )
     )
     if not complaint:
@@ -541,7 +621,14 @@ def senior_remind_officer(
     db.add(event)
 
     # Notify officer(s) in municipality
-    officers = list(db.scalars(select(User).where(User.role.in_([Role.GRO, Role.SUPERVISOR]))))
+    officers = list(
+        db.scalars(
+            select(User).where(
+                User.jurisdiction_id == complaint.jurisdiction_id,
+                User.role.in_([Role.GRO, Role.SUPERVISOR]),
+            )
+        )
+    )
     for off in officers:
         notif = Notification(
             id=new_id(),
@@ -571,19 +658,24 @@ def get_admin_suggestions_summary(
     thirty_days_ago = datetime.now(UTC) - timedelta(days=30)
 
     # Check model file availability on disk
-    models_dir = Path(settings.ml_assets_dir) / "models"
-    models_exist = models_dir.exists() and any(models_dir.glob("*.onnx"))
+    from app.ml.photo_classifier import get_onnx_session
 
-    total_preds = db.scalar(
-        select(func.count())
-        .select_from(MLPrediction)
-        .where(MLPrediction.created_at >= thirty_days_ago)
-    ) or 0
+    models_exist = settings.ml_enabled and (
+        get_onnx_session("civic") is not None
+        or all(get_onnx_session(name) is not None for name in CATEGORY_TO_MODEL.values())
+    )
+
+    total_preds = (
+        db.scalar(
+            select(func.count())
+            .select_from(MLPrediction)
+            .where(MLPrediction.created_at >= thirty_days_ago)
+        )
+        or 0
+    )
 
     feedback_rows = list(
-        db.scalars(
-            select(MLFeedback).where(MLFeedback.created_at >= thirty_days_ago)
-        )
+        db.scalars(select(MLFeedback).where(MLFeedback.created_at >= thirty_days_ago))
     )
     looks_right = sum(1 for f in feedback_rows if f.feedback_choice == "right")
     not_right = sum(1 for f in feedback_rows if f.feedback_choice == "wrong")
@@ -596,24 +688,47 @@ def get_admin_suggestions_summary(
         return "Working"
 
     feature_stats = {}
-    for kind in ["photo_check", "duplicate_match", "priority_suggestion", "citizen_photo_hint", "photo_authenticity"]:
-        shown = db.scalar(
-            select(func.count())
-            .select_from(MLPrediction)
-            .where(MLPrediction.kind == kind, MLPrediction.created_at >= thirty_days_ago)
-        ) or 0
-        agreed = db.scalar(
-            select(func.count())
-            .select_from(MLFeedback)
-            .join(MLPrediction, MLFeedback.prediction_id == MLPrediction.id)
-            .where(MLPrediction.kind == kind, MLFeedback.feedback_choice == "right", MLFeedback.created_at >= thirty_days_ago)
-        ) or 0
-        not_right_feat = db.scalar(
-            select(func.count())
-            .select_from(MLFeedback)
-            .join(MLPrediction, MLFeedback.prediction_id == MLPrediction.id)
-            .where(MLPrediction.kind == kind, MLFeedback.feedback_choice == "wrong", MLFeedback.created_at >= thirty_days_ago)
-        ) or 0
+    for kind in [
+        "photo_check",
+        "duplicate_match",
+        "priority_suggestion",
+        "citizen_photo_hint",
+        "photo_authenticity",
+    ]:
+        shown = (
+            db.scalar(
+                select(func.count())
+                .select_from(MLPrediction)
+                .where(MLPrediction.kind == kind, MLPrediction.created_at >= thirty_days_ago)
+            )
+            or 0
+        )
+        agreed = (
+            db.scalar(
+                select(func.count())
+                .select_from(MLFeedback)
+                .join(MLPrediction, MLFeedback.prediction_id == MLPrediction.id)
+                .where(
+                    MLPrediction.kind == kind,
+                    MLFeedback.feedback_choice == "right",
+                    MLFeedback.created_at >= thirty_days_ago,
+                )
+            )
+            or 0
+        )
+        not_right_feat = (
+            db.scalar(
+                select(func.count())
+                .select_from(MLFeedback)
+                .join(MLPrediction, MLFeedback.prediction_id == MLPrediction.id)
+                .where(
+                    MLPrediction.kind == kind,
+                    MLFeedback.feedback_choice == "wrong",
+                    MLFeedback.created_at >= thirty_days_ago,
+                )
+            )
+            or 0
+        )
         feature_stats[kind] = {
             "shown": shown,
             "agreed": agreed,
@@ -641,7 +756,9 @@ def get_admin_suggestions_summary(
             },
             "photo_authenticity": {
                 "name": "Check photos for edits",
-                "status": "Working" if getattr(settings, "photo_authenticity_enabled", True) else "Turned off",
+                "status": "Working"
+                if getattr(settings, "photo_authenticity_enabled", True)
+                else "Turned off",
             },
         },
         "stats_30_days": {

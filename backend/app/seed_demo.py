@@ -13,24 +13,21 @@ from app.config import get_settings
 from app.db import SessionLocal
 from app.models import (
     Assignment,
-    Category,
     CategoryRecord,
     Complaint,
     ComplaintStatus,
+    EscalationEvent,
     Evidence,
-    Notification,
+    IncidentClusterMember,
+    IncidentLink,
+    MLFeedback,
+    MLPrediction,
+    PhotoSignal,
     Role,
     StatusEvent,
+    SystemSetting,
     Team,
     User,
-    EscalationEvent,
-    IncidentLink,
-    MLPrediction,
-    MLFeedback,
-    SystemSetting,
-    IncidentCluster,
-    IncidentClusterMember,
-    PhotoSignal,
 )
 from app.notifications import backfill_notifications
 from app.security import password_hasher
@@ -140,10 +137,22 @@ DEMO_CATEGORIES = [
 ]
 
 DEMO_TEAMS = [
-    {"name": "Roads & Pavements", "description": "Handles asphalt repair, potholes, pavement fixing and road safety covers."},
-    {"name": "Sanitation & Waste", "description": "Handles waste collection, dumpsters, clearing public litter and street sanitation."},
-    {"name": "Drainage & Stormwater", "description": "Handles storm drains, flood water clearance, pump deployment and ditch maintenance."},
-    {"name": "Water & Sewerage", "description": "Handles water supply lines, pipe leaks, and municipal sewerage connections."},
+    {
+        "name": "Roads & Pavements",
+        "description": "Handles asphalt repair, potholes, pavement fixing and road safety covers.",
+    },
+    {
+        "name": "Sanitation & Waste",
+        "description": "Handles waste collection, dumpsters, clearing public litter and street sanitation.",
+    },
+    {
+        "name": "Drainage & Stormwater",
+        "description": "Handles storm drains, flood water clearance, pump deployment and ditch maintenance.",
+    },
+    {
+        "name": "Water & Sewerage",
+        "description": "Handles water supply lines, pipe leaks, and municipal sewerage connections.",
+    },
 ]
 
 DEMO_USERS = [
@@ -324,7 +333,6 @@ REALISTIC_COMPLAINTS = [
         "Milled damaged bitumen layer. Repaved entire 25-meter road width with heavy-duty mix.",
         "New pavement cured and marked with thermoplastic lane edge lines.",
     ),
-
     # 2. Garbage (10 varied reports)
     (
         "garbage",
@@ -406,7 +414,6 @@ REALISTIC_COMPLAINTS = [
         "Collected 8 large bags of dry recyclable plastic and paper waste.",
         "Pathway fully cleared and extra waste bins placed along the railing.",
     ),
-
     # 3. Waterlogging (10 varied reports)
     (
         "waterlogging",
@@ -488,7 +495,6 @@ REALISTIC_COMPLAINTS = [
         "Excavated bottleneck section and replaced 300mm pipe with 600mm reinforced concrete pipe.",
         "Backfilled and sealed. Intersection drains rapidly even during cloudbursts.",
     ),
-
     # 4. Manhole or open drain (10 varied reports)
     (
         "open_drain",
@@ -581,9 +587,17 @@ def generate_sample_image(text_label: str, color_theme: tuple[int, int, int]) ->
 
     # Decorative municipal grid pattern
     for x in range(0, width, 40):
-        draw.line([(x, 0), (x, height)], fill=(color_theme[0] + 15, color_theme[1] + 15, color_theme[2] + 15), width=1)
+        draw.line(
+            [(x, 0), (x, height)],
+            fill=(color_theme[0] + 15, color_theme[1] + 15, color_theme[2] + 15),
+            width=1,
+        )
     for y in range(0, height, 40):
-        draw.line([(0, y), (width, y)], fill=(color_theme[0] + 15, color_theme[1] + 15, color_theme[2] + 15), width=1)
+        draw.line(
+            [(0, y), (width, y)],
+            fill=(color_theme[0] + 15, color_theme[1] + 15, color_theme[2] + 15),
+            width=1,
+        )
 
     # Road / Ground shape
     draw.rectangle([60, 100, width - 60, height - 100], fill=(50, 55, 65))
@@ -592,7 +606,7 @@ def generate_sample_image(text_label: str, color_theme: tuple[int, int, int]) ->
     # Center label box
     draw.rectangle([180, 240, width - 180, 360], fill=(255, 255, 255))
     draw.text((220, 280), f"PHOTO EVIDENCE: {text_label.upper()}", fill=(20, 30, 45))
-    draw.text((220, 310), f"Recorded by Resident Verification System", fill=(100, 110, 120))
+    draw.text((220, 310), "DEMO ONLY - illustrated placeholder", fill=(100, 110, 120))
 
     buf = io.BytesIO()
     img.save(buf, format="JPEG", quality=85)
@@ -601,6 +615,10 @@ def generate_sample_image(text_label: str, color_theme: tuple[int, int, int]) ->
 
 def seed():
     settings = get_settings()
+    if settings.environment.lower() not in {"development", "test", "demo"}:
+        raise RuntimeError(
+            "Demo accounts are only available in development, demo and test environments."
+        )
     now = datetime.now(UTC)
     storage = get_storage()
     reset_mode = "--reset" in sys.argv or "--reset-all" in sys.argv
@@ -608,45 +626,96 @@ def seed():
 
     with SessionLocal() as db:
         if reset_mode:
-            print("Reset mode requested: cleaning up old demo/mock complaints and duplicate categories...")
+            print(
+                "Reset mode requested: cleaning up old demo/mock complaints and duplicate categories..."
+            )
             # 1. Merge legacy duplicate categories into standard review deck categories
-            db.query(Complaint).filter(Complaint.category.in_(["manhole", "open_or_broken_manhole"])).update({"category": "open_drain"}, synchronize_session=False)
-            db.query(Complaint).filter(Complaint.category.in_(["street_lighting", "street_light_outage"])).update({"category": "street_light"}, synchronize_session=False)
+            db.query(Complaint).filter(
+                Complaint.category.in_(["manhole", "open_or_broken_manhole"])
+            ).update({"category": "open_drain"}, synchronize_session=False)
+            db.query(Complaint).filter(
+                Complaint.category.in_(["street_lighting", "street_light_outage"])
+            ).update({"category": "street_light"}, synchronize_session=False)
 
             legacy_cats = db.scalars(
-                select(CategoryRecord).where(CategoryRecord.code.in_(["manhole", "street_lighting", "street_light_outage", "open_or_broken_manhole"]))
+                select(CategoryRecord).where(
+                    CategoryRecord.code.in_(
+                        [
+                            "manhole",
+                            "street_lighting",
+                            "street_light_outage",
+                            "open_or_broken_manhole",
+                        ]
+                    )
+                )
             ).all()
             for lc in legacy_cats:
                 db.delete(lc)
 
             # 2. Identify demo complaints and remove non-Kochi legacy rows
-            non_kochi_terms = ["chennai", "bengaluru", "valavoor", "halasuru", "avenue road", "koramangala", "malleshwaram", "bellandur", "city market"]
+            non_kochi_terms = [
+                "chennai",
+                "bengaluru",
+                "valavoor",
+                "halasuru",
+                "avenue road",
+                "koramangala",
+                "malleshwaram",
+                "bellandur",
+                "city market",
+            ]
             all_comps = db.scalars(select(Complaint)).all()
             for c in all_comps:
                 is_demo = (
-                    c.tracking_id.startswith("GG-2026-H") or
-                    c.tracking_id.startswith("GG-2026-RD") or
-                    c.tracking_id.startswith("GG-2026-GB") or
-                    c.tracking_id.startswith("GG-2026-WL") or
-                    c.tracking_id.startswith("GG-2026-MH") or
-                    c.tracking_id.startswith("GG-2026-SL") or
-                    any(term in (c.location_text or "").lower() for term in non_kochi_terms) or
-                    reset_all
+                    c.tracking_id.startswith("GG-2026-H")
+                    or c.tracking_id.startswith("GG-2026-RD")
+                    or c.tracking_id.startswith("GG-2026-GB")
+                    or c.tracking_id.startswith("GG-2026-WL")
+                    or c.tracking_id.startswith("GG-2026-MH")
+                    or c.tracking_id.startswith("GG-2026-SL")
+                    or any(term in (c.location_text or "").lower() for term in non_kochi_terms)
+                    or reset_all
                 )
                 if is_demo:
-                    db.query(IncidentClusterMember).filter(IncidentClusterMember.report_id == c.id).delete(synchronize_session=False)
-                    ev_ids = [e[0] for e in db.query(Evidence.id).filter(Evidence.complaint_id == c.id).all()]
+                    db.query(IncidentClusterMember).filter(
+                        IncidentClusterMember.report_id == c.id
+                    ).delete(synchronize_session=False)
+                    ev_ids = [
+                        e[0]
+                        for e in db.query(Evidence.id).filter(Evidence.complaint_id == c.id).all()
+                    ]
                     if ev_ids:
-                        db.query(PhotoSignal).filter(PhotoSignal.evidence_id.in_(ev_ids)).delete(synchronize_session=False)
-                    db.query(EscalationEvent).filter(EscalationEvent.report_id == c.id).delete(synchronize_session=False)
-                    db.query(IncidentLink).filter((IncidentLink.report_id_1 == c.id) | (IncidentLink.report_id_2 == c.id)).delete(synchronize_session=False)
-                    pred_ids = [p[0] for p in db.query(MLPrediction.id).filter(MLPrediction.report_id == c.id).all()]
+                        db.query(PhotoSignal).filter(PhotoSignal.evidence_id.in_(ev_ids)).delete(
+                            synchronize_session=False
+                        )
+                    db.query(EscalationEvent).filter(EscalationEvent.report_id == c.id).delete(
+                        synchronize_session=False
+                    )
+                    db.query(IncidentLink).filter(
+                        (IncidentLink.report_id_1 == c.id) | (IncidentLink.report_id_2 == c.id)
+                    ).delete(synchronize_session=False)
+                    pred_ids = [
+                        p[0]
+                        for p in db.query(MLPrediction.id)
+                        .filter(MLPrediction.report_id == c.id)
+                        .all()
+                    ]
                     if pred_ids:
-                        db.query(MLFeedback).filter(MLFeedback.prediction_id.in_(pred_ids)).delete(synchronize_session=False)
-                    db.query(MLPrediction).filter(MLPrediction.report_id == c.id).delete(synchronize_session=False)
-                    db.query(StatusEvent).filter(StatusEvent.complaint_id == c.id).delete(synchronize_session=False)
-                    db.query(Assignment).filter(Assignment.complaint_id == c.id).delete(synchronize_session=False)
-                    db.query(Evidence).filter(Evidence.complaint_id == c.id).delete(synchronize_session=False)
+                        db.query(MLFeedback).filter(MLFeedback.prediction_id.in_(pred_ids)).delete(
+                            synchronize_session=False
+                        )
+                    db.query(MLPrediction).filter(MLPrediction.report_id == c.id).delete(
+                        synchronize_session=False
+                    )
+                    db.query(StatusEvent).filter(StatusEvent.complaint_id == c.id).delete(
+                        synchronize_session=False
+                    )
+                    db.query(Assignment).filter(Assignment.complaint_id == c.id).delete(
+                        synchronize_session=False
+                    )
+                    db.query(Evidence).filter(Evidence.complaint_id == c.id).delete(
+                        synchronize_session=False
+                    )
                     db.delete(c)
             db.commit()
             print("Cleanup completed.")
@@ -744,7 +813,7 @@ def seed():
         officer = user_map["officer@grievancegrid.test"]
         field_worker = user_map["field@grievancegrid.test"]
 
-        print("4. Seeding Core Seed Complaints with Real Photos...")
+        print("4. Creating sample complaints with illustrated placeholders...")
         core_reports = [
             {
                 "tracking_id": "GG-2026-RD01A",
@@ -819,9 +888,11 @@ def seed():
         ]
 
         for rep in core_reports:
-            complaint = db.scalar(select(Complaint).where(Complaint.tracking_id == rep["tracking_id"]))
+            complaint = db.scalar(
+                select(Complaint).where(Complaint.tracking_id == rep["tracking_id"])
+            )
             rec_time = now - timedelta(days=rep["days_ago"])
-            
+
             payload = {
                 "title": rep["title"],
                 "description": rep["description"],
@@ -858,41 +929,53 @@ def seed():
                 db.flush()
 
                 # Add timeline events
-                db.add(StatusEvent(
-                    id=str(uuid.uuid4()),
-                    complaint_id=complaint.id,
-                    actor_id=citizen.id,
-                    status=ComplaintStatus.SUBMITTED.value,
-                    note="Problem reported by resident with on-site photo.",
-                    created_at=rec_time,
-                ))
-                if rep["status"] in (ComplaintStatus.UNDER_REVIEW, ComplaintStatus.IN_PROGRESS, ComplaintStatus.RESOLVED):
-                    db.add(StatusEvent(
+                db.add(
+                    StatusEvent(
                         id=str(uuid.uuid4()),
                         complaint_id=complaint.id,
-                        actor_id=officer.id,
-                        status=ComplaintStatus.UNDER_REVIEW.value,
-                        note="Reviewed by Ward Operations Officer. Assigned to field crew.",
-                        created_at=rec_time + timedelta(hours=6),
-                    ))
+                        actor_id=citizen.id,
+                        status=ComplaintStatus.SUBMITTED.value,
+                        note="Problem reported by resident with on-site photo.",
+                        created_at=rec_time,
+                    )
+                )
+                if rep["status"] in (
+                    ComplaintStatus.UNDER_REVIEW,
+                    ComplaintStatus.IN_PROGRESS,
+                    ComplaintStatus.RESOLVED,
+                ):
+                    db.add(
+                        StatusEvent(
+                            id=str(uuid.uuid4()),
+                            complaint_id=complaint.id,
+                            actor_id=officer.id,
+                            status=ComplaintStatus.UNDER_REVIEW.value,
+                            note="Reviewed by Ward Operations Officer. Assigned to field crew.",
+                            created_at=rec_time + timedelta(hours=6),
+                        )
+                    )
                 if rep["status"] in (ComplaintStatus.IN_PROGRESS, ComplaintStatus.RESOLVED):
-                    db.add(StatusEvent(
-                        id=str(uuid.uuid4()),
-                        complaint_id=complaint.id,
-                        actor_id=field_worker.id,
-                        status=ComplaintStatus.IN_PROGRESS.value,
-                        note="Work started on site by maintenance team.",
-                        created_at=rec_time + timedelta(hours=14),
-                    ))
+                    db.add(
+                        StatusEvent(
+                            id=str(uuid.uuid4()),
+                            complaint_id=complaint.id,
+                            actor_id=field_worker.id,
+                            status=ComplaintStatus.IN_PROGRESS.value,
+                            note="Work started on site by maintenance team.",
+                            created_at=rec_time + timedelta(hours=14),
+                        )
+                    )
                 if rep["status"] == ComplaintStatus.RESOLVED:
-                    db.add(StatusEvent(
-                        id=str(uuid.uuid4()),
-                        complaint_id=complaint.id,
-                        actor_id=officer.id,
-                        status=ComplaintStatus.RESOLVED.value,
-                        note="Inspection verified complete. Pavement flush and secure.",
-                        created_at=rec_time + timedelta(hours=48),
-                    ))
+                    db.add(
+                        StatusEvent(
+                            id=str(uuid.uuid4()),
+                            complaint_id=complaint.id,
+                            actor_id=officer.id,
+                            status=ComplaintStatus.RESOLVED.value,
+                            note="Inspection verified complete. Pavement flush and secure.",
+                            created_at=rec_time + timedelta(hours=48),
+                        )
+                    )
             else:
                 complaint.area_name = rep.get("area_name")
 
@@ -903,66 +986,83 @@ def seed():
                 except (FileExistsError, Exception):
                     pass
 
-            ev_count = db.scalar(select(func.count(Evidence.id)).where(Evidence.complaint_id == complaint.id)) or 0
+            ev_count = (
+                db.scalar(
+                    select(func.count(Evidence.id)).where(Evidence.complaint_id == complaint.id)
+                )
+                or 0
+            )
             if ev_count == 0:
                 if rep["tracking_id"] == "GG-2026-MH04D":
                     # Seed before photo
                     storage_key_b = f"evidence/{complaint.id}/photo_before.jpg"
-                    img_data_b = generate_sample_image("Before repair: open drain aperture", (90, 50, 50))
+                    img_data_b = generate_sample_image(
+                        "Before repair: open drain aperture", (90, 50, 50)
+                    )
                     safe_put(storage_key_b, img_data_b, "image/jpeg")
                     thumb_key_b = f"{storage_key_b}_thumb.webp"
                     safe_put(thumb_key_b, img_data_b, "image/webp")
                     display_key_b = f"{storage_key_b}_display.webp"
                     safe_put(display_key_b, img_data_b, "image/webp")
 
-                    db.add(Evidence(
-                        id=str(uuid.uuid4()),
-                        complaint_id=complaint.id,
-                        object_key=storage_key_b,
-                        thumbnail_key=thumb_key_b,
-                        display_key=display_key_b,
-                        phase="before",
-                        processed=True,
-                        media_type="image/jpeg",
-                        size_bytes=len(img_data_b),
-                        sha256=hashlib.sha256(img_data_b).hexdigest(),
-                        uploaded_at=rec_time + timedelta(hours=14),
-                        taken_at=rec_time + timedelta(hours=14),
-                    ))
+                    db.add(
+                        Evidence(
+                            id=str(uuid.uuid4()),
+                            complaint_id=complaint.id,
+                            object_key=storage_key_b,
+                            thumbnail_key=thumb_key_b,
+                            display_key=display_key_b,
+                            phase="before",
+                            processed=True,
+                            media_type="image/jpeg",
+                            size_bytes=len(img_data_b),
+                            sha256=hashlib.sha256(img_data_b).hexdigest(),
+                            uploaded_at=rec_time + timedelta(hours=14),
+                            taken_at=rec_time + timedelta(hours=14),
+                        )
+                    )
 
                     # Seed after photo
                     storage_key_a = f"evidence/{complaint.id}/photo_after.jpg"
-                    img_data_a = generate_sample_image("After repair: flush steel grate installed", (40, 80, 50))
+                    img_data_a = generate_sample_image(
+                        "After repair: flush steel grate installed", (40, 80, 50)
+                    )
                     safe_put(storage_key_a, img_data_a, "image/jpeg")
                     thumb_key_a = f"{storage_key_a}_thumb.webp"
                     safe_put(thumb_key_a, img_data_a, "image/webp")
                     display_key_a = f"{storage_key_a}_display.webp"
                     safe_put(display_key_a, img_data_a, "image/webp")
 
-                    db.add(Evidence(
-                        id=str(uuid.uuid4()),
-                        complaint_id=complaint.id,
-                        object_key=storage_key_a,
-                        thumbnail_key=thumb_key_a,
-                        display_key=display_key_a,
-                        phase="after",
-                        processed=True,
-                        media_type="image/jpeg",
-                        size_bytes=len(img_data_a),
-                        sha256=hashlib.sha256(img_data_a).hexdigest(),
-                        uploaded_at=rec_time + timedelta(hours=48),
-                        taken_at=rec_time + timedelta(hours=48),
-                    ))
+                    db.add(
+                        Evidence(
+                            id=str(uuid.uuid4()),
+                            complaint_id=complaint.id,
+                            object_key=storage_key_a,
+                            thumbnail_key=thumb_key_a,
+                            display_key=display_key_a,
+                            phase="after",
+                            processed=True,
+                            media_type="image/jpeg",
+                            size_bytes=len(img_data_a),
+                            sha256=hashlib.sha256(img_data_a).hexdigest(),
+                            uploaded_at=rec_time + timedelta(hours=48),
+                            taken_at=rec_time + timedelta(hours=48),
+                        )
+                    )
                 else:
                     storage_key = f"evidence/{complaint.id}/photo_main.jpg"
                     img_data = generate_sample_image(rep["photo_label"], rep["photo_theme"])
                     safe_put(storage_key, img_data, "image/jpeg")
 
-                    thumb_data = generate_sample_image(f"Thumb: {rep['photo_label']}", rep["photo_theme"])
+                    thumb_data = generate_sample_image(
+                        f"Thumb: {rep['photo_label']}", rep["photo_theme"]
+                    )
                     thumb_key = f"{storage_key}_thumb.webp"
                     safe_put(thumb_key, thumb_data, "image/webp")
 
-                    display_data = generate_sample_image(f"Display: {rep['photo_label']}", rep["photo_theme"])
+                    display_data = generate_sample_image(
+                        f"Display: {rep['photo_label']}", rep["photo_theme"]
+                    )
                     display_key = f"{storage_key}_display.webp"
                     safe_put(display_key, display_data, "image/webp")
 
@@ -984,23 +1084,28 @@ def seed():
 
             # Seed field assignment if under review or in progress
             if rep["status"] in (ComplaintStatus.UNDER_REVIEW, ComplaintStatus.IN_PROGRESS):
-                assign_check = db.scalar(select(Assignment).where(Assignment.complaint_id == complaint.id))
+                assign_check = db.scalar(
+                    select(Assignment).where(Assignment.complaint_id == complaint.id)
+                )
                 if not assign_check:
-                    db.add(Assignment(
-                        id=str(uuid.uuid4()),
-                        complaint_id=complaint.id,
-                        assigned_by_id=officer.id,
-                        assigned_to_id=field_worker.id,
-                        team_id=field_worker.team_id,
-                        status="in_progress" if rep["status"] == ComplaintStatus.IN_PROGRESS else "assigned",
-                        notes="Priority road segment. Complete repair within 48h.",
-                        assigned_at=rec_time + timedelta(hours=6),
-                    ))
+                    db.add(
+                        Assignment(
+                            id=str(uuid.uuid4()),
+                            complaint_id=complaint.id,
+                            assigned_by_id=officer.id,
+                            assigned_to_id=field_worker.id,
+                            team_id=field_worker.team_id,
+                            status="in_progress"
+                            if rep["status"] == ComplaintStatus.IN_PROGRESS
+                            else "assigned",
+                            notes="Priority road segment. Complete repair within 48h.",
+                            assigned_at=rec_time + timedelta(hours=6),
+                        )
+                    )
 
         print("5. Seeding 90-day Analytics Spread for Senior Dashboard...")
         all_count = len(list(db.scalars(select(Complaint.id)).all()))
         if reset_mode or all_count < 45:
-            cat_list = ["road_damage", "garbage", "waterlogging", "open_drain"]
             # Team mapping for assignments
             cat_team_map = {
                 "road_damage": team_map.get("Roads & Pavements"),
@@ -1015,14 +1120,30 @@ def seed():
                 days_back = random.randint(1, 89)
                 rec_at = now - timedelta(days=days_back, hours=random.randint(1, 23))
                 loc_name, lat, lng, ward = HOTSPOTS[(i - 1) % len(HOTSPOTS)]
-                
+
                 # Determine realistic status and completion
                 if days_back > 14:
-                    rep_status = ComplaintStatus.RESOLVED if random.random() < 0.75 else ComplaintStatus.IN_PROGRESS
+                    rep_status = (
+                        ComplaintStatus.RESOLVED
+                        if random.random() < 0.75
+                        else ComplaintStatus.IN_PROGRESS
+                    )
                 elif days_back > 5:
-                    rep_status = random.choice([ComplaintStatus.IN_PROGRESS, ComplaintStatus.RESOLVED, ComplaintStatus.UNDER_REVIEW])
+                    rep_status = random.choice(
+                        [
+                            ComplaintStatus.IN_PROGRESS,
+                            ComplaintStatus.RESOLVED,
+                            ComplaintStatus.UNDER_REVIEW,
+                        ]
+                    )
                 else:
-                    rep_status = random.choice([ComplaintStatus.SUBMITTED, ComplaintStatus.UNDER_REVIEW, ComplaintStatus.IN_PROGRESS])
+                    rep_status = random.choice(
+                        [
+                            ComplaintStatus.SUBMITTED,
+                            ComplaintStatus.UNDER_REVIEW,
+                            ComplaintStatus.IN_PROGRESS,
+                        ]
+                    )
 
                 gen_tracking = f"GG-2026-H{i:03d}X"
                 res_hours = random.choice([16, 20, 24, 36, 40, 72, 96, 120])
@@ -1045,64 +1166,94 @@ def seed():
                     status=rep_status,
                     version=2 if rep_status != ComplaintStatus.SUBMITTED else 1,
                     received_at=rec_at,
-                    updated_at=rec_at + timedelta(hours=res_hours if rep_status == ComplaintStatus.RESOLVED else random.randint(4, 24)),
+                    updated_at=rec_at
+                    + timedelta(
+                        hours=res_hours
+                        if rep_status == ComplaintStatus.RESOLVED
+                        else random.randint(4, 24)
+                    ),
                 )
                 db.add(c_item)
                 db.flush()
 
                 # Add initial submitted event
-                db.add(StatusEvent(
-                    id=str(uuid.uuid4()),
-                    complaint_id=c_item.id,
-                    actor_id=citizen.id,
-                    status=ComplaintStatus.SUBMITTED.value,
-                    note="Resident submitted issue report with description and location.",
-                    created_at=rec_at,
-                ))
+                db.add(
+                    StatusEvent(
+                        id=str(uuid.uuid4()),
+                        complaint_id=c_item.id,
+                        actor_id=citizen.id,
+                        status=ComplaintStatus.SUBMITTED.value,
+                        note="Resident submitted issue report with description and location.",
+                        created_at=rec_at,
+                    )
+                )
 
                 assigned_team = cat_team_map.get(cat_code)
-                team_worker = next((w for w in workers_list if w.team_id == (assigned_team.id if assigned_team else None)), field_worker)
+                team_worker = next(
+                    (
+                        w
+                        for w in workers_list
+                        if w.team_id == (assigned_team.id if assigned_team else None)
+                    ),
+                    field_worker,
+                )
 
-                if rep_status in (ComplaintStatus.UNDER_REVIEW, ComplaintStatus.IN_PROGRESS, ComplaintStatus.RESOLVED):
-                    db.add(StatusEvent(
-                        id=str(uuid.uuid4()),
-                        complaint_id=c_item.id,
-                        actor_id=officer.id,
-                        status=ComplaintStatus.UNDER_REVIEW.value,
-                        note=off_note,
-                        created_at=rec_at + timedelta(hours=6),
-                    ))
+                if rep_status in (
+                    ComplaintStatus.UNDER_REVIEW,
+                    ComplaintStatus.IN_PROGRESS,
+                    ComplaintStatus.RESOLVED,
+                ):
+                    db.add(
+                        StatusEvent(
+                            id=str(uuid.uuid4()),
+                            complaint_id=c_item.id,
+                            actor_id=officer.id,
+                            status=ComplaintStatus.UNDER_REVIEW.value,
+                            note=off_note,
+                            created_at=rec_at + timedelta(hours=6),
+                        )
+                    )
                     # Assignment
-                    db.add(Assignment(
-                        id=str(uuid.uuid4()),
-                        complaint_id=c_item.id,
-                        assigned_by_id=officer.id,
-                        assigned_to_id=team_worker.id,
-                        team_id=assigned_team.id if assigned_team else team_worker.team_id,
-                        status="completed" if rep_status == ComplaintStatus.RESOLVED else "in_progress",
-                        notes=f"Maintenance job for {r_title} in {ward}.",
-                        assigned_at=rec_at + timedelta(hours=6),
-                        completed_at=rec_at + timedelta(hours=res_hours) if rep_status == ComplaintStatus.RESOLVED else None,
-                    ))
+                    db.add(
+                        Assignment(
+                            id=str(uuid.uuid4()),
+                            complaint_id=c_item.id,
+                            assigned_by_id=officer.id,
+                            assigned_to_id=team_worker.id,
+                            team_id=assigned_team.id if assigned_team else team_worker.team_id,
+                            status="completed"
+                            if rep_status == ComplaintStatus.RESOLVED
+                            else "in_progress",
+                            notes=f"Maintenance job for {r_title} in {ward}.",
+                            assigned_at=rec_at + timedelta(hours=6),
+                            completed_at=rec_at + timedelta(hours=res_hours)
+                            if rep_status == ComplaintStatus.RESOLVED
+                            else None,
+                        )
+                    )
 
                 if rep_status in (ComplaintStatus.IN_PROGRESS, ComplaintStatus.RESOLVED):
-                    db.add(StatusEvent(
-                        id=str(uuid.uuid4()),
-                        complaint_id=c_item.id,
-                        actor_id=team_worker.id,
-                        status=ComplaintStatus.IN_PROGRESS.value,
-                        note=fw_note,
-                        created_at=rec_at + timedelta(hours=12),
-                    ))
+                    db.add(
+                        StatusEvent(
+                            id=str(uuid.uuid4()),
+                            complaint_id=c_item.id,
+                            actor_id=team_worker.id,
+                            status=ComplaintStatus.IN_PROGRESS.value,
+                            note=fw_note,
+                            created_at=rec_at + timedelta(hours=12),
+                        )
+                    )
                 if rep_status == ComplaintStatus.RESOLVED:
-                    db.add(StatusEvent(
-                        id=str(uuid.uuid4()),
-                        complaint_id=c_item.id,
-                        actor_id=officer.id,
-                        status=ComplaintStatus.RESOLVED.value,
-                        note=res_note,
-                        created_at=rec_at + timedelta(hours=res_hours),
-                    ))
+                    db.add(
+                        StatusEvent(
+                            id=str(uuid.uuid4()),
+                            complaint_id=c_item.id,
+                            actor_id=officer.id,
+                            status=ComplaintStatus.RESOLVED.value,
+                            note=res_note,
+                            created_at=rec_at + timedelta(hours=res_hours),
+                        )
+                    )
 
         db.commit()
 
@@ -1110,7 +1261,7 @@ def seed():
         n_count = backfill_notifications(db)
         print(f"Backfilled {n_count} notifications.")
 
-        print("7. Seeding System Settings, ML Suggestions, Feedback, and Photo Signals...")
+        print("7. Adding missing demo settings...")
         admin = user_map.get("admin@grievancegrid.test")
         admin_id = admin.id if admin else None
 
@@ -1119,175 +1270,35 @@ def seed():
             "emergency_number": "112",
             "default_target_hours": 48,
             "warn_before_due_hours": 24,
-            "email_sender_name": "Kochi Municipal Corporation",
+            "email_sender_name": "GrievanceGrid demonstration",
             "email_report_updates": True,
             "email_new_jobs": True,
             "email_invites": True,
             "photo_check_enabled": True,
             "duplicate_match_enabled": True,
             "priority_suggestion_enabled": True,
-            "citizen_photo_hint_enabled": True,
+            "citizen_photo_hint_enabled": False,
             "photo_authenticity_enabled": True,
             "senior_alert_popup_enabled": True,
         }
         for k, v in default_settings.items():
-            db.merge(SystemSetting(
-                key=k,
-                value=json.dumps(v),
-                updated_at=now,
-                updated_by_id=admin_id,
-            ))
-
-        # Pre-fetch evidence IDs map
-        recent_complaints = list(db.scalars(
-            select(Complaint)
-            .where(Complaint.received_at >= now - timedelta(days=30))
-            .order_by(Complaint.received_at.desc())
-        ))
-
-        all_evidence = list(db.scalars(select(Evidence)))
-        comp_ev_map: dict[str, list[Evidence]] = {}
-        for ev in all_evidence:
-            comp_ev_map.setdefault(ev.complaint_id, []).append(ev)
-
-        pred_count = 0
-        feedback_count = 0
-        feedbacks_to_add = []
-        signals_to_add = []
-
-        for c in recent_complaints[:25]:
-            evs = comp_ev_map.get(c.id, [])
-            ev_id = evs[0].id if evs else None
-
-            # 1. Photo check suggestion
-            pred_id = str(uuid.uuid4())
-            db.add(MLPrediction(
-                id=pred_id,
-                kind="photo_check",
-                report_id=c.id,
-                photo_id=ev_id,
-                model_name="efficientnet_b0_ensemble",
-                model_version="v1.0",
-                output_json=json.dumps({
-                    "primary_suggestion": c.category,
-                    "models_available": True,
-                    "relevance_hint": f"Photo shows features consistent with {c.category.replace('_', ' ')}.",
-                }),
-                created_at=c.received_at + timedelta(minutes=5),
-            ))
-            pred_count += 1
-
-            choice = "right" if random.random() < 0.85 else "wrong"
-            feedbacks_to_add.append(MLFeedback(
-                id=str(uuid.uuid4()),
-                prediction_id=pred_id,
-                user_id=officer.id,
-                feedback_choice=choice,
-                created_at=c.received_at + timedelta(hours=2),
-            ))
-            feedback_count += 1
-
-            # 2. Priority suggestion
-            pred_prio_id = str(uuid.uuid4())
-            is_urgent = c.category in ("manhole", "waterlogging")
-            db.add(MLPrediction(
-                id=pred_prio_id,
-                kind="priority_suggestion",
-                report_id=c.id,
-                photo_id=None,
-                model_name="rule_rubric_v1",
-                model_version="v1.0",
-                output_json=json.dumps({
-                    "priority": "HIGH" if is_urgent else "MEDIUM",
-                    "target_hours": 24 if is_urgent else 48,
-                    "why_this_order": [
-                        "Baseline hazard rules for pedestrian and traffic risk"
-                    ],
-                }),
-                created_at=c.received_at + timedelta(minutes=6),
-            ))
-            pred_count += 1
-
-            if random.random() < 0.8:
-                feedbacks_to_add.append(MLFeedback(
-                    id=str(uuid.uuid4()),
-                    prediction_id=pred_prio_id,
-                    user_id=officer.id,
-                    feedback_choice="right",
-                    created_at=c.received_at + timedelta(hours=3),
-                ))
-                feedback_count += 1
-
-            # 3. Duplicate match
-            pred_dup_id = str(uuid.uuid4())
-            db.add(MLPrediction(
-                id=pred_dup_id,
-                kind="duplicate_match",
-                report_id=c.id,
-                photo_id=None,
-                model_name="minilm_strategy2",
-                model_version="v1.0",
-                output_json=json.dumps([]),
-                created_at=c.received_at + timedelta(minutes=7),
-            ))
-            pred_count += 1
-
-            # 4. Photo authenticity
-            if ev_id:
-                pred_auth_id = str(uuid.uuid4())
-                db.add(MLPrediction(
-                    id=pred_auth_id,
-                    kind="photo_authenticity",
-                    report_id=c.id,
-                    photo_id=ev_id,
-                    model_name="authenticity_signals_v1",
-                    model_version="v1.0",
-                    output_json=json.dumps({
-                        "level": "none",
-                        "reasons": [],
-                        "flags": [],
-                    }),
-                    created_at=c.received_at + timedelta(minutes=8),
-                ))
-                pred_count += 1
-
-                signals_to_add.append(PhotoSignal(
-                    id=str(uuid.uuid4()),
-                    evidence_id=ev_id,
-                    complaint_id=c.id,
-                    has_c2pa=False,
-                    software_tag=None,
-                    has_camera_metadata=True,
-                    camera_make="Samsung",
-                    camera_model="Galaxy S21",
-                    capture_time=c.received_at,
-                    time_flag=None,
-                    distance_meters=80.0,
-                    place_flag=None,
-                    dimensions="1920x1080",
-                    dimension_flag=False,
-                    authenticity_level="none",
-                    reasons_json=json.dumps([]),
-                    created_at=c.received_at + timedelta(minutes=5),
-                ))
-
-        # Flush predictions first so foreign keys exist
-        db.flush()
-
-        for fb in feedbacks_to_add:
-            db.add(fb)
-        for sig in signals_to_add:
-            db.add(sig)
-
+            if not db.scalar(select(SystemSetting.id).where(SystemSetting.key == k)):
+                db.add(
+                    SystemSetting(
+                        key=k, value=json.dumps(v), updated_at=now, updated_by_id=admin_id
+                    )
+                )
         db.commit()
-        print(f"Seeded {pred_count} ML predictions and {feedback_count} feedback records.")
 
         print("8. Seeding Incident Clusters in Kochi...")
         from app.ml.cluster_engine import rebuild_clusters
+
         rebuild_result = rebuild_clusters(db)
         print(f"Clustering complete: {rebuild_result}")
 
-    print("Demo seeding complete. All test accounts, teams, categories, photos, clusters, and 90-day metrics ready.")
+    print(
+        "Demo seeding complete. All test accounts, teams, categories, photos, clusters, and 90-day metrics ready."
+    )
 
 
 if __name__ == "__main__":

@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     mail_backend: str = "console"
     mailpit_host: str = "127.0.0.1"
     mailpit_port: int = 1025
+    smtp_from: str = "notifications@grievancegrid.test"
     smtp_host: str = ""
     smtp_port: int = 587
     smtp_user: str = ""
@@ -33,11 +34,11 @@ class Settings(BaseSettings):
 
     # Pass 8: Machine Learning & Suggestions
     ml_enabled: bool = True
-    ml_assets_dir: str = "ml_assets"
+    ml_assets_dir: str = str(Path(__file__).resolve().parents[2] / "ml_assets")
     photo_check_enabled: bool = True
     duplicate_match_enabled: bool = True
     priority_suggestion_enabled: bool = True
-    citizen_photo_hint_enabled: bool = True
+    citizen_photo_hint_enabled: bool = False
     after_photo_check_enabled: bool = True
     incident_scorer: str = "heuristic"  # heuristic (Strategy 2) or logreg (Strategy 3)
     embedding_model: str = "paraphrase-multilingual-MiniLM-L12-v2"

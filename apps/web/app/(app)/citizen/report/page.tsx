@@ -72,6 +72,21 @@ export default function ReportStepperPage() {
   const [category, setCategory] = useState<Category>("road_damage");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [hints, setHints] = useState<{ draft: string; codes: Category[] } | null>(null);
+  const [checking, setChecking] = useState(false);
+  const draft = title + " " + description;
+  async function checkTopics() {
+    setChecking(true);
+    try {
+      const result = await getApiClient().topics(draft);
+      if (!result.enabled) toast.info("Suggestions are off. Select a category manually.");
+      else setHints({ draft, codes: result.categories.filter(code => categoriesList.some(c => c.code === code)) });
+    } catch {
+      toast.error("Suggestions unavailable. You can still submit your report.");
+    } finally {
+      setChecking(false);
+    }
+  }
   const [landmark, setLandmark] = useState("");
   const [latitude, setLatitude] = useState<number | null>(null);
   const [longitude, setLongitude] = useState<number | null>(null);
@@ -291,6 +306,17 @@ export default function ReportStepperPage() {
                 <span className="text-muted" style={{ fontSize: "0.75rem", alignSelf: "flex-end" }}>
                   Min 20 characters ({description.length}/2000)
                 </span>
+                <button type="button" className="btn-secondary" disabled={checking || draft.trim().length < 5} onClick={checkTopics}>
+                  {checking ? "Checking…" : "Suggest categories from my description"}
+                </button>
+                <div aria-live="polite">
+                  {hints?.draft === draft && <>
+                    <p>{hints.codes.length > 1 ? "Several issues may be present. Choose one for this report and file the others separately." : hints.codes.length ? "Suggested category for your review" : "No clear match. Keep your selection or return to Category."}</p>
+                    {hints.codes.map(code => <button key={code} type="button" className="btn-secondary" aria-pressed={category === code} onClick={() => setCategory(code)}>
+                      {category === code ? "Selected · " : "Use "}{categoriesList.find(c => c.code === code)?.label}
+                    </button>)}
+                  </>}
+                </div>
               </div>
             </div>
           </div>

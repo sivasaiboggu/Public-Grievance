@@ -1,11 +1,14 @@
-import io
-import json
 from datetime import UTC, datetime, timedelta
+
+from fastapi.testclient import TestClient
 from PIL import Image
 
-import pytest
-from fastapi.testclient import TestClient
-
+from app.ml.incident_matcher import (
+    compute_text_embedding,
+    cosine_similarity,
+    haversine_distance_km,
+    score_strategy_2,
+)
 from app.ml.photo_classifier import (
     compute_dhash,
     compute_flipped_dhash,
@@ -13,23 +16,17 @@ from app.ml.photo_classifier import (
     preprocess_image_for_model,
     run_photo_classification,
 )
-from app.ml.incident_matcher import (
-    compute_text_embedding,
-    cosine_similarity,
-    haversine_distance_km,
-    score_strategy_2,
-)
 from app.ml.priority_engine import (
     compute_priority_recommendation,
 )
-from app.models import Complaint, MLPrediction, User, Role
+from app.models import Complaint, Role
 
 
 def test_dhash_and_distance():
     # Create two test images
     img1 = Image.new("RGB", (100, 100), color=(100, 100, 100))
     img2 = Image.new("RGB", (100, 100), color=(100, 100, 100))
-    
+
     hash1 = compute_dhash(img1)
     hash2 = compute_dhash(img2)
     assert len(hash1) == 16
@@ -48,7 +45,7 @@ def test_flipped_dhash():
     for x in range(30):
         for y in range(100):
             img.putpixel((x, y), (255, 255, 255))
-    h_orig = compute_dhash(img)
+    compute_dhash(img)
     h_flip = compute_flipped_dhash(img)
     assert len(h_flip) == 16
 
@@ -74,7 +71,7 @@ def test_photo_classification_with_mock_scores(tmp_path):
     res = run_photo_classification(img_path, target_category="road_damage", fake_scores=fake_scores)
     assert res["models_available"] is True
     assert "road_damage" in res["flagged_categories"]
-    assert res["primary_suggestion"] == "Looks like a pothole"
+    assert res["primary_suggestion"] == "Looks like road damage"
     assert res["relevance_hint"] is None
 
 
@@ -139,9 +136,10 @@ def test_priority_engine():
 def test_suggestions_api_endpoints(client: TestClient, account):
     citizen_headers = account(Role.CITIZEN)
     officer_headers = account(Role.GRO)
-    senior_headers = account(Role.SUPERVISOR)
+    account(Role.SUPERVISOR)
 
     import uuid
+
     create_resp = client.post(
         "/api/v1/complaints",
         json={
@@ -197,6 +195,7 @@ def test_escalation_lifecycle_and_remind(client: TestClient, account):
     citizen_headers = account(Role.CITIZEN)
 
     import uuid
+
     # Create complaint
     create_resp = client.post(
         "/api/v1/complaints",
@@ -223,4 +222,3 @@ def test_escalation_lifecycle_and_remind(client: TestClient, account):
     )
     assert remind_resp.status_code == 200
     assert remind_resp.json()["status"] == "reminded"
-

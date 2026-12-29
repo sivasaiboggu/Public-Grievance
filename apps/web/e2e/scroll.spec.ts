@@ -34,11 +34,11 @@ for (const vp of VIEWPORTS) {
     });
 
     test("citizen report stepper page scrolls smoothly down and up", async ({ page }) => {
-      // Mock citizen auth session in localStorage
+      // Mock citizen auth session in sessionStorage
       await page.goto("/sign-in");
       await page.evaluate(() => {
-        localStorage.setItem(
-          "gg-auth-storage",
+        sessionStorage.setItem(
+          "gg_auth",
           JSON.stringify({
             access_token: "mock-token",
             user: { id: "u-citizen", name: "Aarav", role: "citizen" },
@@ -71,8 +71,8 @@ for (const vp of VIEWPORTS) {
     test("officer workspace panes collapse to normal document scrolling on narrow viewports", async ({ page }) => {
       await page.goto("/sign-in");
       await page.evaluate(() => {
-        localStorage.setItem(
-          "gg-auth-storage",
+        sessionStorage.setItem(
+          "gg_auth",
           JSON.stringify({
             access_token: "mock-token",
             user: { id: "u-officer", name: "Priya", role: "gro" },

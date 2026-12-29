@@ -4,20 +4,20 @@
   color-scheme: light;
 
   /* Civic Palette (Strict Light-Only) */
-  --bg-page: #F6F5F2;
+  --bg-page: #F4F7FA;
   --bg-surface: #FFFFFF;
-  --bg-subtle: #ECEAE4;
-  --border: #E3E1DB;
-  --border-focus: #1D4ED8;
+  --bg-subtle: #E9EFF4;
+  --border: #D4DFE8;
+  --border-focus: #14578A;
 
-  --text-ink: #15171C;
+  --text-ink: #102F50;
   --text-muted: #5B5F66;
   --text-inverse: #FFFFFF;
 
-  --primary: #1D4ED8;
-  --primary-hover: #1E40AF;
+  --primary: #14578A;
+  --primary-hover: #103F65;
   --primary-tint: #E8EEFC;
-  --primary-text: #173B9E;
+  --primary-text: #123F64;
 
   /* Semantic Status & Priority Tokens */
   --priority-critical: #B42318;

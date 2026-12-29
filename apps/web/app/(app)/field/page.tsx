@@ -60,7 +60,7 @@ interface PhotoSlotState {
 }
 
 export default function FieldOperationsPage() {
-  const auth = getStoredAuth();
+  const [auth] = useState(getStoredAuth);
   const [assignments, setAssignments] = useState<FieldAssignment[]>([]);
   const [selected, setSelected] = useState<FieldAssignment | null>(null);
   const [detailData, setDetailData] = useState<ComplaintDetailState | null>(null);
@@ -233,7 +233,7 @@ export default function FieldOperationsPage() {
           action === "started"
             ? "Work marked as started."
             : action === "fixed"
-            ? "Job marked as fixed."
+            ? "Work submitted for officer review."
             : "Note saved."
         );
         setNote("");
@@ -305,7 +305,7 @@ export default function FieldOperationsPage() {
             disabled={updating || !canMarkFixed}
             style={{ minHeight: "44px", padding: "0 20px", fontSize: "14px", marginLeft: "auto" }}
           >
-            {updating ? <Loader2 size={16} className="spin" /> : "Mark as fixed"}
+            {updating ? <Loader2 size={16} className="spin" /> : "Submit for review"}
           </button>
         )}
       </div>

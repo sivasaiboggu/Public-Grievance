@@ -1,149 +1,99 @@
 # GrievanceGrid
 
-A production-grade civic grievance redressal platform connecting citizens, municipal triage officers, field workers, and senior authorities across four essential infrastructure categories: **Road Damage**, **Garbage Dumping**, **Waterlogging**, and **Manhole Defects**.
+GrievanceGrid helps residents report a damaged road, dumped waste, standing water or an open manhole. Residents can follow a report from submission to officer review, field work and closure. This is an academic demonstration. It does not send reports to a government office or emergency service.
 
----
+## How a report moves through the system
 
-## Architecture Overview
+1. A resident describes the problem, marks a location and adds a photo if it is safe. The form can suggest categories. The resident chooses one issue per report and receives a tracking ID.
+2. An officer checks the evidence, reviews possible duplicates and assigns work. Two residents can report the same incident without losing either report.
+3. The field team records progress and submits evidence. The system checks for reused photos and flags visually similar before-and-after pairs.
+4. An officer reviews the result and updates the resident's timeline. A completed work order alone cannot establish that the problem is resolved.
 
-```
-                      ┌───────────────────────────────────────┐
-                      │          GrievanceGrid Core           │
-                      └──────────────────┬────────────────────┘
-                                         │
-        ┌────────────────────────────────┼────────────────────────────────┐
-        ▼                                ▼                                ▼
-  apps/web (Next.js)             apps/mobile (Expo)             backend (FastAPI)
-  ├── Citizen Portal             ├── Resident Stepper           ├── PostgreSQL / SQLite
-  ├── Officer Triage             ├── Mobile Triage & Assign     ├── Redis Pub/Sub & Celery
-  ├── Senior Executive           ├── Field Worker Crew          ├── SSE Live Events (/events/stream)
-  ├── Admin Console              └── SecureStore Sessions       ├── Photo Authenticity & ML
-  └── Slideshow Auth (/login)                                   └── Audit Logs & System Settings
-```
+## Run locally
 
----
+Use Python 3.12 or 3.13, Node.js 24 and pnpm 11.25.0. Start from a clean checkout. The commands below use a POSIX shell. On Windows, activate the virtual environment with `.venv\Scripts\Activate.ps1`.
 
-## Core Capabilities (Pass 10 Complete)
-
-1. **Resident Reporting & Service Charter**:
-   - Step-by-step reporting with automatic reverse geocoding, optional photos, and retry-safe submissions.
-   - Transparent Service Charter guarantees (e.g., Road damage: 24h review, 72h fix).
-   - Real-time status timeline and nearby cluster updates.
-
-2. **Officer Triage Workspace**:
-   - Keyboard-navigable queue with dual SLA timers (First Response & Fix target).
-   - Combobox field assignment grouped by matching team and active workload.
-   - Advisory software suggestions: category defect classification, deduplication, and priority rationale.
-   - Layered Photo Authenticity: flags generative tags (Midjourney, DALL-E) and editing metadata (Photoshop, Canva) with "Look closer" advisory cards.
-   - Incident Clustering: category radii (30m manhole, 60m road, 100m garbage, 200m waterlogging) with 3 officer choices: *Same problem*, *Different problem*, *Came back*.
-
-3. **Field Worker Execution**:
-   - Turn-by-turn navigation links to reported coordinates.
-   - Completion photo capture and status transition to *Fixed* with mandatory resident progress notes.
-
-4. **Senior Authority Oversight**:
-   - 5-column executive metric bar with "Answered on time" SLA compliance percentage.
-   - Interactive Leaflet density bubble map distinguishing confirmed incidents from suggested clusters.
-   - Instant real-time modal on deadline breach with one-click officer reminder.
-
-5. **Administrative Control**:
-   - Full-width console for configuring response times, notification triggers, and suggestion toggles.
-   - Sticky unsaved-changes bar and tamper-resistant audit logs in `admin_audit_logs`.
-
-6. **Real-time Infrastructure**:
-   - Server-Sent Events (SSE) via `/api/v1/events/stream` backed by Redis Pub/Sub with automatic 15s HTTP polling fallback.
-   - Instant bell badge updates (<2s) and live supervisor escalation pop-ups without page reloads.
-
----
-
-## Technology Stack
-
-| Component | Technology | Version |
-| :--- | :--- | :--- |
-| **Web Frontend** | Next.js, React, CSS Modules / Design Tokens | 16.4 / 19.2 |
-| **Mobile App** | React Native, Expo SDK, TypeScript | Expo 57 / React 19.2 |
-| **Backend API** | FastAPI, SQLAlchemy 2, Alembic, Pydantic 2 | Python 3.11+ |
-| **Database** | PostgreSQL 17 + PostGIS (Production) / SQLite (Local) | SQLAlchemy |
-| **Background & Queue** | Celery 5.4, Redis 7 | Redis Pub/Sub |
-| **Inference Runtime** | ONNX Runtime (CPU), Sentence-Transformers | PyTorch offline |
-| **Authentication** | JWT Bearer, HTTP-only cookies, HMAC Signed URLs | 300s photo URLs |
-
----
-
-## Quickstart (Local Windows Setup)
-
-### 1. Prerequisites
-- **Python 3.11+** installed and added to PATH.
-- **Node.js 20+** installed.
-- **Docker Desktop** (optional for Mailpit/Redis, or run standalone).
-
-### 2. Backend Setup
-From the repository root:
-```powershell
-cd backend
+```sh
+git clone https://github.com/sivasaiboggu/Public-Grievance.git
+cd Public-Grievance
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.lock
-pip install --no-deps -e .
-alembic upgrade head
-python -m app.seed_demo
-```
-
-Start the API server:
-```powershell
-uvicorn app.main:app --reload --port 8000
-```
-*The startup banner will verify your active municipality, database, emergency helpline (112), and security guardrails.*
-
-### 3. Web Frontend Setup
-In a new terminal:
-```powershell
-cd apps/web
-npm install
-npm run build
-npm run dev
-```
-Open **`http://localhost:3000`** in your browser.
-
-### 4. Background Celery Worker (Optional for Escalation & Email)
-In a new terminal:
-```powershell
+source .venv/bin/activate
+python -m pip install -e './backend[dev]'
+pnpm install --frozen-lockfile
 cd backend
-.\.venv\Scripts\Activate.ps1
-celery -A app.worker.celery_app worker -l info -P solo
+python -m alembic upgrade head
+python -m app.cli --email officer@example.com --name "Demo Officer" --role gro
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
----
+In another terminal, run `pnpm web` from the repository root. Open [the public portal](http://127.0.0.1:3000), create a citizen account and try a report. Use a separate browser profile for the officer account. The [API documentation](http://127.0.0.1:8000/docs) lists the available operations.
 
-## Test Accounts
+For a populated demonstration, run `python -m app.seed_demo` from `backend` after migration in a disposable development database. This creates sample accounts with public passwords, fictional reports and sample images. Use the development sign-in page to select an account.
 
-All accounts use standard passwords for rapid local testing:
+SQLite and local evidence storage are the development defaults. The web client forwards API requests to port 8000. For mobile development, configure `EXPO_PUBLIC_API_URL` using [the mobile example](apps/mobile/.env.example) and run `pnpm mobile`.
 
-| Role | Name | Email | Password |
-| :--- | :--- | :--- | :--- |
-| **Citizen** | Aarav Sharma | `citizen@grievancegrid.test` | `Citizen@12345` |
-| **Officer (GRO)** | Priya Patel | `officer@grievancegrid.test` | `Officer@12345` |
-| **Field Worker** | Rajesh Kumar | `field@grievancegrid.test` | `Field@12345` |
-| **Senior Authority** | S. Ramanathan | `senior@grievancegrid.test` | `Senior@12345` |
-| **Admin** | System Administrator | `admin@grievancegrid.test` | `Admin@12345` |
+## Enable local models
 
----
+After a successful photo-model job, [GitHub Actions](https://github.com/sivasaiboggu/Public-Grievance/actions/workflows/ci.yml) provides a `civic-photo-model` artifact. Extract its two files into `ml_assets/models/` and install `python -m pip install -e './backend[vision,semantic]'` to use that export. Run `python ml/fetch.py` for the text encoder.
 
-## Documentation Index
+For a local build, start with the trained classification heads and small English text model included in the repository. The following commands download the pretrained backbone and multilingual encoder. Model inference runs locally. Use a compatible x86-64 CPU for the quantized MiniLM model.
 
-- [Manual Testing Guide](docs/MANUAL_STEPS.md): Step-by-step instructions for testing every screen and workflow.
-- [Municipal Demo Walkthrough Script](docs/DEMO_SCRIPT.md): Presentation script for live stakeholder demos.
-- [Configuration Guide](docs/CONFIGURATION.md): Complete environment variables, dynamic settings, and security rules.
-- [Release Verification Checklist](docs/RELEASE_CHECKLIST.md): 10-point production readiness verification.
-- [Machine Learning & Suggestions Guide](docs/ML_INTEGRATION.md): Defect classifiers, photo authenticity checks, and offline evaluation.
-- [Third-Party Credits & Licenses](docs/THIRD_PARTY.md): Open-source packages and CC BY-SA photo attributions.
-- [Public Credits Page](http://localhost:3000/credits): Live web credits for photographers and open-source libraries.
+```sh
+# From the repository root with the Python environment active
+python -m pip install -r ml/requirements.txt -e './backend[vision,semantic]'
+python ml/train_images.py
+python ml/fetch.py
+cd backend
+GG_ANALYSIS_STATE=inline python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
 
----
+Stop the earlier API process before restarting it. The export command rebuilds the ONNX model from saved weights without retraining. The default photo mode is disabled. Use `inline` for a local demo or `enabled` with Redis and a Celery worker for queued jobs. Run the worker from `backend` with `celery -A app.worker.celery_app:celery_app worker --loglevel=INFO`. Set `GG_ML_ASSETS_DIR` to the absolute assets directory when running outside the checkout.
 
-## Security & Truth Rules
+| Feature | What the software actually does |
+| --- | --- |
+| Photo review | One frozen EfficientNet-B0 backbone feeds four independent binary classifiers. Several issues can be flagged in one image. Missing weights leave manual review available. |
+| Text suggestions | An English bag-of-words model and a small keyword list suggest categories. The resident confirms the choice. |
+| Duplicate review | MiniLM compares descriptions. Ranking uses text similarity (50%), category (15%), distance (20%) and time (15%). The default threshold is 0.70. Without the encoder, the system uses hashed word and character features. |
+| Priority | A rules engine explains the category hazard and deadline pressure. It does not learn from officer ratings. |
+| Evidence | Metadata and visual similarity provide review cues. Neither a hash nor a difference between two photos proves authenticity or successful repair. |
 
-- **Strict Isolation**: `apps/web` and `apps/mobile` do not share UI components; shared code lives solely in pure TypeScript libraries (`packages/core`, `packages/tokens`).
-- **Production Guardrail**: The backend refuses to boot in production (`GG_ENVIRONMENT=production`) if default secret keys are detected.
-- **Evidence Protection**: Citizen photos are stored outside public web roots and accessed strictly via short-lived (300s) HMAC-signed URLs.
-- **Human Authority**: Software never automatically closes complaints, changes priority, or links incidents without officer sign-off.
+## Training results
+
+The [image manifest](ml/manifest.csv) has **1,327 images** after filtering. The 266 test images were held out from fitting and threshold selection. The application replayed all 266 through ONNX Runtime and reproduced the [recorded confusion matrices](ml/metrics.json).
+
+| Photo classifier | Positive test images | Precision | Recall | F1 |
+| --- | ---: | ---: | ---: | ---: |
+| Road damage | 94 | 95.8% | 97.9% | 96.8% |
+| Waste | 120 | 97.5% | 99.2% | 98.3% |
+| Waterlogging · pilot | 19 | 94.1% | 84.2% | 88.9% |
+| Open manhole · experimental | 12 | 90.9% | 83.3% | 87.0% |
+
+**External check.** On the four project photos, only the pothole image triggered the category assigned by the repository. The model missed construction debris and a waterlogged road, and flagged a manhole-cover photo as waste. The cover photo does not establish that a defect exists. Treat every photo suggestion as experimental. Photo scores do not set priority or change a resident's category.
+
+These results describe the selected datasets. Waste examples come from a different image source than most road examples, so background differences may make that task easier. Field performance on resident photos is unknown. See [data sources, limitations and reproduction instructions](docs/MODEL_CARD.md).
+
+## Checks
+
+```sh
+pnpm -r typecheck
+pnpm -r test
+pnpm --filter @grievancegrid/web build --webpack
+cd backend
+python -m pytest -q
+ruff check app tests migrations
+ruff format --check app tests migrations
+```
+
+For browser tests, use a separate migrated database whose name ends in `_test`. Run `python -m tests.seed_e2e` from `backend` against that database, start the API and web app, then run `pnpm e2e:web` from the root. Never seed sample users or fictional predictions into a live database.
+
+## Project layout
+
+| Directory | Responsibility |
+| --- | --- |
+| [apps/web](apps/web) | Next.js portal and staff workspaces |
+| [apps/mobile](apps/mobile) | Expo and React Native client |
+| [backend](backend) | FastAPI, SQLAlchemy, migrations and Celery tasks |
+| [packages/api-client](packages/api-client) | Shared TypeScript API types and requests |
+| [ml](ml) | Data preparation, model fitting, export and verification |
+
+For contributions, read [the engineering guidelines](AGENTS.md) and [contribution guide](CONTRIBUTING.md). Keep resident data, model downloads, credentials and private uploads out of Git.

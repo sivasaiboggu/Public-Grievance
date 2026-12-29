@@ -10,7 +10,7 @@ export interface Auth {
 export interface Config {
   jurisdiction_id: string; jurisdiction_name: string;
   categories: {id: Category; label: string}[];
-  analysis_state: "disabled"; notice: string;
+  analysis_state: "disabled" | "inline" | "enabled"; notice: string;
 }
 export interface ComplaintInput {
   client_request_id: string; title: string; description: string; category: Category;
@@ -20,7 +20,7 @@ export interface ComplaintInput {
 }
 export interface Complaint extends Omit<ComplaintInput, "client_request_id"> {
   id: string; tracking_id: string; jurisdiction_id: string; status: Status;
-  version: number; received_at: string; updated_at: string; analysis_state: "disabled";
+  version: number; received_at: string; updated_at: string; analysis_state: "disabled" | "inline" | "enabled";
   area_name?: string | null;
 }
 export type PhotoRule = "required" | "recommended" | "optional";
@@ -242,6 +242,9 @@ export function createClient(baseUrl: string, token?: string) {
   }
   const json = (value: unknown) => JSON.stringify(value);
   return {
+    topics: (text: string) => request<{ categories: Category[]; enabled: boolean }>("/topics", {
+      method: "POST", body: json({text}),
+    }),
     config: () => request<Config>("/config"),
     register: (name: string, email: string, password: string) => request<User>("/auth/register", {
       method: "POST", body: json({name, email, password}),

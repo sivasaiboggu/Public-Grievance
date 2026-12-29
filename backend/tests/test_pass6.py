@@ -1,11 +1,16 @@
 import io
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
 from PIL import Image
-import pytest
 
-from app.models import Assignment, CategoryRecord, Complaint, ComplaintStatus, Evidence, Role, Team, User
+from app.models import (
+    Assignment,
+    Complaint,
+    ComplaintStatus,
+    Role,
+    User,
+)
 
 API = "/api/v1"
 
@@ -48,7 +53,7 @@ def test_category_photo_rule(client, account):
 
 
 def test_field_progress_requires_after_photo_for_fixed(client, account, db_factory):
-    citizen = account(Role.CITIZEN)
+    account(Role.CITIZEN)
     officer = account(Role.GRO)
     field_worker = account(Role.FIELD_OFFICER)
 
@@ -79,15 +84,17 @@ def test_field_progress_requires_after_photo_for_fixed(client, account, db_facto
         db.add(c)
         db.flush()
 
-        db.add(Assignment(
-            id=str(uuid.uuid4()),
-            complaint_id=c.id,
-            assigned_by_id=gro_user.id,
-            assigned_to_id=field_user.id,
-            status="assigned",
-            notes="Please repair promptly",
-            assigned_at=datetime.now(UTC),
-        ))
+        db.add(
+            Assignment(
+                id=str(uuid.uuid4()),
+                complaint_id=c.id,
+                assigned_by_id=gro_user.id,
+                assigned_to_id=field_user.id,
+                status="assigned",
+                notes="Please repair promptly",
+                assigned_at=datetime.now(UTC),
+            )
+        )
         db.commit()
         complaint_id = c.id
 
@@ -112,6 +119,13 @@ def test_field_progress_requires_after_photo_for_fixed(client, account, db_facto
     assert start_res.json()["complaint_status"] == "in_progress"
 
     # Field worker marks fixed WITH after photo -> succeeds
+    reused = client.post(
+        f"{API}/field/tasks/{complaint_id}/progress",
+        headers=field_worker,
+        data={"status": "fixed"},
+        files={"after_photo": ("after.jpg", before_img, "image/jpeg")},
+    )
+    assert reused.status_code == 422
     after_img = make_test_jpeg((50, 200, 80))
     fix_res = client.post(
         f"{API}/field/tasks/{complaint_id}/progress",
@@ -120,7 +134,7 @@ def test_field_progress_requires_after_photo_for_fixed(client, account, db_facto
         files={"after_photo": ("after.jpg", after_img, "image/jpeg")},
     )
     assert fix_res.status_code == 200
-    assert fix_res.json()["complaint_status"] == "resolved"
+    assert fix_res.json()["complaint_status"] == "under_review"
 
     # Verify photos recorded with correct phase in complaint detail
     detail_res = client.get(f"{API}/complaints/{c.tracking_id}", headers=officer)

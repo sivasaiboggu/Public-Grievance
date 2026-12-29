@@ -5,7 +5,6 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from pydantic import BaseModel
 from sqlalchemy import func, select
 
 from app.config import get_settings
@@ -15,7 +14,6 @@ from app.models import (
     Complaint,
     ComplaintStatus,
     Role,
-    StatusEvent,
     Team,
     User,
 )
@@ -36,7 +34,10 @@ SeniorUser = Annotated[User, Depends(require_supervisor_or_admin)]
 def get_redis_client():
     try:
         import redis
-        client = redis.Redis.from_url(get_settings().redis_url, socket_timeout=1, socket_connect_timeout=1)
+
+        client = redis.Redis.from_url(
+            get_settings().redis_url, socket_timeout=1, socket_connect_timeout=1
+        )
         client.ping()
         return client
     except Exception:
@@ -67,63 +68,77 @@ def get_metrics_overview(
     prev_period_start = period_start - timedelta(days=days)
 
     # 1. Four summary numbers (Current period vs Previous period)
-    current_received = db.scalar(
-        select(func.count())
-        .select_from(Complaint)
-        .where(
-            Complaint.jurisdiction_id == user.jurisdiction_id,
-            Complaint.received_at >= period_start,
+    current_received = (
+        db.scalar(
+            select(func.count())
+            .select_from(Complaint)
+            .where(
+                Complaint.jurisdiction_id == user.jurisdiction_id,
+                Complaint.received_at >= period_start,
+            )
         )
-    ) or 0
+        or 0
+    )
 
-    prev_received = db.scalar(
-        select(func.count())
-        .select_from(Complaint)
-        .where(
-            Complaint.jurisdiction_id == user.jurisdiction_id,
-            Complaint.received_at >= prev_period_start,
-            Complaint.received_at < period_start,
+    prev_received = (
+        db.scalar(
+            select(func.count())
+            .select_from(Complaint)
+            .where(
+                Complaint.jurisdiction_id == user.jurisdiction_id,
+                Complaint.received_at >= prev_period_start,
+                Complaint.received_at < period_start,
+            )
         )
-    ) or 0
+        or 0
+    )
 
-    current_fixed = db.scalar(
-        select(func.count())
-        .select_from(Complaint)
-        .where(
-            Complaint.jurisdiction_id == user.jurisdiction_id,
-            Complaint.status == ComplaintStatus.RESOLVED,
-            Complaint.updated_at >= period_start,
+    current_fixed = (
+        db.scalar(
+            select(func.count())
+            .select_from(Complaint)
+            .where(
+                Complaint.jurisdiction_id == user.jurisdiction_id,
+                Complaint.status == ComplaintStatus.RESOLVED,
+                Complaint.updated_at >= period_start,
+            )
         )
-    ) or 0
+        or 0
+    )
 
-    prev_fixed = db.scalar(
-        select(func.count())
-        .select_from(Complaint)
-        .where(
-            Complaint.jurisdiction_id == user.jurisdiction_id,
-            Complaint.status == ComplaintStatus.RESOLVED,
-            Complaint.updated_at >= prev_period_start,
-            Complaint.updated_at < period_start,
+    prev_fixed = (
+        db.scalar(
+            select(func.count())
+            .select_from(Complaint)
+            .where(
+                Complaint.jurisdiction_id == user.jurisdiction_id,
+                Complaint.status == ComplaintStatus.RESOLVED,
+                Complaint.updated_at >= prev_period_start,
+                Complaint.updated_at < period_start,
+            )
         )
-    ) or 0
+        or 0
+    )
 
     # Overdue reports: open and past 7 days
     seven_days_ago = now - timedelta(days=7)
-    current_overdue = db.scalar(
-        select(func.count())
-        .select_from(Complaint)
-        .where(
-            Complaint.jurisdiction_id == user.jurisdiction_id,
-            Complaint.status.in_(["submitted", "under_review", "in_progress"]),
-            Complaint.received_at < seven_days_ago,
+    current_overdue = (
+        db.scalar(
+            select(func.count())
+            .select_from(Complaint)
+            .where(
+                Complaint.jurisdiction_id == user.jurisdiction_id,
+                Complaint.status.in_(["submitted", "under_review", "in_progress"]),
+                Complaint.received_at < seven_days_ago,
+            )
         )
-    ) or 0
+        or 0
+    )
 
     # Average time to fix (hours) for resolved complaints in this period
     resolved_in_period = list(
         db.execute(
-            select(Complaint.received_at, Complaint.updated_at)
-            .where(
+            select(Complaint.received_at, Complaint.updated_at).where(
                 Complaint.jurisdiction_id == user.jurisdiction_id,
                 Complaint.status == ComplaintStatus.RESOLVED,
                 Complaint.updated_at >= period_start,
@@ -135,9 +150,10 @@ def get_metrics_overview(
     if resolved_in_period:
         total_hours = sum(
             (
-                (u.replace(tzinfo=UTC) if u.tzinfo is None else u) -
-                (r.replace(tzinfo=UTC) if r.tzinfo is None else r)
-            ).total_seconds() / 3600
+                (u.replace(tzinfo=UTC) if u.tzinfo is None else u)
+                - (r.replace(tzinfo=UTC) if r.tzinfo is None else r)
+            ).total_seconds()
+            / 3600
             for r, u in resolved_in_period
         )
         avg_fix_hours = round(total_hours / len(resolved_in_period), 1)
@@ -147,20 +163,27 @@ def get_metrics_overview(
     for i in range(days - 1, -1, -1):
         day_date = (now - timedelta(days=i)).date()
         next_date = day_date + timedelta(days=1)
-        count = db.scalar(
-            select(func.count())
-            .select_from(Complaint)
-            .where(
-                Complaint.jurisdiction_id == user.jurisdiction_id,
-                Complaint.received_at >= datetime.combine(day_date, datetime.min.time(), tzinfo=UTC),
-                Complaint.received_at < datetime.combine(next_date, datetime.min.time(), tzinfo=UTC),
+        count = (
+            db.scalar(
+                select(func.count())
+                .select_from(Complaint)
+                .where(
+                    Complaint.jurisdiction_id == user.jurisdiction_id,
+                    Complaint.received_at
+                    >= datetime.combine(day_date, datetime.min.time(), tzinfo=UTC),
+                    Complaint.received_at
+                    < datetime.combine(next_date, datetime.min.time(), tzinfo=UTC),
+                )
             )
-        ) or 0
-        daily_counts.append({
-            "date": day_date.strftime("%b %d"),
-            "full_date": str(day_date),
-            "reports": count,
-        })
+            or 0
+        )
+        daily_counts.append(
+            {
+                "date": day_date.strftime("%b %d"),
+                "full_date": str(day_date),
+                "reports": count,
+            }
+        )
 
     # 3. Reports by Category & On-time vs Late
     categories = list(db.scalars(select(CategoryRecord).order_by(CategoryRecord.label)))
@@ -168,22 +191,24 @@ def get_metrics_overview(
     ontime_breakdown = []
 
     for cat in categories:
-        cat_total = db.scalar(
-            select(func.count())
-            .select_from(Complaint)
-            .where(
-                Complaint.jurisdiction_id == user.jurisdiction_id,
-                Complaint.category == cat.code,
-                Complaint.received_at >= period_start,
+        cat_total = (
+            db.scalar(
+                select(func.count())
+                .select_from(Complaint)
+                .where(
+                    Complaint.jurisdiction_id == user.jurisdiction_id,
+                    Complaint.category == cat.code,
+                    Complaint.received_at >= period_start,
+                )
             )
-        ) or 0
+            or 0
+        )
 
         # On-time vs overdue for this category from fixed reports in the period
         target_delta = timedelta(hours=cat.target_hours)
         cat_fixed_complaints = list(
             db.execute(
-                select(Complaint.received_at, Complaint.updated_at)
-                .where(
+                select(Complaint.received_at, Complaint.updated_at).where(
                     Complaint.jurisdiction_id == user.jurisdiction_id,
                     Complaint.category == cat.code,
                     Complaint.status == ComplaintStatus.RESOLVED,
@@ -204,22 +229,26 @@ def get_metrics_overview(
         if not cat.active and cat_total == 0 and fixed_on_time == 0 and fixed_late == 0:
             continue
 
-        category_breakdown.append({
-            "category": cat.label,
-            "code": cat.code,
-            "count": cat_total,
-            "target_days": max(1, round(cat.target_hours / 24)),
-        })
+        category_breakdown.append(
+            {
+                "category": cat.label,
+                "code": cat.code,
+                "count": cat_total,
+                "target_days": max(1, round(cat.target_hours / 24)),
+            }
+        )
 
-        ontime_breakdown.append({
-            "category": cat.label,
-            "code": cat.code,
-            "fixed_on_time": fixed_on_time,
-            "fixed_late": fixed_late,
-            "ontime": fixed_on_time,
-            "late": fixed_late,
-            "target_days": max(1, round(cat.target_hours / 24)),
-        })
+        ontime_breakdown.append(
+            {
+                "category": cat.label,
+                "code": cat.code,
+                "fixed_on_time": fixed_on_time,
+                "fixed_late": fixed_late,
+                "ontime": fixed_on_time,
+                "late": fixed_late,
+                "target_days": max(1, round(cat.target_hours / 24)),
+            }
+        )
 
     # 4. Hotspots: Top 5 wards/areas with open reports
     hotspots_raw = list(
@@ -272,12 +301,24 @@ def get_metrics_overview(
         durations = []
         for a, c in assigned_tasks:
             if a.status in ("assigned", "in_progress"):
-                as_time = a.assigned_at.replace(tzinfo=UTC) if a.assigned_at.tzinfo is None else a.assigned_at
+                as_time = (
+                    a.assigned_at.replace(tzinfo=UTC)
+                    if a.assigned_at.tzinfo is None
+                    else a.assigned_at
+                )
                 if (now - as_time).days >= 7:
                     overdue_cnt += 1
             elif a.status == "completed" and a.completed_at and a.assigned_at:
-                c_time = a.completed_at.replace(tzinfo=UTC) if a.completed_at.tzinfo is None else a.completed_at
-                a_time = a.assigned_at.replace(tzinfo=UTC) if a.assigned_at.tzinfo is None else a.assigned_at
+                c_time = (
+                    a.completed_at.replace(tzinfo=UTC)
+                    if a.completed_at.tzinfo is None
+                    else a.completed_at
+                )
+                a_time = (
+                    a.assigned_at.replace(tzinfo=UTC)
+                    if a.assigned_at.tzinfo is None
+                    else a.assigned_at
+                )
                 durations.append((c_time - a_time).total_seconds() / 3600)
 
         if durations:
@@ -291,15 +332,17 @@ def get_metrics_overview(
         else:
             avg_str = "No jobs yet"
 
-        teams_stats.append({
-            "id": t.id,
-            "name": t.name or "General Maintenance",
-            "open": open_cnt,
-            "fixed": fixed_cnt,
-            "overdue": overdue_cnt,
-            "avg_time": avg_str,
-            "total_assigned": len(assigned_tasks),
-        })
+        teams_stats.append(
+            {
+                "id": t.id,
+                "name": t.name or "General Maintenance",
+                "open": open_cnt,
+                "fixed": fixed_cnt,
+                "overdue": overdue_cnt,
+                "avg_time": avg_str,
+                "total_assigned": len(assigned_tasks),
+            }
+        )
 
     # 6. Oldest open reports (top 8)
     oldest_reports = list(
@@ -316,21 +359,25 @@ def get_metrics_overview(
 
     oldest_list = []
     for c in oldest_reports:
-        r_time = c.received_at.replace(tzinfo=UTC) if c.received_at.tzinfo is None else c.received_at
+        r_time = (
+            c.received_at.replace(tzinfo=UTC) if c.received_at.tzinfo is None else c.received_at
+        )
         days_open = (now - r_time).days
         overdue_by = max(0, days_open - 7)
-        oldest_list.append({
-            "id": c.id,
-            "tracking_id": c.tracking_id,
-            "title": c.title,
-            "category": c.category,
-            "status": c.status,
-            "area_name": c.area_name or c.location_text,
-            "location_text": c.location_text,
-            "received_at": c.received_at.isoformat(),
-            "days_open": days_open,
-            "days_overdue": overdue_by,
-        })
+        oldest_list.append(
+            {
+                "id": c.id,
+                "tracking_id": c.tracking_id,
+                "title": c.title,
+                "category": c.category,
+                "status": c.status,
+                "area_name": c.area_name or c.location_text,
+                "location_text": c.location_text,
+                "received_at": c.received_at.isoformat(),
+                "days_open": days_open,
+                "days_overdue": overdue_by,
+            }
+        )
 
     response_data = {
         "period": period,
@@ -401,28 +448,32 @@ def export_metrics_csv(
 
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow([
-        "Tracking ID",
-        "Category",
-        "Title",
-        "Status",
-        "Location",
-        "Coordinates",
-        "Received At",
-        "Updated At",
-    ])
+    writer.writerow(
+        [
+            "Tracking ID",
+            "Category",
+            "Title",
+            "Status",
+            "Location",
+            "Coordinates",
+            "Received At",
+            "Updated At",
+        ]
+    )
 
     for c in complaints:
-        writer.writerow([
-            c.tracking_id,
-            c.category,
-            c.title,
-            c.status,
-            c.location_text,
-            f"{c.latitude},{c.longitude}",
-            c.received_at.isoformat() if c.received_at else "",
-            c.updated_at.isoformat() if c.updated_at else "",
-        ])
+        writer.writerow(
+            [
+                c.tracking_id,
+                c.category,
+                c.title,
+                c.status,
+                c.location_text,
+                f"{c.latitude},{c.longitude}",
+                c.received_at.isoformat() if c.received_at else "",
+                c.updated_at.isoformat() if c.updated_at else "",
+            ]
+        )
 
     csv_data = output.getvalue()
     filename = f"grievancegrid_summary_{period}_{now.strftime('%Y%m%d')}.csv"

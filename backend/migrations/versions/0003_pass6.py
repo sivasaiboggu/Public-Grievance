@@ -14,11 +14,16 @@ def upgrade():
     op.add_column("complaints", sa.Column("area_name", sa.String(100), nullable=True))
 
     # 2. Add phase and taken_at to evidence
-    op.add_column("evidence", sa.Column("phase", sa.String(20), nullable=False, server_default="report"))
+    op.add_column(
+        "evidence", sa.Column("phase", sa.String(20), nullable=False, server_default="report")
+    )
     op.add_column("evidence", sa.Column("taken_at", sa.DateTime(timezone=True), nullable=True))
 
     # 3. Add photo_rule to categories
-    op.add_column("categories", sa.Column("photo_rule", sa.String(20), nullable=False, server_default="recommended"))
+    op.add_column(
+        "categories",
+        sa.Column("photo_rule", sa.String(20), nullable=False, server_default="recommended"),
+    )
 
 
 def downgrade():

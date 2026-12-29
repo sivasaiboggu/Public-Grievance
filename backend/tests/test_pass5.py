@@ -1,19 +1,11 @@
-import io
-import uuid
-from datetime import UTC, datetime, timedelta
-
-from PIL import Image
-import pytest
-
-from app.models import CategoryRecord, Role, Team, User
-from app.worker.tasks import process_report_photo, send_email
+from app.models import Role
 
 API = "/api/v1"
 
 
 def test_rotating_refresh_tokens_and_reuse_detection(client, account):
     # Citizen account created and logged in
-    citizen_headers = account()
+    account()
 
     # Citizen signs in again to get fresh credentials and refresh token
     res = client.post(

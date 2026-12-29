@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db import get_db
-from app.models import AuthSession, Notification, Role, User
+from app.models import AuthSession, Notification, User
 from app.security import token_digest
 
 logger = logging.getLogger(__name__)
@@ -70,6 +70,7 @@ def dispatch_event(
     if settings.redis_url and now_mono > _redis_down_until:
         try:
             import redis
+
             r = redis.Redis.from_url(settings.redis_url, socket_timeout=0.2)
             if user_ids:
                 for uid in user_ids:
@@ -90,7 +91,12 @@ def get_user_from_token(token: str, db: Session) -> User:
     if expires.tzinfo is None:
         expires = expires.replace(tzinfo=UTC)
     user = db.get(User, session.user_id)
-    if expires <= datetime.now(UTC) or user is None or not user.active or getattr(user, "status", "active") == "disabled":
+    if (
+        expires <= datetime.now(UTC)
+        or user is None
+        or not user.active
+        or getattr(user, "status", "active") == "disabled"
+    ):
         raise HTTPException(401, "Session expired or account disabled")
     return user
 
@@ -106,7 +112,9 @@ async def sse_event_generator(
     # Track stream connection
     _active_user_queues[user.id].add(user_queue)
     if user.role:
-        _active_role_queues[user.role.value if hasattr(user.role, "value") else str(user.role)].add(user_queue)
+        _active_role_queues[user.role.value if hasattr(user.role, "value") else str(user.role)].add(
+            user_queue
+        )
     _user_stream_counts[user.id] += 1
 
     try:
@@ -121,7 +129,7 @@ async def sse_event_generator(
                     missed = list(
                         db.scalars(
                             select(Notification)
-                            .where(Notification.user_id == user.id, Notification.read == False)
+                            .where(Notification.user_id == user.id, Notification.read.is_(False))
                             .order_by(Notification.created_at.asc())
                             .limit(10)
                         )
@@ -156,7 +164,9 @@ async def sse_event_generator(
     finally:
         _active_user_queues[user.id].discard(user_queue)
         if user.role:
-            _active_role_queues[user.role.value if hasattr(user.role, "value") else str(user.role)].discard(user_queue)
+            _active_role_queues[
+                user.role.value if hasattr(user.role, "value") else str(user.role)
+            ].discard(user_queue)
         _user_stream_counts[user.id] = max(0, _user_stream_counts[user.id] - 1)
 
 

@@ -4,6 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
+from app.config import get_settings
 from app.models import Category, ComplaintStatus
 
 
@@ -25,7 +26,21 @@ class Register(BaseModel):
 
 class Login(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    email: EmailStr
+    email: (
+        EmailStr
+        | Literal[
+            "citizen@grievancegrid.test",
+            "officer@grievancegrid.test",
+            "officer2@grievancegrid.test",
+            "field@grievancegrid.test",
+            "field2@grievancegrid.test",
+            "field3@grievancegrid.test",
+            "field4@grievancegrid.test",
+            "field5@grievancegrid.test",
+            "senior@grievancegrid.test",
+            "admin@grievancegrid.test",
+        ]
+    )
     password: str = Field(min_length=1, max_length=128)
 
 
@@ -92,12 +107,11 @@ class UserProfileUpdate(BaseModel):
     phone: str | None = Field(default=None, max_length=30)
 
 
-
 class ComplaintCreate(Input):
     client_request_id: UUID
     title: str = Field(min_length=5, max_length=160)
     description: str = Field(min_length=20, max_length=5000)
-    category: Category
+    category: Category | Literal["open_drain"]
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
     location_text: str = Field(min_length=5, max_length=240)
@@ -157,7 +171,11 @@ class ComplaintOut(Timestamped):
     version: int
     received_at: datetime
     updated_at: datetime
-    analysis_state: Literal["disabled"] = "disabled"
+    analysis_state: str = Field(
+        default_factory=lambda: (
+            get_settings().analysis_state if get_settings().ml_enabled else "disabled"
+        )
+    )
     cluster_id: str | None = None
     cluster_count: int | None = None
 

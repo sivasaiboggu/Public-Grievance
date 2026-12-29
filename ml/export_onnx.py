@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import sys
 from pathlib import Path
 
 import torch
@@ -52,14 +51,9 @@ def export_model(checkpoint_path: Path, output_onnx_path: Path):
         for k, v in state_dict.items():
             k_clean = k.replace("module.", "")
             cleaned_state[k_clean] = v
-        try:
-            model.load_state_dict(cleaned_state)
-            print(f"Loaded weights from {checkpoint_path}")
-        except Exception as e:
-            print(f"Warning: strict load failed ({e}), loading with strict=False")
-            model.load_state_dict(cleaned_state, strict=False)
+        model.load_state_dict(cleaned_state, strict=True)
     else:
-        print(f"Notice: Checkpoint {checkpoint_path} not found. Exporting initialized architecture stub.")
+        raise FileNotFoundError(checkpoint_path)
 
     model.eval()
     dummy_input = torch.randn(1, 3, 224, 224, dtype=torch.float32)
@@ -101,7 +95,7 @@ def main():
         try:
             export_model(ckpt, out_onnx)
         except Exception as exc:
-            print(f"Error exporting {m}: {exc}", file=sys.stderr)
+            raise RuntimeError(f"Error exporting {m}") from exc
 
 
 if __name__ == "__main__":

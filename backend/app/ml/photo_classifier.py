@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 
@@ -25,10 +26,10 @@ CATEGORY_TO_MODEL = {
 MODEL_TO_CATEGORY = {v: k for k, v in CATEGORY_TO_MODEL.items()}
 
 CATEGORY_PLAIN_NAMES = {
-    "road_damage": "a pothole",
+    "road_damage": "road damage",
     "garbage": "garbage",
-    "waterlogging": "standing water",
-    "open_drain": "an open manhole",
+    "waterlogging": "standing water (pilot)",
+    "open_drain": "an open manhole (experimental)",
 }
 
 # Empirical thresholds from model_training_and_data_report.md
@@ -111,7 +112,11 @@ def get_onnx_session(model_name: str) -> Any | None:
     try:
         import onnxruntime as ort
 
-        sess = ort.InferenceSession(str(model_path), providers=["CPUExecutionProvider"])
+        ort.disable_telemetry_events()
+
+        options = ort.SessionOptions()
+        options.intra_op_num_threads = 2
+        sess = ort.InferenceSession(str(model_path), options, providers=["CPUExecutionProvider"])
         _ONNX_SESSIONS[model_name] = sess
         return sess
     except Exception as e:
@@ -120,12 +125,12 @@ def get_onnx_session(model_name: str) -> Any | None:
 
 
 def run_photo_classification(
-    image_path: Path | str,
+    image_path: Path | str | BytesIO,
     target_category: str | None = None,
     fake_scores: dict[str, float] | None = None,
 ) -> dict[str, Any]:
     """Run all 4 binary classifiers on the given image.
-    
+
     Returns raw scores, decisions, confidence bands, plain language descriptions,
     relevance hint, and dHash values.
     """
@@ -149,32 +154,50 @@ def run_photo_classification(
         logger.warning("Could not open/preprocess image %s: %s", image_path, e)
         return results
 
-    active_models = ["pothole_road_damage", "garbage_dumping", "road_waterlogging", "manhole_defect"]
-    scores: dict[str, float] = {}
+    active_models = [
+        "pothole_road_damage",
+        "garbage_dumping",
+        "road_waterlogging",
+        "manhole_defect",
+    ]
+    settings = get_settings()
+    if not settings.ml_enabled or not settings.photo_check_enabled:
+        return results
+    if target_category == "manhole":
+        target_category = "open_drain"
+    combined = None if fake_scores is not None else get_onnx_session("civic")
+    if combined is not None:
+        try:
+            values = combined.run(None, {"image": input_tensor})[0]
+            if values.shape != (1, 4) or not np.isfinite(values).all():
+                return results
+            scores = dict(zip(active_models, values[0].tolist()))
+        except Exception:
+            logger.exception("Civic inference failed")
+            return results
+    else:
+        scores = dict(fake_scores or {})
 
     for m in active_models:
-        th = thresholds_config.get(m, {}).get("threshold", 0.50)
-        ver = thresholds_config.get(m, {}).get("version", "v1.0")
-
-        score: float | None = None
-        if fake_scores and m in fake_scores:
-            score = fake_scores[m]
-            results["models_available"] = True
-        else:
+        config = thresholds_config.get(m, {})
+        th = config.get("threshold")
+        ver = config.get("version")
+        if not isinstance(th, (float, int)) or not 0 < th < 1 or not ver:
+            continue
+        if combined is not None and ver != "gg-frozen-1":
+            continue
+        score = scores.get(m)
+        if score is None and combined is None and fake_scores is None:
             sess = get_onnx_session(m)
             if sess:
-                results["models_available"] = True
                 try:
-                    input_name = sess.get_inputs()[0].name
-                    out = sess.run(None, {input_name: input_tensor})[0]
-                    # Apply sigmoid if raw logit
-                    val = float(out.flatten()[0])
-                    score = 1.0 / (1.0 + np.exp(-val)) if (val < -10 or val > 10) else float(val)
-                except Exception as e:
-                    logger.warning("Inference failed for %s: %s", m, e)
+                    out = sess.run(None, {sess.get_inputs()[0].name: input_tensor})[0]
+                    score = float(out.item())
+                except Exception:
+                    logger.exception("Inference failed for %s", m)
 
-        if score is not None:
-            scores[m] = score
+        if score is not None and 0 <= score <= 1:
+            results["models_available"] = True
             cat = MODEL_TO_CATEGORY.get(m, m)
             cat_plain = CATEGORY_PLAIN_NAMES.get(cat, cat)
 
@@ -203,6 +226,9 @@ def run_photo_classification(
             if flagged:
                 results["flagged_categories"].append(cat)
 
+    results["flagged_categories"].sort(
+        key=lambda code: results["predictions"][CATEGORY_TO_MODEL[code]]["score"], reverse=True
+    )
     # Determine primary suggestion for the targeted category (or highest score)
     if target_category and target_category in CATEGORY_TO_MODEL:
         target_model = CATEGORY_TO_MODEL[target_category]
@@ -216,6 +242,8 @@ def run_photo_classification(
         if target_category not in results["flagged_categories"]:
             strongest_cat = results["flagged_categories"][0]
             cat_label = CATEGORY_PLAIN_NAMES.get(strongest_cat, strongest_cat)
-            results["relevance_hint"] = f"The photo may show a different problem ({cat_label}). Please look."
+            results["relevance_hint"] = (
+                f"The photo may show a different problem ({cat_label}). Please look."
+            )
 
     return results

@@ -8,7 +8,17 @@ from sqlalchemy import func, select
 
 from app.config import get_settings
 from app.evidence import clean_image
-from app.models import Assignment, Complaint, ComplaintStatus, Evidence, Role, StatusEvent, Team, User, new_id
+from app.models import (
+    Assignment,
+    Complaint,
+    ComplaintStatus,
+    Evidence,
+    Role,
+    StatusEvent,
+    Team,
+    User,
+    new_id,
+)
 from app.notifications import create_notification
 from app.security import CurrentUser, Database, get_visible_complaint
 from app.storage import get_storage
@@ -60,7 +70,7 @@ def list_available_field_workers(user: CurrentUser, db: Database):
             .where(
                 User.role == Role.FIELD_OFFICER,
                 User.jurisdiction_id == user.jurisdiction_id,
-                User.active == True,
+                User.active.is_(True),
                 User.status == "active",
             )
             .order_by(User.name.asc())
@@ -75,20 +85,28 @@ def list_available_field_workers(user: CurrentUser, db: Database):
             if team:
                 team_name = team.name
 
-        active_tasks = db.scalar(
-            select(func.count())
-            .select_from(Assignment)
-            .where(Assignment.assigned_to_id == w.id, Assignment.status.in_(["assigned", "in_progress"]))
-        ) or 0
+        active_tasks = (
+            db.scalar(
+                select(func.count())
+                .select_from(Assignment)
+                .where(
+                    Assignment.assigned_to_id == w.id,
+                    Assignment.status.in_(["assigned", "in_progress"]),
+                )
+            )
+            or 0
+        )
 
-        result.append({
-            "id": w.id,
-            "name": w.name,
-            "email": w.email,
-            "team_id": w.team_id,
-            "team_name": team_name,
-            "active_tasks_count": active_tasks,
-        })
+        result.append(
+            {
+                "id": w.id,
+                "name": w.name,
+                "email": w.email,
+                "team_id": w.team_id,
+                "team_name": team_name,
+                "active_tasks_count": active_tasks,
+            }
+        )
     return result
 
 
@@ -206,9 +224,14 @@ def get_field_assignments(user: CurrentUser, db: Database) -> list[AssignmentOut
     result = []
     for assignment, complaint, assigner, team in rows:
         assigned_to_user = db.get(User, assignment.assigned_to_id)
-        ev_count = db.scalar(
-            select(func.count()).select_from(Evidence).where(Evidence.complaint_id == complaint.id)
-        ) or 0
+        ev_count = (
+            db.scalar(
+                select(func.count())
+                .select_from(Evidence)
+                .where(Evidence.complaint_id == complaint.id)
+            )
+            or 0
+        )
 
         result.append(
             AssignmentOut(
@@ -229,7 +252,9 @@ def get_field_assignments(user: CurrentUser, db: Database) -> list[AssignmentOut
                 assignment_status=assignment.status,
                 notes=assignment.notes,
                 assigned_at=assignment.assigned_at.isoformat() if assignment.assigned_at else "",
-                completed_at=assignment.completed_at.isoformat() if assignment.completed_at else None,
+                completed_at=assignment.completed_at.isoformat()
+                if assignment.completed_at
+                else None,
                 evidence_count=ev_count,
             )
         )
@@ -288,7 +313,7 @@ def update_assignment_progress(
     elif data.action == "resolve":
         assignment.status = "completed"
         assignment.completed_at = now
-        complaint.status = ComplaintStatus.RESOLVED
+        complaint.status = ComplaintStatus.UNDER_REVIEW
         complaint.version += 1
         complaint.updated_at = now
         db.add(
@@ -296,7 +321,7 @@ def update_assignment_progress(
                 id=new_id(),
                 complaint_id=complaint.id,
                 actor_id=user.id,
-                status=ComplaintStatus.RESOLVED,
+                status=ComplaintStatus.UNDER_REVIEW,
                 note=data.note.strip(),
                 created_at=now,
             )
@@ -328,14 +353,15 @@ def submit_field_task_progress(
 
     assignment = db.scalar(
         select(Assignment).where(
-            (Assignment.id == report_id)
-            | (Assignment.complaint_id == report_id)
+            (Assignment.id == report_id) | (Assignment.complaint_id == report_id)
         )
     )
     if not assignment:
         complaint = db.scalar(select(Complaint).where(Complaint.tracking_id == report_id))
         if complaint:
-            assignment = db.scalar(select(Assignment).where(Assignment.complaint_id == complaint.id))
+            assignment = db.scalar(
+                select(Assignment).where(Assignment.complaint_id == complaint.id)
+            )
 
     if not assignment:
         raise HTTPException(404, "Work order or assignment not found")
@@ -359,8 +385,8 @@ def submit_field_task_progress(
             select(Evidence).where(Evidence.complaint_id == complaint.id, Evidence.sha256 == digest)
         )
         if existing:
-            existing.phase = phase
-            existing.taken_at = now
+            if existing.phase != phase:
+                raise HTTPException(422, "Use a different photo for each stage of work.")
             return existing
 
         ev = Evidence(
@@ -374,19 +400,33 @@ def submit_field_task_progress(
         )
         ev.object_key = f"complaints/{complaint.id}/{ev.id}.jpg"
         storage.put(ev.object_key, data, "image/jpeg")
+        from io import BytesIO
+
+        from PIL import Image
+
+        from app.ml.photo_classifier import compute_dhash
+
+        with Image.open(BytesIO(data)) as image:
+            ev.dhash = compute_dhash(image)
         db.add(ev)
+        db.flush()
         return ev
 
     # Rule: marking Fixed needs at least one after photo
-    existing_after = db.scalar(
-        select(func.count())
-        .select_from(Evidence)
-        .where(Evidence.complaint_id == complaint.id, Evidence.phase == "after")
-    ) or 0
+    existing_after = (
+        db.scalar(
+            select(func.count())
+            .select_from(Evidence)
+            .where(Evidence.complaint_id == complaint.id, Evidence.phase == "after")
+        )
+        or 0
+    )
 
     has_after_upload = after_photo is not None and getattr(after_photo, "filename", None)
     if status == "fixed" and not has_after_upload and existing_after == 0:
-        raise HTTPException(422, "Please attach at least one after photo to mark this job as fixed.")
+        raise HTTPException(
+            422, "Please attach at least one after photo to mark this job as fixed."
+        )
 
     if before_photo and getattr(before_photo, "filename", None):
         save_photo(before_photo, "before")
@@ -430,7 +470,7 @@ def submit_field_task_progress(
     elif status == "fixed":
         assignment.status = "completed"
         assignment.completed_at = now
-        complaint.status = ComplaintStatus.RESOLVED
+        complaint.status = ComplaintStatus.UNDER_REVIEW
         complaint.version += 1
         complaint.updated_at = now
         db.add(
@@ -438,8 +478,8 @@ def submit_field_task_progress(
                 id=new_id(),
                 complaint_id=complaint.id,
                 actor_id=user.id,
-                status=ComplaintStatus.RESOLVED,
-                note=plain_note or "Repair completed on site.",
+                status=ComplaintStatus.UNDER_REVIEW,
+                note="Work submitted for officer review. " + plain_note,
                 created_at=now,
             )
         )
@@ -455,8 +495,8 @@ def submit_field_task_progress(
         create_notification(
             db=db,
             user_id=complaint.citizen_id,
-            title=f"Report fixed: {complaint.tracking_id}",
-            body=f"Your report {complaint.tracking_id} is fixed. You can reopen it if it is not.",
+            title=f"Work ready for review: {complaint.tracking_id}",
+            body=f"Your report {complaint.tracking_id} is awaiting officer verification.",
             complaint_id=complaint.tracking_id,
         )
     elif status == "note":
@@ -488,4 +528,3 @@ def submit_field_task_progress(
         "assignment_status": assignment.status,
         "complaint_status": complaint.status,
     }
-

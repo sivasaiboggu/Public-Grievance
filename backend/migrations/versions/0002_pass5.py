@@ -111,15 +111,21 @@ def upgrade():
 
     # 8. User columns additions
     op.add_column("users", sa.Column("phone", sa.String(30), nullable=True))
-    op.add_column("users", sa.Column("status", sa.String(20), nullable=False, server_default="active"))
-    op.add_column("users", sa.Column("email_verified", sa.Boolean(), nullable=False, server_default=sa.true()))
+    op.add_column(
+        "users", sa.Column("status", sa.String(20), nullable=False, server_default="active")
+    )
+    op.add_column(
+        "users", sa.Column("email_verified", sa.Boolean(), nullable=False, server_default=sa.true())
+    )
     op.add_column("users", sa.Column("last_active_at", sa.DateTime(timezone=True), nullable=True))
     op.add_column("users", sa.Column("team_id", sa.String(36), nullable=True))
 
     # 9. Evidence columns additions
     op.add_column("evidence", sa.Column("thumbnail_key", sa.String(200), nullable=True))
     op.add_column("evidence", sa.Column("display_key", sa.String(200), nullable=True))
-    op.add_column("evidence", sa.Column("processed", sa.Boolean(), nullable=False, server_default=sa.true()))
+    op.add_column(
+        "evidence", sa.Column("processed", sa.Boolean(), nullable=False, server_default=sa.true())
+    )
 
 
 def downgrade():

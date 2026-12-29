@@ -1,10 +1,11 @@
 from datetime import UTC, datetime
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import Complaint, Notification, StatusEvent, User, new_id
+from app.models import Complaint, Notification, new_id
 from app.security import CurrentUser, Database
 
 router = APIRouter(prefix="/notifications", tags=["Notifications"])
@@ -40,10 +41,11 @@ def create_notification(
         created_at=datetime.now(UTC),
     )
     db.add(notif)
-    
+
     # Broadcast event in real-time
     try:
         from app.events import dispatch_event
+
         dispatch_event(
             event_type="notification.created",
             data={
@@ -66,11 +68,14 @@ def create_notification(
 @router.get("/unread-count")
 def get_unread_count(user: CurrentUser, db: Database):
     """Fast endpoint to poll unread count for the notification bell."""
-    count = db.scalar(
-        select(func.count())
-        .select_from(Notification)
-        .where(Notification.user_id == user.id, Notification.read == False)
-    ) or 0
+    count = (
+        db.scalar(
+            select(func.count())
+            .select_from(Notification)
+            .where(Notification.user_id == user.id, Notification.read.is_(False))
+        )
+        or 0
+    )
     return {"unread_count": count}
 
 
@@ -120,7 +125,9 @@ def mark_notification_read(notification_id: str, user: CurrentUser, db: Database
 @router.post("/read-all")
 def mark_all_notifications_read(user: CurrentUser, db: Database):
     """Mark all notifications as read for current user."""
-    db.query(Notification).filter(Notification.user_id == user.id, Notification.read == False).update({"read": True})
+    db.query(Notification).filter(
+        Notification.user_id == user.id, Notification.read.is_(False)
+    ).update({"read": True})
     db.commit()
     return {"message": "All notifications marked as read"}
 

@@ -1,7 +1,7 @@
 import json
 import secrets
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, EmailStr, Field
@@ -36,6 +36,7 @@ AdminUser = Annotated[User, Depends(require_admin)]
 
 
 # --- Schemas ---
+
 
 class AdminOverviewOut(BaseModel):
     open_reports: int
@@ -131,38 +132,46 @@ def record_audit(
 
 # --- Overview ---
 
+
 @router.get("/overview")
 def get_admin_overview(admin: AdminUser, db: Database) -> AdminOverviewOut:
     now = datetime.now(UTC)
 
-    open_reports = db.scalar(
-        select(func.count())
-        .select_from(Complaint)
-        .where(Complaint.status.in_(["submitted", "under_review", "in_progress"]))
-    ) or 0
+    open_reports = (
+        db.scalar(
+            select(func.count())
+            .select_from(Complaint)
+            .where(Complaint.status.in_(["submitted", "under_review", "in_progress"]))
+        )
+        or 0
+    )
 
     # Overdue reports: older than 7 days and still open
     seven_days_ago = now - timedelta(days=7)
-    overdue_reports = db.scalar(
-        select(func.count())
-        .select_from(Complaint)
-        .where(
-            Complaint.status.in_(["submitted", "under_review", "in_progress"]),
-            Complaint.received_at < seven_days_ago,
+    overdue_reports = (
+        db.scalar(
+            select(func.count())
+            .select_from(Complaint)
+            .where(
+                Complaint.status.in_(["submitted", "under_review", "in_progress"]),
+                Complaint.received_at < seven_days_ago,
+            )
         )
-    ) or 0
+        or 0
+    )
 
-    active_staff = db.scalar(
-        select(func.count())
-        .select_from(User)
-        .where(User.role != Role.CITIZEN, User.active == True, User.status == "active")
-    ) or 0
+    active_staff = (
+        db.scalar(
+            select(func.count())
+            .select_from(User)
+            .where(User.role != Role.CITIZEN, User.active.is_(True), User.status == "active")
+        )
+        or 0
+    )
 
-    invites_waiting = db.scalar(
-        select(func.count())
-        .select_from(User)
-        .where(User.status == "invited")
-    ) or 0
+    invites_waiting = (
+        db.scalar(select(func.count()).select_from(User).where(User.status == "invited")) or 0
+    )
 
     # Needs attention list
     needs_attention = []
@@ -180,16 +189,24 @@ def get_admin_overview(admin: AdminUser, db: Database) -> AdminOverviewOut:
         )
     )
     for c in overdue_complaints:
-        days_old = (now - c.received_at.replace(tzinfo=UTC)).days if c.received_at.tzinfo is None else (now - c.received_at).days
-        needs_attention.append({
-            "type": "overdue_report",
-            "title": f"Report {c.tracking_id} is overdue",
-            "subtitle": f"{c.title} ({days_old} days open)",
-            "link": f"/officer",
-        })
+        days_old = (
+            (now - c.received_at.replace(tzinfo=UTC)).days
+            if c.received_at.tzinfo is None
+            else (now - c.received_at).days
+        )
+        needs_attention.append(
+            {
+                "type": "overdue_report",
+                "title": f"Report {c.tracking_id} is overdue",
+                "subtitle": f"{c.title} ({days_old} days open)",
+                "link": "/officer",
+            }
+        )
 
     # 2. Unassigned open complaints
-    assigned_ids = select(Assignment.complaint_id).where(Assignment.status.in_(["assigned", "in_progress"]))
+    assigned_ids = select(Assignment.complaint_id).where(
+        Assignment.status.in_(["assigned", "in_progress"])
+    )
     unassigned = list(
         db.scalars(
             select(Complaint)
@@ -202,12 +219,14 @@ def get_admin_overview(admin: AdminUser, db: Database) -> AdminOverviewOut:
         )
     )
     for c in unassigned:
-        needs_attention.append({
-            "type": "unassigned_report",
-            "title": f"Report {c.tracking_id} has no field worker assigned",
-            "subtitle": f"{c.title}",
-            "link": f"/officer",
-        })
+        needs_attention.append(
+            {
+                "type": "unassigned_report",
+                "title": f"Report {c.tracking_id} has no field worker assigned",
+                "subtitle": f"{c.title}",
+                "link": "/officer",
+            }
+        )
 
     # 3. Invites expiring within 24 hours
     one_day_ahead = now + timedelta(hours=24)
@@ -226,13 +245,25 @@ def get_admin_overview(admin: AdminUser, db: Database) -> AdminOverviewOut:
     for tok in expiring_tokens:
         u = db.get(User, tok.user_id)
         if u and u.status == "invited":
-            hours_left = max(1, int((tok.expires_at.replace(tzinfo=UTC) if tok.expires_at.tzinfo is None else tok.expires_at - now).total_seconds() / 3600))
-            needs_attention.append({
-                "type": "expiring_invite",
-                "title": f"Staff invite for {u.name} expires in {hours_left}h",
-                "subtitle": f"Email: {u.email}",
-                "link": f"/admin",
-            })
+            hours_left = max(
+                1,
+                int(
+                    (
+                        tok.expires_at.replace(tzinfo=UTC)
+                        if tok.expires_at.tzinfo is None
+                        else tok.expires_at - now
+                    ).total_seconds()
+                    / 3600
+                ),
+            )
+            needs_attention.append(
+                {
+                    "type": "expiring_invite",
+                    "title": f"Staff invite for {u.name} expires in {hours_left}h",
+                    "subtitle": f"Email: {u.email}",
+                    "link": "/admin",
+                }
+            )
 
     return AdminOverviewOut(
         open_reports=open_reports,
@@ -244,6 +275,7 @@ def get_admin_overview(admin: AdminUser, db: Database) -> AdminOverviewOut:
 
 
 # --- People Management ---
+
 
 @router.get("/users")
 def list_staff_users(
@@ -274,28 +306,34 @@ def list_staff_users(
             t = db.get(Team, u.team_id)
             if t:
                 team_name = t.name
-        
+
         open_reports = 0
         if u.role == Role.FIELD_OFFICER:
-            open_reports = db.scalar(
-                select(func.count())
-                .select_from(Assignment)
-                .join(Complaint, Assignment.complaint_id == Complaint.id)
-                .where(
-                    Assignment.assigned_to_id == u.id,
-                    Assignment.status.in_(["assigned", "in_progress"]),
-                    Complaint.status.in_(["under_review", "in_progress"]),
+            open_reports = (
+                db.scalar(
+                    select(func.count())
+                    .select_from(Assignment)
+                    .join(Complaint, Assignment.complaint_id == Complaint.id)
+                    .where(
+                        Assignment.assigned_to_id == u.id,
+                        Assignment.status.in_(["assigned", "in_progress"]),
+                        Complaint.status.in_(["under_review", "in_progress"]),
+                    )
                 )
-            ) or 0
+                or 0
+            )
         elif u.role == Role.GRO:
-            open_reports = db.scalar(
-                select(func.count())
-                .select_from(Complaint)
-                .where(
-                    Complaint.jurisdiction_id == u.jurisdiction_id,
-                    Complaint.status.in_(["submitted", "under_review"]),
+            open_reports = (
+                db.scalar(
+                    select(func.count())
+                    .select_from(Complaint)
+                    .where(
+                        Complaint.jurisdiction_id == u.jurisdiction_id,
+                        Complaint.status.in_(["submitted", "under_review"]),
+                    )
                 )
-            ) or 0
+                or 0
+            )
 
         items.append(
             StaffUserOut(
@@ -381,6 +419,7 @@ def invite_staff_member(data: StaffInviteIn, admin: AdminUser, db: Database):
     # Queue email sending in Celery / console
     try:
         from app.worker.tasks import send_email_task
+
         send_email_task.delay(
             to_email=clean_email,
             subject="You have been invited to join GrievanceGrid",
@@ -448,6 +487,7 @@ def reinvite_staff_member(user_id: str, admin: AdminUser, db: Database):
 
     try:
         from app.worker.tasks import send_email_task
+
         send_email_task.delay(
             to_email=user.email,
             subject="GrievanceGrid invitation reminder",
@@ -527,11 +567,14 @@ def change_user_role(user_id: str, data: RoleChangeIn, admin: AdminUser, db: Dat
         raise HTTPException(400, "You cannot demote yourself from the Administrator role.")
 
     if user.role == Role.ADMIN and data.role != Role.ADMIN:
-        active_admins = db.scalar(
-            select(func.count())
-            .select_from(User)
-            .where(User.role == Role.ADMIN, User.active == True, User.status == "active")
-        ) or 0
+        active_admins = (
+            db.scalar(
+                select(func.count())
+                .select_from(User)
+                .where(User.role == Role.ADMIN, User.active.is_(True), User.status == "active")
+            )
+            or 0
+        )
         if active_admins <= 1:
             raise HTTPException(400, "Cannot demote the only remaining active Administrator.")
 
@@ -554,11 +597,14 @@ def change_user_status(user_id: str, data: StatusChangeIn, admin: AdminUser, db:
         raise HTTPException(400, "You cannot disable your own Administrator account.")
 
     if user.role == Role.ADMIN and data.status == "disabled":
-        active_admins = db.scalar(
-            select(func.count())
-            .select_from(User)
-            .where(User.role == Role.ADMIN, User.active == True, User.status == "active")
-        ) or 0
+        active_admins = (
+            db.scalar(
+                select(func.count())
+                .select_from(User)
+                .where(User.role == Role.ADMIN, User.active.is_(True), User.status == "active")
+            )
+            or 0
+        )
         if active_admins <= 1:
             raise HTTPException(400, "Cannot disable the only remaining active Administrator.")
 
@@ -625,14 +671,13 @@ def sign_out_user_everywhere(user_id: str, admin: AdminUser, db: Database):
 
 # --- Teams Management ---
 
+
 @router.get("/teams")
 def list_teams(admin: AdminUser, db: Database) -> list[TeamOut]:
     teams = list(db.scalars(select(Team).order_by(Team.name.asc())))
     result = []
     for t in teams:
-        count = db.scalar(
-            select(func.count()).select_from(User).where(User.team_id == t.id)
-        ) or 0
+        count = db.scalar(select(func.count()).select_from(User).where(User.team_id == t.id)) or 0
         result.append(
             TeamOut(
                 id=t.id,
@@ -676,6 +721,7 @@ def create_team(data: TeamCreateIn, admin: AdminUser, db: Database) -> TeamOut:
 
 
 # --- Audit Log ---
+
 
 @router.get("/audit-log")
 def list_audit_logs(
@@ -792,7 +838,9 @@ def update_admin_settings(data: dict[str, Any], admin: AdminUser, db: Database) 
             updated_keys.append(key)
 
     if updated_keys:
-        record_audit(db, admin, "update_settings", "system_settings", "settings", {"keys": updated_keys})
+        record_audit(
+            db, admin, "update_settings", "system_settings", "settings", {"keys": updated_keys}
+        )
         db.commit()
 
     return get_all_settings(db)

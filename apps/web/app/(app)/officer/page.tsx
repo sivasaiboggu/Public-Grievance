@@ -72,6 +72,7 @@ interface FieldWorker {
 }
 
 interface SuggestionData {
+  field_review?: string | null;
   disclaimer: string;
   primary_suggestion?: string | null;
   relevance_hint?: string | null;
@@ -139,7 +140,7 @@ interface DuplicateCandidate {
 }
 
 export default function OfficerWorkspacePage() {
-  const auth = getStoredAuth();
+  const [auth] = useState(getStoredAuth);
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [selected, setSelected] = useState<Detail | null>(null);
   const [loadingList, setLoadingList] = useState(true);
@@ -153,7 +154,7 @@ export default function OfficerWorkspacePage() {
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [submittingFeedback, setSubmittingFeedback] = useState<string | null>(null);
   const [submittingDuplicate, setSubmittingDuplicate] = useState<string | null>(null);
-  const [propagateUpdate, setPropagateUpdate] = useState(true);
+  const [reasons, setReasons] = useState<Record<string,string>>({});
 
   // Filters
   const [statusFilter, setStatusFilter] = useState<Status | "">("");
@@ -365,31 +366,29 @@ export default function OfficerWorkspacePage() {
 
   const handleDuplicateDecision = async (
     otherTracking: string,
-    decision: "same_problem" | "different_problem"
+    decision: "same_problem" | "different_problem" | "undo"
   ) => {
     if (!selected) return;
     try {
+      const reason = reasons[selected.tracking_id + otherTracking]?.trim();
+      if (decision !== "undo" && (!reason || reason.length < 5)) {
+        toast.error("Explain the decision in at least five characters.");
+        return;
+      }
       setSubmittingDuplicate(otherTracking);
       const res = await fetch(
         `/api/v1/reports/${selected.tracking_id}/duplicates/${otherTracking}`,
         {
-          method: "POST",
+          method: decision === "undo" ? "DELETE" : "POST",
           headers: {
             Authorization: `Bearer ${auth?.access_token}`,
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({
-            decision,
-            propagate_to_linked: propagateUpdate,
-          }),
+          body: decision === "undo" ? undefined : JSON.stringify({ decision, reason }),
         }
       );
       if (res.ok) {
-        toast.success(
-          decision === "same_problem"
-            ? `Linked as same problem.`
-            : `Marked as different problem.`
-        );
+        toast.success(decision === "undo" ? "Decision reversed." : "Decision recorded.");
         fetchSuggestions(selected.tracking_id);
       } else {
         const err = await res.json();
@@ -1260,7 +1259,7 @@ export default function OfficerWorkspacePage() {
                 </div>
 
                 {/* 6. Software suggestions & photo check */}
-                {suggestions && (suggestions.primary_suggestion || suggestions.same_photo_hint || (suggestions.predictions && suggestions.predictions.length > 0)) && (
+                {suggestions && (suggestions.field_review || suggestions.primary_suggestion || suggestions.same_photo_hint || (suggestions.predictions && suggestions.predictions.length > 0)) && (
                   <div
                     style={{
                       borderTop: "1px solid var(--border-subtle)",
@@ -1279,6 +1278,7 @@ export default function OfficerWorkspacePage() {
                       </span>
                     </div>
 
+                    {suggestions.field_review && <p role="status"><strong>Field verification</strong> · {suggestions.field_review}</p>}
                     {suggestions.same_photo_hint && (
                       <div
                         style={{
@@ -1398,7 +1398,7 @@ export default function OfficerWorkspacePage() {
                         }}
                       >
                         <div style={{ fontSize: "13px", color: "var(--text-ink)" }}>
-                          {p.display || "Photo suggests defect matches the category."}
+                          {p.display || "No photo result available. Review manually."}
                         </div>
                         <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
                           <button
@@ -1472,7 +1472,7 @@ export default function OfficerWorkspacePage() {
                               <span style={{ fontFamily: "var(--font-mono, monospace)", fontSize: "12px", fontWeight: 600 }}>
                                 {cand.tracking_id}
                               </span>
-                              <StatusChip status={cand.status as any} />
+                              <StatusChip status={cand.status as Status} />
                             </div>
                             <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
                               {cand.distance_meters} m away · {cand.days_apart} day{cand.days_apart === 1 ? "" : "s"} apart
@@ -1521,14 +1521,14 @@ export default function OfficerWorkspacePage() {
                               </div>
                             )}
 
-                            <label style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "11px", color: "var(--text-muted)", cursor: "pointer" }}>
-                              <input
-                                type="checkbox"
-                                checked={propagateUpdate}
-                                onChange={(e) => setPropagateUpdate(e.target.checked)}
-                              />
-                              <span>Keep resident updated</span>
-                            </label>
+                            {cand.existing_decision ? (
+                              <button type="button" className="btn-ghost" disabled={!!submittingDuplicate}
+                                onClick={() => handleDuplicateDecision(cand.tracking_id, "undo")}>Undo decision</button>
+                            ) : (
+                              <input aria-label={`Reason for decision on ${cand.tracking_id}`} placeholder="Reason for decision"
+                                maxLength={500} value={reasons[selected.tracking_id + cand.tracking_id] ?? ""}
+                                onChange={e => setReasons({...reasons, [selected.tracking_id + cand.tracking_id]: e.target.value})}/>
+                            )}
                           </div>
                         </div>
                       ))}

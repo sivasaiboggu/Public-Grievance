@@ -1,0 +1,95 @@
+from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
+
+import numpy as np
+from PIL import Image
+
+from app.ml import photo_classifier as vision
+from app.ml.topics import suggest
+from app.models import Role
+from app.suggestions import compare_photos
+from tests.test_workflow import payload, submit
+
+
+def test_topics():
+    assert suggest("pothole and garbage") == ["garbage", "road_damage"]
+    assert suggest("A broken manhole cover and overflowing garbage bin") == [
+        "garbage",
+        "open_drain",
+    ]
+    assert suggest("xyzzy") == []
+
+
+def test_review_requires_two_different_phases():
+    now = datetime.now(UTC)
+    after = SimpleNamespace(phase="after", uploaded_at=now, dhash="0100")
+    before = SimpleNamespace(phase="before", uploaded_at=now - timedelta(days=1), dhash="0100")
+    assert compare_photos([before]) is None
+    assert "manually" in compare_photos([after])
+    assert "similar" in compare_photos([after, before])
+    after.dhash = "ffff"
+    assert "confirm" in compare_photos([before, after])
+
+
+def test_topic_and_review_permissions(client, account):
+    citizen = account()
+    officer = account(Role.GRO)
+    elsewhere = account(Role.GRO, "elsewhere")
+    assert client.post("/api/v1/topics", json={"text": "garbage"}).status_code == 401
+    assert (
+        "garbage"
+        in client.post("/api/v1/topics", headers=citizen, json={"text": "garbage"}).json()[
+            "categories"
+        ]
+    )
+    a = submit(client, citizen, {**payload(), "category": "open_drain"})["tracking_id"]
+    b = submit(client, citizen)["tracking_id"]
+    url = f"/api/v1/reports/{a}"
+    assert client.get(url + "/suggestions", headers=elsewhere).status_code == 404
+    link = url + "/duplicates/" + b
+    decision = {"decision": "different_problem", "reason": "Two separate hazards"}
+    assert client.post(link, headers=elsewhere, json=decision).status_code == 404
+    assert client.post(link, headers=officer, json={"decision": "same_problem"}).status_code == 422
+    assert client.post(link, headers=officer, json=decision).status_code == 200
+    assert client.delete(link, headers=officer).status_code == 200
+
+
+def test_invalid_inference_is_unavailable(tmp_path, monkeypatch):
+    path = tmp_path / "photo.png"
+    Image.new("RGB", (64, 64)).save(path)
+    session = SimpleNamespace(run=lambda *_: [np.array([[0.9, 0.1, 0.1, float("nan")]])])
+    monkeypatch.setattr(vision, "get_onnx_session", lambda _: session)
+    assert not vision.run_photo_classification(path)["models_available"]
+
+
+def test_inline_evidence_and_mixed_predictions(client, account, db_factory, monkeypatch):
+    from app.config import get_settings
+    from app.models import MLPrediction
+    from tests.test_workflow import jpeg
+
+    monkeypatch.setattr(get_settings(), "analysis_state", "inline")
+    citizen = account()
+    officer = account(Role.GRO)
+    report = submit(client, citizen)
+    result = client.post(
+        f"/api/v1/complaints/{report['tracking_id']}/evidence",
+        headers=citizen,
+        files={"file": ("evidence.jpg", jpeg(), "image/jpeg")},
+    )
+    assert result.status_code == 201
+    with db_factory() as db:
+        db.add(
+            MLPrediction(
+                kind="duplicate_match",
+                report_id=report["id"],
+                model_name="test",
+                model_version="test",
+                output_json="[]",
+            )
+        )
+        db.commit()
+    response = client.get(f"/api/v1/reports/{report['id']}/suggestions", headers=officer)
+    assert response.status_code == 200
+    predictions = response.json()["predictions"]
+    assert any(p["kind"] == "photo_authenticity" for p in predictions)
+    assert all(p["kind"] != "duplicate_match" for p in predictions)
