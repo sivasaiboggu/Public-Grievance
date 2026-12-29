@@ -162,3 +162,14 @@ def test_pune_export_requires_supported_threshold_version(tmp_path, monkeypatch)
     for item in config.values():
         item["version"] = "unrecognised"
     assert not vision.run_photo_classification(path)["models_available"]
+
+
+def test_short_clauses_skip_indic_encoder(monkeypatch):
+    from app.ml import indic
+
+    def unexpected_load(_):
+        raise AssertionError("A short clause should not start the transformer")
+
+    monkeypatch.setattr(indic, "load", unexpected_load)
+    assert indic.predict("xyzzy and pothole", "configured") == set()
+    assert indic.predict("a1234567891234 !?", "configured") == set()

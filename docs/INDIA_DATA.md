@@ -20,9 +20,20 @@ These are proxies. A resurfacing request can describe an intact road. A manhole 
 
 ## How suggestions work
 
-The app always lets a resident select a category. It checks a small vocabulary in English, Hindi, Kannada, Malayalam and Telugu. Language coverage is limited. Independently, the compact logistic classifier uses binary word features with L2 normalization. An optional IndicBERTv2 encoder uses the first 32 tokens of each of up to eight clauses. Its final LayerNorm scale and shift are trainable along with the linear classifier. The preceding transformer weights are frozen. Masked mean pooling lets the trainer cache the normalized features once because the last affine transformation commutes with averaging.
+The app always lets a resident select a category. It checks a small vocabulary in English, Hindi, Kannada, Malayalam and Telugu. Language coverage is limited. Independently, the compact logistic classifier uses binary word features with L2 normalization. An optional IndicBERTv2 encoder uses the first 32 tokens of each of up to eight clauses. The optional encoder skips clauses with fewer than 12 normalized characters or two words. Short keywords still work. Its final LayerNorm scale and shift are trainable along with the linear classifier. The preceding transformer weights are frozen. Masked mean pooling lets the trainer cache the normalized features once because the last affine transformation commutes with averaging.
 
 For each model and category, thresholds start at 0.55 and rise in 0.05 steps through 0.95. The first threshold reaching 80% precision with at least ten validation predictions is used. A threshold of 1.1 suppresses a category that does not qualify. Abstentions count as other in the thresholded results. The [compact model](../ml/topics_metrics.json) reached 72.2% F1 for road damage and 83.2% for waste on 3,043 held-out descriptions. Neither rare class passed the compact model's validation gate. Metrics apply to single descriptions before clause splitting and keyword rules. They do not establish accuracy in any other language or city.
+
+## Results on the same held-out reports
+
+Both training runs used 9,131 descriptions for fitting, 3,043 for threshold selection and 3,043 for testing. These F1 scores include abstentions. The deployed interface also uses keywords, so the scores do not measure the complete interface.
+
+| Model | Road damage | Waste | Waterlogging | Drain maintenance |
+| --- | ---: | ---: | --- | --- |
+| [Compact classifier](../ml/topics_metrics.json) | 72.2% | 83.2% | Suppressed | Suppressed |
+| [IndicBERTv2](../ml/indic_metrics.json) | 70.2% | 81.4% | Suppressed | Suppressed |
+
+IndicBERTv2 used class weights proportional to the inverse square root of the training counts. AdamW tuned the last normalization and classifier for 24 epochs with a batch size of 128 and learning rate of 0.003. The rare classes had just 44 and 18 positives in the test fold. Before thresholding, IndicBERTv2 reached 11.6% F1 for waterlogging and 23.3% for drain maintenance.
 
 ## Reproduce the text runs
 

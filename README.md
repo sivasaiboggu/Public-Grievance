@@ -72,6 +72,21 @@ The [image manifest](ml/manifest.csv) contains **5,971 usable images** from four
 
 The text classifiers use 15,217 cleaned Bengaluru descriptions. The compact classifier ships with the API. It suggests roads and waste at its validated thresholds. Residents can still report all four categories, with keyword support in five languages. See [data sources and training instructions](docs/INDIA_DATA.md).
 
+### Optional IndicBERTv2 suggestions
+
+The [tuned parameters](backend/app/ml/indic.npz) cover the final normalization layer and the classification head. The API can use them alongside the compact model. Run the following from the repository root with the Python environment active. The checkpoint download is about 1.1 GB. Restart the API after changing the model directory.
+
+```sh
+python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -e './backend[indic,semantic]'
+python ml/fetch.py --indic
+export GG_INDIC_DIR="$PWD/datasets/indic"
+cd backend
+GG_ANALYSIS_STATE=inline python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Leave `GG_INDIC_DIR` unset to use the compact classifier alone. It was faster to train and achieved slightly higher F1 on both supported categories in the [Bengaluru comparison](docs/INDIA_DATA.md). The Hindi examples are smoke tests. We have no language-by-language accuracy estimates.
+
 ## Checks
 
 ```sh

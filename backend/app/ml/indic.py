@@ -69,16 +69,16 @@ def load(directory):
 def predict(text, directory):
     import numpy as np
 
-    if not directory or not (bundle := load(directory)):
+    if not directory:
+        return set()
+    parts = [
+        clause
+        for s in re.split(r"[.!?;।\n]|\b(?:and|also|plus|और)\b", text, flags=re.I)
+        if len(clause := normalize(s)) >= 12 and len(clause.split()) >= 2
+    ][:8]
+    if not parts or not (bundle := load(directory)):
         return set()
     embed, scale, shift, weight, bias, thresholds = bundle
-    parts = [
-        normalize(s)
-        for s in re.split(r"[.!?;।\n]|\b(?:and|also|plus|और)\b", text, flags=re.I)
-        if len(s.strip()) >= 5
-    ][:8]
-    if not parts:
-        return set()
     try:
         logits = (embed(parts).numpy() * scale + shift) @ weight.T + bias
     except (RuntimeError, ValueError, TypeError):
