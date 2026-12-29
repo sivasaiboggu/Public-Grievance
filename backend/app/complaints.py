@@ -221,7 +221,10 @@ def submit(data: ComplaintCreate, user: CurrentUser, db: Database):
 
             assign_report_to_cluster(db, complaint)
         except Exception:
-            pass
+            db.rollback()
+            import logging
+
+            logging.getLogger(__name__).warning("Unable to assign report cluster")
 
         if get_settings().analysis_state == "enabled":
             try:

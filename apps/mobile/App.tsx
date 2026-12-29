@@ -319,6 +319,9 @@ function AppContent() {
   const [reportCategory, setReportCategory] = useState<Category>("road_damage");
   const [reportTitle, setReportTitle] = useState("");
   const [reportDesc, setReportDesc] = useState("");
+  const [checkingTopics, setCheckingTopics] = useState(false);
+  const [suggestion, setSuggestion] = useState<{draft: string; codes: Category[]} | null>(null);
+  const draft = reportTitle + " " + reportDesc;
   const [reportLandmark, setReportLandmark] = useState("");
   const [reportLat, setReportLat] = useState("");
   const [reportLng, setReportLng] = useState("");
@@ -614,7 +617,7 @@ function AppContent() {
           }
 
           // Reverse geocode street name if missing
-          if (!reportLandmark.trim()) {
+          if (reportLandmark.trim().length < 5) {
             try {
               const geocoded = await Location.reverseGeocodeAsync({ latitude: lat, longitude: lng });
               if (geocoded.length > 0) {
@@ -664,6 +667,24 @@ function AppContent() {
     }
   };
 
+  const checkTopics = async () => {
+    setErrorBanner("");
+    setCheckingTopics(true);
+    try {
+      const result = await client.topics(draft);
+      if (result.enabled) setSuggestion({draft, codes:result.categories});
+      else setErrorBanner("Suggestions are off. Choose a category manually.");
+    } catch {
+      setErrorBanner("Suggestions unavailable. You can still submit your report.");
+    } finally {
+      setCheckingTopics(false);
+    }
+  };
+
+  const validCoordinates = reportLat.trim() !== "" && reportLng.trim() !== "" &&
+    Number.isFinite(Number(reportLat)) && Math.abs(Number(reportLat)) <= 90 &&
+    Number.isFinite(Number(reportLng)) && Math.abs(Number(reportLng)) <= 180;
+
   const handleSubmitReport = async () => {
     if (reportTitle.trim().length < 5) {
       setErrorBanner("Please enter a title of at least 5 characters.");
@@ -679,7 +700,7 @@ function AppContent() {
     }
     const lat = Number(reportLat);
     const lng = Number(reportLng);
-    if (isNaN(lat) || isNaN(lng) || lat === 0 || lng === 0) {
+    if (!validCoordinates) {
       setErrorBanner("Please choose your location or tap 'Use my current location'.");
       return;
     }
@@ -1424,6 +1445,24 @@ function AppContent() {
                         style={[styles.textInput, { height: 90, textAlignVertical: "top" }]}
                       />
                     </View>
+                    <Pressable accessibilityRole="button" onPress={checkTopics}
+                      disabled={checkingTopics || draft.trim().length < 5}
+                      style={[styles.secondaryButton, (checkingTopics || draft.trim().length < 5) && styles.disabledButton]}>
+                      <Text style={styles.secondaryButtonText}>{checkingTopics ? "Checking…" : "Suggest categories"}</Text>
+                    </Pressable>
+                    {suggestion?.draft === draft && (
+                      <View style={{ gap: 8 }}>
+                        <Text accessibilityLiveRegion="polite" style={styles.inputLabel}>
+                          {suggestion.codes.length ? "Choose one category per report" : "No clear match. Keep your current category or go back."}
+                        </Text>
+                        {CATEGORIES.filter(c => suggestion.codes.includes(c.id)).map(c =>
+                          <Pressable key={c.id} accessibilityRole="button" accessibilityState={{selected: c.id === reportCategory}}
+                            style={styles.secondaryButton} onPress={() => setReportCategory(c.id)}>
+                            <Text style={styles.secondaryButtonText}>{c.id === reportCategory ? "Selected · " : "Use "}{c.label}</Text>
+                          </Pressable>
+                        )}
+                      </View>
+                    )}
                     <View style={styles.stepperActions}>
                       <Pressable onPress={() => setStep(1)} style={styles.secondaryButton}>
                         <Text style={styles.secondaryButtonText}>Back</Text>
@@ -1476,7 +1515,7 @@ function AppContent() {
                     {!!reportLat && !!reportLng && (
                       <View style={{ backgroundColor: colors.bgSubtle, padding: 10, borderRadius: 6 }}>
                         <Text style={{ fontSize: 12, color: colors.textInk }}>
-                          Selected: {Number(reportLat).toFixed(4)}° N, {Number(reportLng).toFixed(4)}° E
+                          Selected: {Number(reportLat).toFixed(4)}°, {Number(reportLng).toFixed(4)}°
                           {locationAccuracy ? ` (±${locationAccuracy} m)` : ""}
                         </Text>
                       </View>
@@ -1530,11 +1569,11 @@ function AppContent() {
                       </Pressable>
                       <Pressable
                         onPress={() => {
-                          if (!reportLat.trim() || !reportLng.trim()) {
+                          if (!validCoordinates) {
                             setErrorBanner("Please choose your location or tap 'Use my current location'.");
                             return;
                           }
-                          if (!reportLandmark.trim()) {
+                          if (reportLandmark.trim().length < 5) {
                             setErrorBanner("Please enter a street or landmark name.");
                             return;
                           }
@@ -1610,7 +1649,7 @@ function AppContent() {
                         {reportLandmark}
                         {"\n"}
                         <Text style={{ fontSize: 12, color: colors.textMuted }}>
-                          {Number(reportLat).toFixed(4)}° N, {Number(reportLng).toFixed(4)}° E · from {locationSource}
+                          {Number(reportLat).toFixed(4)}°, {Number(reportLng).toFixed(4)}° · from {locationSource}
                         </Text>
                       </Text>
 

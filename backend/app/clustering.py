@@ -1,187 +1,20 @@
-import math
-from datetime import UTC, datetime, timedelta
+from datetime import UTC
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import or_, select
-from sqlalchemy.orm import Session
 
-from app.config import get_settings
+from app.ml.incident_matcher import haversine_distance_km
 from app.models import (
+    AuditLog,
     Complaint,
     IncidentCluster,
     IncidentClusterMember,
-    IncidentLink,
     Role,
 )
 from app.security import CurrentUser, Database
 
 router = APIRouter(tags=["Clustering"])
-
-CATEGORY_RADII = {
-    "manhole": 30.0,
-    "road_damage": 60.0,
-    "garbage": 100.0,
-    "waterlogging": 200.0,
-}
-
-
-def haversine_distance_meters(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
-    """Calculate distance in meters between two coordinates."""
-    r = 6371000.0
-    phi1 = math.radians(lat1)
-    phi2 = math.radians(lat2)
-    delta_phi = math.radians(lat2 - lat1)
-    delta_lambda = math.radians(lon2 - lon1)
-
-    a = (
-        math.sin(delta_phi / 2.0) ** 2
-        + math.cos(phi1) * math.cos(phi2) * math.sin(delta_lambda / 2.0) ** 2
-    )
-    c = 2.0 * math.atan2(math.sqrt(a), math.sqrt(1.0 - a))
-    return r * c
-
-
-def assign_report_to_cluster(db: Session, complaint_id: str) -> IncidentCluster | None:
-    """
-    Incrementally match a report to existing clusters of the same category,
-    or create a new cluster suggestion.
-    """
-    report = db.get(Complaint, complaint_id)
-    if not report or report.latitude is None or report.longitude is None:
-        return None
-
-    settings = get_settings()
-    category_radius = CATEGORY_RADII.get(report.category, 60.0)
-    now = datetime.now(UTC)
-    now - timedelta(days=settings.cluster_window_days)
-
-    # 1. Check existing clusters for this category
-    open_clusters = list(
-        db.scalars(
-            select(IncidentCluster).where(
-                IncidentCluster.category == report.category,
-                IncidentCluster.closed_at.is_(None),
-            )
-        )
-    )
-
-    best_cluster = None
-    best_distance = float("inf")
-
-    for cl in open_clusters:
-        dist = haversine_distance_meters(
-            report.latitude, report.longitude, cl.center_latitude, cl.center_longitude
-        )
-        if dist <= category_radius and dist < best_distance:
-            # Verify explicit "different" decision hasn't been made
-            members = list(
-                db.scalars(
-                    select(IncidentClusterMember.report_id).where(
-                        IncidentClusterMember.cluster_id == cl.id
-                    )
-                )
-            )
-            # If any member in this cluster has an explicit "different" link to this report, skip
-            has_different = db.scalar(
-                select(IncidentLink).where(
-                    IncidentLink.status == "rejected",
-                    (
-                        (IncidentLink.anchor_id == report.id)
-                        & (IncidentLink.candidate_id.in_(members))
-                    )
-                    | (
-                        (IncidentLink.candidate_id == report.id)
-                        & (IncidentLink.anchor_id.in_(members))
-                    ),
-                )
-            )
-            if not has_different:
-                best_cluster = cl
-                best_distance = dist
-
-    if best_cluster:
-        # Check if already a member
-        existing_member = db.scalar(
-            select(IncidentClusterMember).where(
-                IncidentClusterMember.cluster_id == best_cluster.id,
-                IncidentClusterMember.report_id == report.id,
-            )
-        )
-        if not existing_member:
-            score = max(0.0, 1.0 - (best_distance / max(1.0, category_radius)))
-            member = IncidentClusterMember(
-                cluster_id=best_cluster.id,
-                report_id=report.id,
-                added_by="auto",
-                score=round(score, 3),
-            )
-            db.add(member)
-            report.cluster_id = best_cluster.id
-
-            # Re-center cluster coordinates
-            all_members = list(
-                db.scalars(
-                    select(Complaint)
-                    .join(IncidentClusterMember, IncidentClusterMember.report_id == Complaint.id)
-                    .where(IncidentClusterMember.cluster_id == best_cluster.id)
-                )
-            )
-            all_members.append(report)
-            valid_coords = [
-                (m.latitude, m.longitude) for m in all_members if m.latitude and m.longitude
-            ]
-            if valid_coords:
-                best_cluster.center_latitude = sum(c[0] for c in valid_coords) / len(valid_coords)
-                best_cluster.center_longitude = sum(c[1] for c in valid_coords) / len(valid_coords)
-
-            db.commit()
-        return best_cluster
-    else:
-        # Create new suggested cluster
-        new_cl = IncidentCluster(
-            category=report.category,
-            center_latitude=report.latitude,
-            center_longitude=report.longitude,
-            center_address=getattr(report, "location_text", None)
-            or getattr(report, "location_description", ""),
-            first_reported_at=report.received_at,
-            state="suggested",
-        )
-        db.add(new_cl)
-        db.flush()
-
-        member = IncidentClusterMember(
-            cluster_id=new_cl.id,
-            report_id=report.id,
-            added_by="auto",
-            score=1.0,
-        )
-        db.add(member)
-        report.cluster_id = new_cl.id
-        db.commit()
-        return new_cl
-
-
-def rebuild_clusters(db: Session) -> int:
-    """Idempotently re-evaluates all open reports and clusters them."""
-    open_reports = list(
-        db.scalars(
-            select(Complaint)
-            .where(
-                Complaint.status.in_(["submitted", "under_review", "in_progress"]),
-                Complaint.latitude.is_not(None),
-                Complaint.longitude.is_not(None),
-            )
-            .order_by(Complaint.received_at.asc())
-        )
-    )
-    count = 0
-    for r in open_reports:
-        res = assign_report_to_cluster(db, r.id)
-        if res:
-            count += 1
-    return count
 
 
 class ClusterMemberOut(BaseModel):
@@ -205,7 +38,7 @@ class ClusterDetailOut(BaseModel):
     total_members: int
     members: list[ClusterMemberOut]
     is_recurrence: bool = False
-    resident_line: str = "Other people reported this too. We are handling it together."
+    resident_line: str = ""
 
 
 @router.get("/api/v1/complaints/{complaint_id}/cluster", response_model=ClusterDetailOut)
@@ -216,23 +49,16 @@ def get_complaint_cluster(complaint_id: str, db: Database, user: CurrentUser):
             or_(Complaint.id == complaint_id, Complaint.tracking_id == complaint_id)
         )
     )
-    if not comp:
+    if (
+        not comp
+        or comp.jurisdiction_id != user.jurisdiction_id
+        or (user.role == Role.CITIZEN and comp.citizen_id != user.id)
+    ):
         raise HTTPException(404, "Complaint not found")
 
     member_record = db.scalar(
         select(IncidentClusterMember).where(IncidentClusterMember.report_id == comp.id)
     )
-    if not member_record:
-        # Check if we should cluster on the fly
-        cl = assign_report_to_cluster(db, comp.id)
-        if cl:
-            member_record = db.scalar(
-                select(IncidentClusterMember).where(
-                    IncidentClusterMember.cluster_id == cl.id,
-                    IncidentClusterMember.report_id == comp.id,
-                )
-            )
-
     if not member_record:
         return ClusterDetailOut(
             cluster_id="",
@@ -259,7 +85,12 @@ def get_complaint_cluster(complaint_id: str, db: Database, user: CurrentUser):
     # Fetch all members of this cluster
     all_member_records = list(
         db.scalars(
-            select(IncidentClusterMember).where(IncidentClusterMember.cluster_id == cluster.id)
+            select(IncidentClusterMember)
+            .join(Complaint, Complaint.id == IncidentClusterMember.report_id)
+            .where(
+                IncidentClusterMember.cluster_id == cluster.id,
+                Complaint.jurisdiction_id == comp.jurisdiction_id,
+            )
         )
     )
 
@@ -271,17 +102,19 @@ def get_complaint_cluster(complaint_id: str, db: Database, user: CurrentUser):
     )
 
     for m in all_member_records:
-        if m.report_id == complaint_id and len(all_member_records) > 1:
+        if m.report_id == comp.id:
             continue
         c = db.get(Complaint, m.report_id)
         if not c:
             continue
 
         c_rcv = c.received_at.replace(tzinfo=UTC) if c.received_at.tzinfo is None else c.received_at
-        days_apart = abs((comp_rcv - c_rcv).days)
+        days_apart = abs(comp_rcv - c_rcv).days
         dist = 0.0
-        if comp.latitude and comp.longitude and c.latitude and c.longitude:
-            dist = haversine_distance_meters(comp.latitude, comp.longitude, c.latitude, c.longitude)
+        if None not in (comp.latitude, comp.longitude, c.latitude, c.longitude):
+            dist = 1000 * haversine_distance_km(
+                comp.latitude, comp.longitude, c.latitude, c.longitude
+            )
 
         # Citizens only see that a cluster exists, not other people's details
         if user.role == Role.CITIZEN and c.id != comp.id:
@@ -292,7 +125,7 @@ def get_complaint_cluster(complaint_id: str, db: Database, user: CurrentUser):
                 id=c.id,
                 tracking_id=c.tracking_id,
                 title=c.title,
-                location=c.location_description,
+                location=c.location_text,
                 latitude=c.latitude,
                 longitude=c.longitude,
                 distance_meters=round(dist, 1),
@@ -311,7 +144,10 @@ def get_complaint_cluster(complaint_id: str, db: Database, user: CurrentUser):
         is_clustered=is_clustered,
         total_members=len(all_member_records),
         members=members_out,
-        is_recurrence=False,
+        is_recurrence=cluster.state == "recurrence",
+        resident_line="An officer linked related reports."
+        if is_clustered and cluster.state == "confirmed"
+        else "",
     )
 
 
@@ -335,7 +171,11 @@ def record_cluster_decision(
             or_(Complaint.id == complaint_id, Complaint.tracking_id == complaint_id)
         )
     )
-    if not comp:
+    if (
+        not comp
+        or comp.jurisdiction_id != user.jurisdiction_id
+        or (user.role == Role.CITIZEN and comp.citizen_id != user.id)
+    ):
         raise HTTPException(404, "Complaint not found")
 
     member = db.scalar(
@@ -348,6 +188,25 @@ def record_cluster_decision(
     if not cluster:
         raise HTTPException(404, "Cluster not found")
 
+    if db.scalar(
+        select(Complaint.id)
+        .join(IncidentClusterMember, IncidentClusterMember.report_id == Complaint.id)
+        .where(
+            IncidentClusterMember.cluster_id == cluster.id,
+            Complaint.jurisdiction_id != user.jurisdiction_id,
+        )
+    ):
+        raise HTTPException(409, "Cluster needs jurisdiction review")
+    db.add(
+        AuditLog(
+            actor_id=user.id,
+            actor_name=user.name,
+            action="cluster_decision",
+            target_type="cluster",
+            target_id=cluster.id,
+            details=f"{comp.id} {cluster.state} -> {payload.decision}",
+        )
+    )
     if payload.decision == "same_problem":
         cluster.state = "confirmed"
         member.added_by = "officer"
@@ -366,7 +225,7 @@ def record_cluster_decision(
             category=comp.category,
             center_latitude=comp.latitude or cluster.center_latitude,
             center_longitude=comp.longitude or cluster.center_longitude,
-            center_address=comp.location_description,
+            center_address=comp.location_text,
             first_reported_at=comp.received_at,
             state="single",
         )
@@ -378,6 +237,7 @@ def record_cluster_decision(
             added_by="officer",
             score=1.0,
         )
+        comp.cluster_id = new_cl.id
         db.add(new_m)
         db.commit()
         return {
@@ -417,6 +277,15 @@ def get_senior_clusters(db: Database, user: CurrentUser):
 
     result = []
     for cl in clusters:
+        jurisdictions = set(
+            db.scalars(
+                select(Complaint.jurisdiction_id)
+                .join(IncidentClusterMember, IncidentClusterMember.report_id == Complaint.id)
+                .where(IncidentClusterMember.cluster_id == cl.id)
+            )
+        )
+        if jurisdictions != {user.jurisdiction_id}:
+            continue
         members = list(
             db.scalars(
                 select(IncidentClusterMember).where(IncidentClusterMember.cluster_id == cl.id)

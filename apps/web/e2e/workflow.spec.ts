@@ -33,9 +33,11 @@ test("citizen submits a report, officer reviews it and citizen sees the update",
   await officer.goto("/sign-in");
   await officer.getByLabel("Email address").fill("gro.e2e@example.com");
   await officer.getByLabel("Password",{exact:true}).fill("e2e-local-only-password");
+  const cluster = officer.waitForResponse(r => r.url().endsWith(`/${tracking}/cluster`));
   await officer.getByRole("button",{name:"Sign in",exact:true}).click();
   await officer.waitForURL("**/officer");
   await expect(officer.getByText(tracking,{exact:true}).first()).toBeVisible();
+  expect((await cluster).status()).toBe(200);
   const note = "Accepted for inspection by the roads team.";
   await officer.locator('select[id$="-status-select"]:visible').first().selectOption("under_review");
   await officer.getByLabel("Note for the resident").first().fill(note);

@@ -6,7 +6,7 @@ Radii rules:
 - Garbage: 100 m (0.100 km)
 - Waterlogging: 200 m (0.200 km)
 
-Window: 30 days (or 90 days for recurrence detection).
+Window: 30 days.
 """
 
 from __future__ import annotations
@@ -42,6 +42,8 @@ def get_category_radius_km(category: str) -> float:
 
 def assign_report_to_cluster(db: Session, complaint: Complaint) -> str | None:
     """Incrementally cluster a new complaint into an existing active cluster or form a new one."""
+    if complaint.cluster_id:
+        return complaint.cluster_id
     radius_km = get_category_radius_km(complaint.category)
     now = datetime.now(UTC)
     window_start = now - timedelta(days=30)
@@ -52,6 +54,8 @@ def assign_report_to_cluster(db: Session, complaint: Complaint) -> str | None:
             select(IncidentCluster).where(
                 IncidentCluster.category == complaint.category,
                 IncidentCluster.closed_at.is_(None),
+                IncidentCluster.state == "suggested",
+                IncidentCluster.first_reported_at >= window_start,
             )
         )
     )
@@ -72,6 +76,11 @@ def assign_report_to_cluster(db: Session, complaint: Complaint) -> str | None:
                     )
                 )
             )
+            jurisdictions = set(
+                db.scalars(select(Complaint.jurisdiction_id).where(Complaint.id.in_(member_ids)))
+            )
+            if jurisdictions != {complaint.jurisdiction_id}:
+                continue
             has_diff = db.scalar(
                 select(IncidentLink).where(
                     IncidentLink.decision == "different_problem",
@@ -100,7 +109,7 @@ def assign_report_to_cluster(db: Session, complaint: Complaint) -> str | None:
                         cluster_id=cluster.id,
                         report_id=complaint.id,
                         added_by="auto",
-                        score=max(0.70, 1.0 - (dist / radius_km) * 0.3),
+                        score=max(0.0, 1.0 - dist / radius_km),
                         created_at=now,
                     )
                 )
@@ -113,6 +122,8 @@ def assign_report_to_cluster(db: Session, complaint: Complaint) -> str | None:
         db.scalars(
             select(Complaint).where(
                 Complaint.id != complaint.id,
+                Complaint.jurisdiction_id == complaint.jurisdiction_id,
+                Complaint.cluster_id.is_(None),
                 Complaint.category == complaint.category,
                 Complaint.received_at >= window_start,
                 Complaint.status.in_(["submitted", "under_review", "in_progress"]),
@@ -154,7 +165,8 @@ def assign_report_to_cluster(db: Session, complaint: Complaint) -> str | None:
             center_longitude=complaint.longitude,
             center_address=complaint.location_text or complaint.area_name,
             first_reported_at=min(
-                complaint.received_at, min(p.received_at for p in matching_peers)
+                r.received_at.replace(tzinfo=UTC) if r.received_at.tzinfo is None else r.received_at
+                for r in [complaint, *matching_peers]
             ),
             state="suggested",
             created_at=now,
@@ -185,7 +197,14 @@ def assign_report_to_cluster(db: Session, complaint: Complaint) -> str | None:
                     cluster_id=cluster_id,
                     report_id=p.id,
                     added_by="auto",
-                    score=0.85,
+                    score=max(
+                        0.0,
+                        1.0
+                        - haversine_distance_km(
+                            complaint.latitude, complaint.longitude, p.latitude, p.longitude
+                        )
+                        / radius_km,
+                    ),
                     created_at=now,
                 )
             )
@@ -198,7 +217,6 @@ def assign_report_to_cluster(db: Session, complaint: Complaint) -> str | None:
 
 def rebuild_clusters(db: Session) -> dict[str, int]:
     """Nightly deterministic batch job to synchronize and verify all incident clusters."""
-    datetime.now(UTC)
     active_comps = list(
         db.scalars(
             select(Complaint)

@@ -1,18 +1,18 @@
 export const colors = {
-  bgPage: "#F6F5F2",
+  bgPage: "#F4F7FA",
   bgSurface: "#FFFFFF",
-  bgSubtle: "#ECEAE4",
-  border: "#E3E1DB",
-  borderFocus: "#1D4ED8",
+  bgSubtle: "#E9EFF4",
+  border: "#D4DFE8",
+  borderFocus: "#14578A",
 
-  textInk: "#15171C",
+  textInk: "#102F50",
   textMuted: "#5B5F66",
   textInverse: "#FFFFFF",
 
-  primary: "#1D4ED8",
-  primaryHover: "#1E40AF",
+  primary: "#14578A",
+  primaryHover: "#103F65",
   primaryTint: "#E8EEFC",
-  primaryText: "#173B9E",
+  primaryText: "#123F64",
 
   priorityCritical: "#B42318",
   priorityCriticalBg: "#FEE4E2",
@@ -75,7 +75,7 @@ export const PLAIN_STATUS_LABELS: Record<string, string> = {
 export const STATUS_DOT_COLORS: Record<string, string> = {
   submitted: "#C2540A",
   under_review: "#9A6700",
-  in_progress: "#1D4ED8",
+  in_progress: "#14578A",
   resolved: "#1E7A4C",
   rejected: "#5B5F66",
 };

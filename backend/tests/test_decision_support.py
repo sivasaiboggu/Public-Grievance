@@ -93,3 +93,24 @@ def test_inline_evidence_and_mixed_predictions(client, account, db_factory, monk
     predictions = response.json()["predictions"]
     assert any(p["kind"] == "photo_authenticity" for p in predictions)
     assert all(p["kind"] != "duplicate_match" for p in predictions)
+
+
+def test_cluster_panel_and_separation(client, account):
+    first = account()
+    second = account()
+    officer = account(Role.GRO)
+    a = submit(client, first)
+    url = f"/api/v1/complaints/{a['tracking_id']}/cluster"
+    assert client.get(url, headers=officer).json()["state"] == "single"
+    b = submit(client, second)
+    assert client.get(url, headers=second).status_code == 404
+    assert client.get(url, headers=first).json()["members"] == []
+    cluster = client.get(url, headers=officer).json()
+    assert cluster["is_clustered"]
+    assert [m["tracking_id"] for m in cluster["members"]] == [b["tracking_id"]]
+    assert cluster["members"][0]["location"] == b["location_text"]
+    response = client.post(
+        url + "/decision", headers=officer, json={"decision": "different_problem"}
+    )
+    assert response.status_code == 200
+    assert not client.get(url, headers=officer).json()["is_clustered"]

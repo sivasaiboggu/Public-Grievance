@@ -102,7 +102,7 @@ interface SuggestionData {
 }
 
 interface ClusterMember {
-  complaint_id: string;
+  id: string;
   tracking_id: string;
   title: string;
   category: string;
@@ -1544,14 +1544,14 @@ export default function OfficerWorkspacePage() {
                         Similar reports at this place ({cluster.members.length} nearby)
                       </h3>
                       <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
-                        Within {cluster.category === "manhole" ? "30m" : cluster.category === "road_damage" ? "60m" : cluster.category === "garbage" ? "100m" : "200m"}
+                        Within {["manhole", "open_drain"].includes(cluster.category) ? "30m" : cluster.category === "road_damage" ? "60m" : cluster.category === "garbage" ? "100m" : "200m"}
                       </span>
                     </div>
 
                     <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
                       {cluster.members.map((m) => (
                         <div
-                          key={m.complaint_id}
+                          key={m.id}
                           style={{
                             padding: "12px",
                             borderRadius: "var(--radius-sm)",
@@ -1567,7 +1567,7 @@ export default function OfficerWorkspacePage() {
                               <span style={{ fontFamily: "var(--font-mono, monospace)", fontSize: "12px", fontWeight: 600 }}>
                                 {m.tracking_id}
                               </span>
-                              <StatusChip status={m.status as any} />
+                              <StatusChip status={m.status as Status} />
                             </div>
                             <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
                               {Math.round(m.distance_meters)} m away · {m.days_apart} day{m.days_apart === 1 ? "" : "s"} apart
