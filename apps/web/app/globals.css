@@ -746,3 +746,12 @@ input:where([type=checkbox], [type=radio]) {
     transition-duration: 0.01ms !important;
   }
 }
+
+.demo-notice {
+  background: var(--priority-medium-bg);
+  color: var(--text-primary);
+  text-align: center;
+  font-size: .875rem;
+  line-height: 1.5;
+  padding: var(--sp-2) var(--sp-4);
+}

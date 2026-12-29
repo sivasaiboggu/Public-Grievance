@@ -38,7 +38,9 @@ def send_email(
     self, to_email: str, subject: str, body_text: str, html_content: str | None = None
 ) -> bool:
     settings = get_settings()
-    logger.info("Sending email to %s: %s", to_email, subject)
+    if settings.mail_backend == "disabled":
+        return False
+    logger.info("Dispatching transactional email")
 
     if settings.mail_backend == "console":
         print("\n--- [MAIL CONSOLE] ---")

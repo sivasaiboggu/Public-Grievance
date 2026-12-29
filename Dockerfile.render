@@ -1,0 +1,32 @@
+# Disposable public demo. No private uploads, seed accounts or external database.
+FROM node:24-bookworm-slim AS web
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+RUN npm install --global pnpm@11.25.0
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/web/package.json ./apps/web/package.json
+COPY apps/mobile/package.json ./apps/mobile/package.json
+COPY packages/api-client ./packages/api-client
+RUN pnpm install --frozen-lockfile --filter @grievancegrid/web...
+COPY apps/web ./apps/web
+ENV NEXT_PUBLIC_DISPOSABLE_DEMO=1
+RUN pnpm --filter @grievancegrid/web build --webpack && rm -rf apps/web/.next/cache
+
+FROM python:3.13-slim-bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends libstdc++6 && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1 PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
+    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NODE_ENV=production
+COPY --from=web /usr/local/bin/node /usr/local/bin/node
+COPY backend/pyproject.toml ./backend/
+COPY backend/app ./backend/app
+RUN node --version && python -m pip install --no-cache-dir ./backend
+COPY backend/migrations ./backend/migrations
+COPY backend/alembic.ini ./backend/
+COPY --from=web /app/ /app/
+COPY scripts/render-demo.sh scripts/render-demo.sh
+RUN useradd --create-home demo && mkdir -p backend/var apps/web/.next/cache && \
+    chown -R demo:demo backend/var apps/web/.next/cache
+USER demo
+EXPOSE 10000
+CMD ["bash", "scripts/render-demo.sh"]

@@ -112,3 +112,11 @@ For browser tests, use a separate migrated database whose name ends in `_test`. 
 | [ml](ml) | Data preparation, model fitting, export and verification |
 
 For contributions, read [the engineering guidelines](AGENTS.md) and [contribution guide](CONTRIBUTING.md). Keep resident data, model downloads, credentials and private uploads out of Git.
+
+## Disposable Render demo
+
+Use one **free Docker web service** from the repository root on `main`. Select `Dockerfile.render`, build context `.`, Singapore for an India-based audience and `/api/v1/config` as the HTTP health check. Leave the start command empty. The container starts the API on loopback and exposes the web portal on Render's assigned port. The web server proxies API requests to the local API.
+
+Use fictional information and a unique test password. The demo uses temporary SQLite and local photo storage. Accounts, reports and uploads can disappear when the instance sleeps, restarts or redeploys. No sample staff credentials are created. Email and password recovery are disabled. The service generates a fresh secret at startup unless a private `GG_SECRET_KEY` is supplied.
+
+This small configuration uses the compact text classifier, keyword suggestions and fallback similarity. The larger encoders and photo model are excluded from the image. For a local demonstration with the full models, follow the setup instructions above. Do not accept real municipal complaints on the disposable service.

@@ -24,6 +24,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta name="color-scheme" content="light" />
       </head>
       <body>
+        {process.env.NEXT_PUBLIC_DISPOSABLE_DEMO === "1" && (
+          <aside className="demo-notice" role="note">
+            Academic demo · Use fictional details and a unique test password. Accounts, reports and
+            photos can disappear after inactivity. Email delivery is off.
+          </aside>
+        )}
         {children}
         <Toaster position="top-right" />
       </body>
