@@ -80,7 +80,7 @@ def train(model, root):
         truth = y[test]
         metrics[name] = dict(
             threshold=threshold,
-            version="gg-frozen-1",
+            version="gg-pune-2",
             precision=precision_score(truth, pred, zero_division=0),
             recall=recall_score(truth, pred),
             f1=f1_score(truth, pred),
@@ -138,8 +138,8 @@ if __name__ == "__main__":
     parser.add_argument("--checkpoint", type=Path)
     parser.add_argument("--out", type=Path, default=Path("ml_assets/models"))
     args = parser.parse_args()
-    torch.set_num_threads(4)
-    net = backbone(args.checkpoint)
+    torch.set_num_threads(1)
+    net = backbone(args.checkpoint).to(memory_format=torch.channels_last)
     if args.train:
         train(net, args.train)
     export(net, args.out)

@@ -24,6 +24,20 @@ LABELS = dict(
 
 
 def sources(root):
+    with zipfile.ZipFile(root / "pune.zip") as archive:
+        for key in sorted(archive.namelist()):
+            if key.endswith("/"):
+                continue
+            _, task, result, _ = key.split("/")
+            if result not in ("yes", "no"):
+                raise ValueError(key)
+            label = {"garbage": "garbage", "pothole": "road_damage"}[task]
+            yield (
+                f"pune.zip/{key}",
+                label if result == "yes" else "other",
+                archive.read(key),
+            )
+
     for file in sorted((root / "irdid/images").glob("*/*.jpg")):
         yield str(file.relative_to(root)), LABELS[file.parent.name], file.read_bytes()
     for name, label, splits in [
@@ -65,16 +79,20 @@ def prepare(root):
                 conflicts.add(digest)
             continue
         try:
-            with Image.open(BytesIO(raw)) as im:
-                im = ImageOps.exif_transpose(im).convert("RGB")
-                if min(im.size) < 32 or not 0.2 <= im.width / im.height <= 5:
-                    counts["size"] += 1
-                    continue
-                hashes[digest] = (dhash(im), dhash(ImageOps.mirror(im)))
-                if not (cache / (digest + ".png")).exists():
-                    im.resize((224, 224), Image.Resampling.BILINEAR).save(
-                        cache / (digest + ".png"), compress_level=0
+            target = cache / (digest + ".png")
+            if not target.exists():
+                with Image.open(BytesIO(raw)) as im:
+                    if min(im.size) < 32 or not 0.2 <= im.width / im.height <= 5:
+                        counts["size"] += 1
+                        continue
+                    if key.startswith("pune.zip/"):
+                        im.draft("RGB", (448, 448))
+                    image = ImageOps.exif_transpose(im).convert("RGB")
+                    image.resize((224, 224), Image.Resampling.BILINEAR).save(
+                        target, compress_level=0
                     )
+            with Image.open(target) as im:
+                hashes[digest] = (dhash(im), dhash(ImageOps.mirror(im)))
         except OSError:
             counts["corrupt"] += 1
             continue

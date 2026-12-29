@@ -1,7 +1,8 @@
 {
-  "candidates": 1694,
-  "duplicate": 366,
-  "conflicting_labels": 1,
-  "kept": 1327,
-  "groups": 1156
+  "candidates": 6632,
+  "duplicate": 610,
+  "corrupt": 5,
+  "conflicting_labels": 46,
+  "kept": 5971,
+  "groups": 5634
 }

@@ -1,69 +1,69 @@
 {
   "pothole_road_damage": {
-    "threshold": 0.4,
-    "version": "gg-frozen-1",
-    "precision": 0.9583333333333334,
-    "recall": 0.9787234042553191,
-    "f1": 0.968421052631579,
+    "threshold": 0.5,
+    "version": "gg-pune-2",
+    "precision": 0.9183673469387755,
+    "recall": 0.9540636042402827,
+    "f1": 0.9358752166377816,
     "confusion": [
       [
-        168,
-        4
+        887,
+        24
       ],
       [
-        2,
-        92
+        13,
+        270
       ]
     ]
   },
   "garbage_dumping": {
-    "threshold": 0.45,
-    "version": "gg-frozen-1",
-    "precision": 0.9754098360655737,
-    "recall": 0.9916666666666667,
-    "f1": 0.9834710743801653,
+    "threshold": 0.6,
+    "version": "gg-pune-2",
+    "precision": 0.97265625,
+    "recall": 0.9540229885057471,
+    "f1": 0.9632495164410058,
     "confusion": [
       [
-        143,
-        3
+        926,
+        7
       ],
       [
-        1,
-        119
+        12,
+        249
       ]
     ]
   },
   "road_waterlogging": {
-    "threshold": 0.75,
-    "version": "gg-frozen-1",
-    "precision": 0.9411764705882353,
-    "recall": 0.8421052631578947,
-    "f1": 0.8888888888888888,
+    "threshold": 0.85,
+    "version": "gg-pune-2",
+    "precision": 0.9375,
+    "recall": 0.7894736842105263,
+    "f1": 0.8571428571428571,
     "confusion": [
       [
-        246,
+        1174,
         1
       ],
       [
-        3,
-        16
+        4,
+        15
       ]
     ]
   },
   "manhole_defect": {
-    "threshold": 0.4,
-    "version": "gg-frozen-1",
-    "precision": 0.9090909090909091,
-    "recall": 0.8333333333333334,
-    "f1": 0.8695652173913043,
+    "threshold": 0.75,
+    "version": "gg-pune-2",
+    "precision": 0.8888888888888888,
+    "recall": 0.7272727272727273,
+    "f1": 0.8,
     "confusion": [
       [
-        253,
+        1182,
         1
       ],
       [
-        2,
-        10
+        3,
+        8
       ]
     ]
   }

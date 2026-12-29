@@ -1,0 +1,32 @@
+{
+  "project_photos": {
+    "slide-1-road-damage.jpg": [],
+    "slide-2-garbage.jpg": [],
+    "slide-3-waterlogging.jpg": [],
+    "slide-4-manhole.jpg": [
+      "road_damage"
+    ]
+  },
+  "cleanup_page_53_garbage_before_after": [
+    [
+      0.9369,
+      0.0097
+    ],
+    [
+      0.5566,
+      0.7366
+    ],
+    [
+      0.9281,
+      0.6197
+    ],
+    [
+      0.8835,
+      0.4683
+    ],
+    [
+      0.5188,
+      0.7476
+    ]
+  ]
+}

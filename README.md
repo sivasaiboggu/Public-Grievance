@@ -59,18 +59,18 @@ Stop the earlier API process before restarting it. The export command rebuilds t
 
 ## Training results
 
-The [image manifest](ml/manifest.csv) has **1,327 images** after filtering. The 266 test images were held out from fitting and threshold selection. The application replayed all 266 through ONNX Runtime and reproduced the [recorded confusion matrices](ml/metrics.json).
+The [image manifest](ml/manifest.csv) contains **5,971 usable images** from four collections, including a mix of Pune fieldwork and public images. Of these, 3,583 were used for fitting, 1,194 for validation and 1,194 for testing. Exact duplicates were removed and visually related files were kept together.
 
 | Photo classifier | Positive test images | Precision | Recall | F1 |
 | --- | ---: | ---: | ---: | ---: |
-| Road damage | 94 | 95.8% | 97.9% | 96.8% |
-| Waste | 120 | 97.5% | 99.2% | 98.3% |
-| Waterlogging · pilot | 19 | 94.1% | 84.2% | 88.9% |
-| Open manhole · experimental | 12 | 90.9% | 83.3% | 87.0% |
+| Road damage | 283 | 91.8% | 95.4% | 93.6% |
+| Waste | 261 | 97.3% | 95.4% | 96.3% |
+| Waterlogging · pilot | 19 | 93.8% | 78.9% | 85.7% |
+| Open manhole · experimental | 11 | 88.9% | 72.7% | 80.0% |
 
-**External check.** On the four project photos, only the pothole image triggered the category assigned by the repository. The model missed construction debris and a waterlogged road, and flagged a manhole-cover photo as waste. The cover photo does not establish that a defect exists. Treat every photo suggestion as experimental. Photo scores do not set priority or change a resident's category.
+**Field checks tell a different story.** None of the four website photos triggered its intended category. The garbage score decreased in three of five published cleanup pairs. Do not use these models to decide that a repair is complete. See the [model card](docs/MODEL_CARD.md) and [raw results](ml/field_results.json).
 
-These results describe the selected datasets. Waste examples come from a different image source than most road examples, so background differences may make that task easier. Field performance on resident photos is unknown. See [data sources, limitations and reproduction instructions](docs/MODEL_CARD.md).
+The text classifiers use 15,217 cleaned Bengaluru descriptions. The compact classifier ships with the API. It suggests roads and waste at its validated thresholds. Residents can still report all four categories, with keyword support in five languages. See [data sources and training instructions](docs/INDIA_DATA.md).
 
 ## Checks
 
