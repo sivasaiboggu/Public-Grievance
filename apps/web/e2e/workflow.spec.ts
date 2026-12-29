@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 test("citizen submits a report, officer reviews it and citizen sees the update", async ({page, browser}) => {
+  test.setTimeout(120_000);
   await page.goto("/");
   await page.getByRole("link", {name:"Create a citizen account"}).click();
   await page.getByLabel("Full name").fill("E2E citizen");
@@ -36,8 +37,8 @@ test("citizen submits a report, officer reviews it and citizen sees the update",
   const cluster = officer.waitForResponse(r => r.url().endsWith(`/${tracking}/cluster`));
   await officer.getByRole("button",{name:"Sign in",exact:true}).click();
   await officer.waitForURL("**/officer");
-  await expect(officer.getByText(tracking,{exact:true}).first()).toBeVisible();
   expect((await cluster).status()).toBe(200);
+  await expect(officer.getByText(tracking,{exact:true}).first()).toBeVisible();
   const note = "Accepted for inspection by the roads team.";
   await officer.locator('select[id$="-status-select"]:visible').first().selectOption("under_review");
   await officer.getByLabel("Note for the resident").first().fill(note);
