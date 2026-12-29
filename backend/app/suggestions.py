@@ -65,7 +65,7 @@ def topic_hints(payload: TopicRequest, user: CurrentUser):
     return {"categories": suggest(payload.text), "enabled": True}
 
 
-def compare_photos(evidences: list[Evidence]) -> str | None:
+def compare_photos(evidences: list[Evidence], predictions=(), category=None) -> str | None:
     """Compare the latest field pair without assuming matching viewpoints or closure."""
     after = max(
         (ev for ev in evidences if ev.phase == "after"), key=lambda e: e.uploaded_at, default=None
@@ -81,6 +81,23 @@ def compare_photos(evidences: list[Evidence]) -> str | None:
         return "No comparable before photo. Inspect the field evidence manually."
     if dhash_distance(before.dhash, after.dhash) <= 6:
         return "The before and after photos look very similar. Check for reuse and verify the work."
+    model = CATEGORY_TO_MODEL.get(category)
+    if model:
+        pair = {}
+        for item in predictions:
+            if item.kind == "field_check" and item.model_name == model:
+                pair.setdefault(item.photo_id, item)
+        first, last = pair.get(before.id), pair.get(after.id)
+        if first and last and first.model_version == last.model_version:
+            try:
+                start = json.loads(first.output_json)["decision"]
+                end = json.loads(last.output_json)["decision"]
+            except (TypeError, KeyError, ValueError):
+                start = end = None
+            if end == "certain":
+                return "Experimental photo check still flags the reported issue in the after photo. Verify the location and inspect the work."
+            if start == "certain" and end == "none":
+                return "Experimental photo check flagged the issue only before work. A different camera angle can hide a defect. Verify the location and repair before closure."
     return "The photos differ. Check the location and confirm that the reported issue was fixed."
 
 
@@ -256,7 +273,11 @@ def get_report_suggestions(
 
     return {
         "disclaimer": "Suggestions come from software. You decide.",
-        "field_review": compare_photos(evidences) if settings.after_photo_check_enabled else None,
+        "field_review": compare_photos(
+            evidences, stored_preds if settings.photo_check_enabled else (), complaint.category
+        )
+        if settings.ml_enabled and settings.after_photo_check_enabled
+        else None,
         "primary_suggestion": primary_suggestion,
         "relevance_hint": relevance_hint,
         "same_photo_hint": same_photo_hint,
@@ -537,10 +558,18 @@ def recheck_report_ml(
     from app.storage import get_storage
 
     storage = get_storage()
+    settings = get_settings()
     checked = 0
     evidences = list(db.scalars(select(Evidence).where(Evidence.complaint_id == complaint.id)))
     for ev in evidences:
-        if ev.phase == "report":
+        if (
+            settings.ml_enabled
+            and settings.photo_check_enabled
+            and (
+                ev.phase == "report"
+                or (settings.after_photo_check_enabled and ev.phase in {"before", "after"})
+            )
+        ):
             try:
                 result = review_photo(db, complaint, ev, storage.get(ev.object_key))
             except Exception:
@@ -564,7 +593,7 @@ async def citizen_photo_preview(
 ) -> dict[str, Any]:
     """Ask residents to verify unclear evidence without steering their category choice."""
     # Enforce size limit
-    if not get_settings().citizen_photo_hint_enabled:
+    if not get_settings().ml_enabled or not get_settings().citizen_photo_hint_enabled:
         return {"hint": None, "suggested_category": None}
     content = await file.read(5 * 1024 * 1024 + 1)
     if len(content) > 5 * 1024 * 1024:

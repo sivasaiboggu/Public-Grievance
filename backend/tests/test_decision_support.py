@@ -90,6 +90,9 @@ def test_inline_evidence_and_mixed_predictions(client, account, db_factory, monk
         db.commit()
     response = client.get(f"/api/v1/reports/{report['id']}/suggestions", headers=officer)
     assert response.status_code == 200
+    assert (
+        client.post(f"/api/v1/reports/{report['id']}/recheck", headers=officer).status_code == 200
+    )
     predictions = response.json()["predictions"]
     assert any(p["kind"] == "photo_authenticity" for p in predictions)
     assert all(p["kind"] != "duplicate_match" for p in predictions)
@@ -114,3 +117,48 @@ def test_cluster_panel_and_separation(client, account):
     )
     assert response.status_code == 200
     assert not client.get(url, headers=officer).json()["is_clustered"]
+
+
+def test_local_language_topics():
+    assert suggest("सड़क में गड्ढे और कचरा") == ["garbage", "road_damage"]
+    assert suggest("വെള്ളക്കെട്ട്") == ["waterlogging"]
+    assert suggest("చెత్త") == ["garbage"]
+
+
+def test_resolution_cues_require_comparable_model_versions():
+    now = datetime.now(UTC)
+    before = SimpleNamespace(id="a", phase="before", uploaded_at=now, dhash="0000")
+    after = SimpleNamespace(id="b", phase="after", uploaded_at=now, dhash="ffff")
+    pair = [before, after]
+    records = [
+        SimpleNamespace(
+            photo_id=ev.id,
+            kind="field_check",
+            model_name="garbage_dumping",
+            model_version="2",
+            output_json='{"decision":"certain"}',
+        )
+        for ev in pair
+    ]
+    assert "still flags" in compare_photos(pair, records, "garbage")
+    records[1].output_json = '{"decision":"none"}'
+    assert "only before" in compare_photos(pair, records, "garbage")
+    records[1].model_version = "1"
+    assert "only before" not in compare_photos(pair, records, "garbage")
+    assert "only before" not in compare_photos(pair, records, "road_damage")
+
+
+def test_pune_export_requires_supported_threshold_version(tmp_path, monkeypatch):
+    path = tmp_path / "input.jpg"
+    Image.new("RGB", (128, 128)).save(path)
+    session = SimpleNamespace(run=lambda *_: [np.array([[0.91, 0.09, 0.11, 0.03]])])
+    config = {
+        name: {"threshold": 0.5, "version": "gg-pune-2"}
+        for name in vision.CATEGORY_TO_MODEL.values()
+    }
+    monkeypatch.setattr(vision, "get_onnx_session", lambda _: session)
+    monkeypatch.setattr(vision, "load_thresholds", lambda: config)
+    assert vision.run_photo_classification(path)["flagged_categories"] == ["road_damage"]
+    for item in config.values():
+        item["version"] = "unrecognised"
+    assert not vision.run_photo_classification(path)["models_available"]

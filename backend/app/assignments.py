@@ -278,7 +278,7 @@ def update_assignment_progress(
         raise HTTPException(403, "You can only update tasks assigned to you")
 
     complaint = db.get(Complaint, assignment.complaint_id)
-    if not complaint:
+    if not complaint or complaint.jurisdiction_id != user.jurisdiction_id:
         raise HTTPException(404, "Associated complaint not found")
 
     now = datetime.now(UTC)
@@ -367,7 +367,7 @@ def submit_field_task_progress(
         raise HTTPException(404, "Work order or assignment not found")
 
     complaint = db.get(Complaint, assignment.complaint_id)
-    if not complaint:
+    if not complaint or complaint.jurisdiction_id != user.jurisdiction_id:
         raise HTTPException(404, "Associated complaint not found")
 
     if user.role != Role.ADMIN and assignment.assigned_to_id != user.id:
@@ -410,6 +410,16 @@ def submit_field_task_progress(
             ev.dhash = compute_dhash(image)
         db.add(ev)
         db.flush()
+        settings = get_settings()
+        if (
+            settings.ml_enabled
+            and settings.after_photo_check_enabled
+            and settings.photo_check_enabled
+            and settings.analysis_state == "inline"
+        ):
+            from app.ml.review import review_photo
+
+            review_photo(db, complaint, ev, data)
         return ev
 
     # Rule: marking Fixed needs at least one after photo

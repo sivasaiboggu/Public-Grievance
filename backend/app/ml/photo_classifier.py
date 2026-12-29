@@ -184,7 +184,7 @@ def run_photo_classification(
         ver = config.get("version")
         if not isinstance(th, (float, int)) or not 0 < th < 1 or not ver:
             continue
-        if combined is not None and ver != "gg-frozen-1":
+        if combined is not None and ver not in ("gg-frozen-1", "gg-pune-2"):
             continue
         score = scores.get(m)
         if score is None and combined is None and fake_scores is None:

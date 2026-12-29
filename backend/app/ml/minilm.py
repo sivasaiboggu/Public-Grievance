@@ -8,11 +8,16 @@ class MiniLM:
         import onnxruntime as ort
 
         ort.disable_telemetry_events()
-        from tokenizers import Tokenizer, Truncation
+        from tokenizers import Tokenizer
 
         self.tokenizer = Tokenizer.from_file(str(directory / "tokenizer.json"))
-        self.tokenizer.truncation = Truncation(max_length=128)
-        self.tokenizer = self.tokenizer.compile()
+        if hasattr(self.tokenizer, "enable_truncation"):
+            self.tokenizer.enable_truncation(max_length=128)
+        else:
+            from tokenizers import Truncation
+
+            self.tokenizer.truncation = Truncation(max_length=128)
+            self.tokenizer = self.tokenizer.compile()
         options = ort.SessionOptions()
         options.intra_op_num_threads = 2
         self.session = ort.InferenceSession(

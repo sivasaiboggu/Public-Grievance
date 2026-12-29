@@ -4,7 +4,7 @@ GrievanceGrid helps residents report a damaged road, dumped waste, standing wate
 
 ## How a report moves through the system
 
-1. A resident describes the problem, marks a location and adds a photo if it is safe. The form can suggest categories. The resident chooses one issue per report and receives a tracking ID.
+1. A resident describes the problem, marks a location and adds a photo if it is safe. The form can suggest categories from a description. English and Hindi guidance is available on the landing page. The resident chooses one issue per report and receives a tracking ID.
 2. An officer checks the evidence, reviews possible duplicates and assigns work. Two residents can report the same incident without losing either report.
 3. The field team records progress and submits evidence. The system checks for reused photos and flags visually similar before-and-after pairs.
 4. An officer reviews the result and updates the resident's timeline. A completed work order alone cannot establish that the problem is resolved.
@@ -36,7 +36,7 @@ SQLite and local evidence storage are the development defaults. The web client f
 
 After a successful photo-model job, [GitHub Actions](https://github.com/sivasaiboggu/Public-Grievance/actions/workflows/ci.yml) provides a `civic-photo-model` artifact. Extract its two files into `ml_assets/models/` and install `python -m pip install -e './backend[vision,semantic]'` to use that export. Run `python ml/fetch.py` for the text encoder.
 
-For a local build, start with the trained classification heads and small English text model included in the repository. The following commands download the pretrained backbone and multilingual encoder. Model inference runs locally. Use a compatible x86-64 CPU for the quantized MiniLM model.
+For a local build, start with the trained classification heads and compact Bengaluru text model included in the repository. The following commands download the pretrained backbone and multilingual encoder. Model inference runs locally. Use a compatible x86-64 CPU for the quantized MiniLM model.
 
 ```sh
 # From the repository root with the Python environment active
@@ -52,10 +52,10 @@ Stop the earlier API process before restarting it. The export command rebuilds t
 | Feature | What the software actually does |
 | --- | --- |
 | Photo review | One frozen EfficientNet-B0 backbone feeds four independent binary classifiers. Several issues can be flagged in one image. Missing weights leave manual review available. |
-| Text suggestions | An English bag-of-words model and a small keyword list suggest categories. The resident confirms the choice. |
+| Text suggestions | A compact classifier trained on Bengaluru reports and multilingual keywords suggest categories. See the [training and validation notes](docs/INDIA_DATA.md). The resident confirms the choice. |
 | Duplicate review | MiniLM compares descriptions. Ranking uses text similarity (50%), category (15%), distance (20%) and time (15%). The default threshold is 0.70. Without the encoder, the system uses hashed word and character features. |
 | Priority | A rules engine explains the category hazard and deadline pressure. It does not learn from officer ratings. |
-| Evidence | Metadata and visual similarity provide review cues. Neither a hash nor a difference between two photos proves authenticity or successful repair. |
+| Evidence | Metadata, visual similarity and changes in the selected defect across field photos provide review cues. Neither a hash nor a difference between two photos proves authenticity or successful repair. |
 
 ## Training results
 

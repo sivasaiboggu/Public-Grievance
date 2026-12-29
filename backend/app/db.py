@@ -15,6 +15,9 @@ def make_engine(url: str):
     if url.startswith("sqlite:///./"):
         Path(url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
     options = {"check_same_thread": False} if url.startswith("sqlite") else {}
+    if url.startswith("postgresql"):
+        # Keep reloaded timestamps consistent with UTC values returned on submission.
+        options = {"options": "-c timezone=UTC"}
     engine = create_engine(url, connect_args=options, pool_pre_ping=True)
     if url.startswith("sqlite"):
 

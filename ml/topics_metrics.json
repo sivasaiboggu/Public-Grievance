@@ -1,0 +1,45 @@
+{
+  "road_damage": {
+    "precision": 0.8120805369127517,
+    "recall": 0.6505376344086021,
+    "f1-score": 0.7223880597014926,
+    "support": 744.0
+  },
+  "garbage": {
+    "precision": 0.8614718614718615,
+    "recall": 0.8045822102425876,
+    "f1-score": 0.8320557491289199,
+    "support": 742.0
+  },
+  "waterlogging": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 44.0
+  },
+  "open_drain": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
+    "support": 18.0
+  },
+  "other": {
+    "precision": 0.7525655644241733,
+    "recall": 0.882943143812709,
+    "f1-score": 0.8125577100646353,
+    "support": 1495.0
+  },
+  "accuracy": 0.7890239894840618,
+  "macro avg": {
+    "precision": 0.4852235925617573,
+    "recall": 0.46761259769277974,
+    "f1-score": 0.4734003037790096,
+    "support": 3043.0
+  },
+  "weighted avg": {
+    "precision": 0.7783389942455956,
+    "recall": 0.7890239894840618,
+    "f1-score": 0.7787104366803151,
+    "support": 3043.0
+  }
+}

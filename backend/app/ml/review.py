@@ -19,7 +19,7 @@ def review_photo(db, complaint, evidence, data):
     for name, prediction in result["predictions"].items():
         db.add(
             MLPrediction(
-                kind="photo_check",
+                kind="field_check" if evidence.phase in {"before", "after"} else "photo_check",
                 report_id=complaint.id,
                 photo_id=evidence.id,
                 model_name=name,
