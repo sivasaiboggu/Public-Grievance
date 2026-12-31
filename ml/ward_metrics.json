@@ -1,0 +1,152 @@
+{
+  "model": "Hashing word bigrams + SGD logistic",
+  "seed": 42,
+  "field": "NOT RUN",
+  "source": "Bengaluru only",
+  "folds": {
+    "validation": 3914,
+    "train": 7934,
+    "test": 3227
+  },
+  "counts": {
+    "other": 5331,
+    "street_light": 1210,
+    "road_damage": 3697,
+    "drainage": 390,
+    "garbage": 3678,
+    "waterlogging": 221,
+    "water_supply": 306,
+    "damaged_property": 154,
+    "open_drain": 88
+  },
+  "metrics": {
+    "road_damage": {
+      "threshold": 0.5,
+      "precision": 0.7086,
+      "recall": 0.8247,
+      "f1": 0.7623,
+      "confusion": [
+        [
+          2295,
+          236
+        ],
+        [
+          122,
+          574
+        ]
+      ]
+    },
+    "garbage": {
+      "threshold": 0.5,
+      "precision": 0.857,
+      "recall": 0.858,
+      "f1": 0.8575,
+      "confusion": [
+        [
+          2301,
+          116
+        ],
+        [
+          115,
+          695
+        ]
+      ]
+    },
+    "waterlogging": {
+      "threshold": 0.55,
+      "precision": 0.1591,
+      "recall": 0.1489,
+      "f1": 0.1538,
+      "confusion": [
+        [
+          3143,
+          37
+        ],
+        [
+          40,
+          7
+        ]
+      ]
+    },
+    "open_drain": {
+      "threshold": 0.2,
+      "precision": 0.1818,
+      "recall": 0.3529,
+      "f1": 0.24,
+      "confusion": [
+        [
+          3183,
+          27
+        ],
+        [
+          11,
+          6
+        ]
+      ]
+    },
+    "street_light": {
+      "threshold": 0.6,
+      "precision": 0.8471,
+      "recall": 0.7633,
+      "f1": 0.803,
+      "confusion": [
+        [
+          2905,
+          39
+        ],
+        [
+          67,
+          216
+        ]
+      ]
+    },
+    "water_supply": {
+      "threshold": 0.6,
+      "precision": 0.7083,
+      "recall": 0.8,
+      "f1": 0.7514,
+      "confusion": [
+        [
+          3114,
+          28
+        ],
+        [
+          17,
+          68
+        ]
+      ]
+    },
+    "drainage": {
+      "threshold": 0.7,
+      "precision": 0.4127,
+      "recall": 0.2955,
+      "f1": 0.3444,
+      "confusion": [
+        [
+          3102,
+          37
+        ],
+        [
+          62,
+          26
+        ]
+      ]
+    },
+    "damaged_property": {
+      "threshold": 0.65,
+      "precision": 0.4048,
+      "recall": 0.4474,
+      "f1": 0.425,
+      "confusion": [
+        [
+          3164,
+          25
+        ],
+        [
+          21,
+          17
+        ]
+      ]
+    }
+  }
+}

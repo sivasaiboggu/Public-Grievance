@@ -23,3 +23,7 @@ Production build and 23 Chromium checks passed. Citizen submission, officer revi
 ## Phase 4 · responsive web checks
 
 Six additional Chromium tests passed on the six role landing pages at eleven widths and heights of 360 and 844. These detect controls crossing the viewport outside scroll regions. They do not certify every dialog, overlap, physical screen or true 200% browser zoom. Both clients type-check. Mobile now reads the recorded deadline. Added a manifest link and public offline fallback. No report response, evidence or session is cached by the service worker. A form already open can keep its opted-in draft. Cold-start offline entry and native device testing remain open.
+
+## Phase 5 · India research run
+
+[Dataset audit, sources, splits and per-class results](DATASETS.md). Of 3,108 labelled RDD India photos, 2,755 survived similarity filtering. Trained four heads on frozen EfficientNet features using 3,501 training images out of 3,993. ONNX replay reproduced four test confusion matrices across 236 images. Every website probe triggered road damage, including all three non-road examples. Keep predictions disabled. The eight-category Bengaluru text benchmark retained 15,075 complaints across disjoint wards. GPU comparisons including IndicBERT fine-tuning and a trained resolution verifier remain outstanding. No independently labelled resolution pairs were available.

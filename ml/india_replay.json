@@ -1,0 +1,35 @@
+{
+  "test_images": 236,
+  "matrix_match": true,
+  "project_probes": {
+    "slide-1-road-damage.jpg": {
+      "expected": "road_damage",
+      "score": 0.98494,
+      "flagged": [
+        "road_damage"
+      ]
+    },
+    "slide-2-garbage.jpg": {
+      "expected": "garbage",
+      "score": 0.00054,
+      "flagged": [
+        "road_damage"
+      ]
+    },
+    "slide-3-waterlogging.jpg": {
+      "expected": "waterlogging",
+      "score": 0.00754,
+      "flagged": [
+        "road_damage"
+      ]
+    },
+    "slide-4-manhole.jpg": {
+      "expected": "open_drain",
+      "score": 0.00216,
+      "flagged": [
+        "road_damage"
+      ]
+    }
+  },
+  "field_validation": "NOT RUN"
+}

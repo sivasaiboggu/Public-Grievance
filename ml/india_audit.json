@@ -1,0 +1,32 @@
+{
+  "audit": {
+    "legacy_unavailable": 4733,
+    "legacy_restored": 1238,
+    "near_duplicates": 353,
+    "rdd_added": 2755,
+    "total": 3993
+  },
+  "folds": {
+    "train": {
+      "road_damage": 2982,
+      "other": 63,
+      "open_drain": 34,
+      "waterlogging": 57,
+      "garbage": 365
+    },
+    "validation": {
+      "road_damage": 83,
+      "other": 27,
+      "open_drain": 11,
+      "waterlogging": 19,
+      "garbage": 116
+    },
+    "test": {
+      "road_damage": 75,
+      "other": 12,
+      "open_drain": 11,
+      "waterlogging": 19,
+      "garbage": 119
+    }
+  }
+}

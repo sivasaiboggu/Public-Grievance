@@ -1,0 +1,20 @@
+{
+  "version": "india-research-1",
+  "heads_sha256": "59bbedabcc36011b4a88634c7b825c893ee5610b9f75d2485c87aa2ff13b2b0c",
+  "onnx_sha256": "29699e8cb8931e8dad34f50bfbe98464cc4745bfe2b1f1cd9d680761479b6017",
+  "classes": [
+    "road_damage",
+    "garbage",
+    "waterlogging",
+    "open_drain"
+  ],
+  "thresholds": [
+    0.25,
+    0.95,
+    0.9,
+    0.8
+  ],
+  "max_abs_delta": 4.172325134277344e-07,
+  "field": "NOT RUN",
+  "release": false
+}
