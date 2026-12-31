@@ -1,20 +1,21 @@
 @import "leaflet/dist/leaflet.css";
 
 :root {
+  --font-inter: 'Noto Sans Variable', 'Noto Sans Devanagari Variable', 'Noto Sans Telugu Variable', sans-serif;
   color-scheme: light;
 
   /* Civic Palette (Strict Light-Only) */
-  --bg-page: #F4F7FA;
-  --bg-surface: #FFFFFF;
+  --bg-page: var(--gg-bgPage);
+  --bg-surface: var(--gg-bgSurface);
   --bg-subtle: #E9EFF4;
-  --border: #D4DFE8;
+  --border: var(--gg-border);
   --border-focus: #14578A;
 
-  --text-ink: #102F50;
+  --text-ink: var(--gg-textInk);
   --text-muted: #5B5F66;
   --text-inverse: #FFFFFF;
 
-  --primary: #14578A;
+  --primary: var(--gg-primary);
   --primary-hover: #103F65;
   --primary-tint: #E8EEFC;
   --primary-text: #123F64;
@@ -46,8 +47,8 @@
 
   /* Radii */
   --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
   --radius-full: 9999px;
 
   /* Single Restrained Shadow */
@@ -754,4 +755,26 @@ input:where([type=checkbox], [type=radio]) {
   font-size: .875rem;
   line-height: 1.5;
   padding: var(--sp-2) var(--sp-4);
+}
+
+.public-sheet { max-width: 720px; margin: 5dvh auto; background: var(--bg-surface); border: 1px solid var(--border); border-top: 4px solid var(--primary); padding: clamp(20px,5vw,48px); display: grid; gap: 24px; }
+.public-sheet form,.public-sheet label { display: grid; gap: 12px; }
+.public-sheet nav { display: flex; flex-wrap: wrap; gap: 4px 16px; border-top: 1px solid var(--border); padding-top: 16px; text-transform: capitalize; }
+.public-sheet a,.public-sheet summary { color: var(--gg-link); min-height: 44px; line-height: 2; cursor: pointer; }
+.public-sheet input,.public-sheet button { min-height: 48px; width: 100%; }
+
+.account-intro { background: var(--primary); color: white; display: flex; flex-direction: column; justify-content: center; flex: 0 0 42%; padding: clamp(24px,5vw,88px); gap: 40px; border-top: 4px solid var(--gg-saffron); }
+.account-intro :is(h2,p,a,.brand-title span) { color: inherit; }
+.account-intro h2 { font-size: 2rem; line-height: 1.25; margin-bottom: 16px; }
+.account-intro p { margin-bottom: 24px; }
+.account-intro a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: 4px; }
+.account-intro .brand-wrap, .public-sheet .brand-wrap { flex-wrap: wrap; }
+.account-intro .brand-wrap small, .public-sheet .brand-wrap small { flex-basis: 100%; }
+.auth-split-wrapper:has(.account-intro) .mobile-only-wordmark { display: none; }
+.public-sheet input { padding: 8px 12px; border-radius: 4px; border: 1px solid var(--text-muted); font: inherit; min-width: 0; }
+@media(max-width: 840px){
+ .auth-split-wrapper:has(.account-intro) { display: block; height: auto; max-height: none; overflow: visible; }
+ .account-intro { padding: 12px 24px; }
+ .account-intro > div { display: none; }
+ .auth-split-wrapper:has(.account-intro) .auth-form-pane { height: auto; padding: 24px; }
 }

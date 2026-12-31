@@ -11,3 +11,7 @@ Baseline e820de9. See GAP_ANALYSIS.md for evidence. SQLite 53 passed, one PostGI
 Migration 0006 keeps existing catalog overrides. One appeal per case, written outcome, version checks, notifications and jurisdiction isolation. Server-provided transitions, editable wards, active categories, profile routing and pnpm lock only. Moved Expo styles and shared staff layouts out of pages. Further component extraction remains. Field validation takes precedence over enabling unqualified model predictions. Multilingual keyword hints work without weights.
 
 SQLite 58 passed and one skipped. PostGIS 59 passed. Ruff checks passed. API client 14 passed. Type checks passed. Chromium 15 passed and production build passed on the first workflow revision. Repeat after shared CSS and the final catalog changes.
+
+## Phase 2 · public screens reviewed
+
+[Home](screens/home1366.webp), [phone](screens/home390.webp), [sign-in](screens/sign-in390.webp) and [track](screens/track390.webp). First phone review showed wasted space above the login form. Replaced the photo carousel with a compact masthead, increased tracking input padding, stabilized notices and fixed text-size button names. Second Chromium review completed. No axe WCAG A/AA violations detected on home, tracking, sign in, sign up and help in that scan. No document overflow detected at the eleven specified widths on these five routes. This is not a manual accessibility certification. Public data projection test passed. English, Hindi and Telugu cover home guidance. Other pages and footer links still use English.

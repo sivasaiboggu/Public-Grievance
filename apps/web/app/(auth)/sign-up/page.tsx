@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Eye, EyeOff, AlertCircle } from "lucide-react";
 import { ApiError } from "@grievancegrid/api-client";
 import { Wordmark } from "../../../components/Wordmark";
-import { AuthPhotoPane } from "../../../components/AuthPhotoPane";
+import { AccountIntro } from "../../../components/AccountIntro";
 import { getApiClient } from "../../../lib/api";
 import { saveStoredAuth } from "../../../lib/auth";
 
@@ -78,8 +78,7 @@ export default function SignUpPage() {
 
   return (
     <div className="auth-split-wrapper">
-      {/* Left Column: Full-height Edge-to-Edge Street Photo Panel */}
-      <AuthPhotoPane />
+      <AccountIntro />
 
       {/* Right Column: Centered Form */}
       <div className="auth-form-pane">

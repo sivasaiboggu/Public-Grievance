@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import { Wordmark } from "../../../components/Wordmark";
-import { AuthPhotoPane } from "../../../components/AuthPhotoPane";
+import { AccountIntro } from "../../../components/AccountIntro";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -32,7 +32,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="auth-split-wrapper">
-      <AuthPhotoPane />
+      <AccountIntro />
 
       <div className="auth-form-pane">
         <div className="auth-form-card">

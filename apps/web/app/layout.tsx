@@ -1,3 +1,7 @@
+import palette from "../../../packages/api-client/src/palette.json";
+import "@fontsource-variable/noto-sans";
+import "@fontsource-variable/noto-sans-devanagari";
+import "@fontsource-variable/noto-sans-telugu";
 import type { Metadata, Viewport } from "next";
 import { Toaster } from "sonner";
 import "./globals.css";
@@ -21,12 +25,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <style>{":root{"+Object.entries(palette).map(([name,value])=>"--gg-"+name+":"+value+";").join("")+"}"}</style>
         <meta name="color-scheme" content="light" />
       </head>
       <body>
         {process.env.NEXT_PUBLIC_DISPOSABLE_DEMO === "1" && (
           <aside className="demo-notice" role="note">
-            Academic demo · Use fictional details and a unique test password. Accounts, reports and
+            Academic demonstration · Use fictional details and a unique test password. Accounts, reports and
             photos can disappear after inactivity. Email delivery is off.
           </aside>
         )}

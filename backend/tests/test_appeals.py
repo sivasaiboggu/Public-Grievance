@@ -81,3 +81,15 @@ def test_admin_catalog(client, account):
         ).status_code
         == 422
     )
+
+
+def test_public_projection(client, account):
+    c = submit(client, account())
+    public = client.get(API + "/public/track/" + c["tracking_id"].lower())
+    assert public.headers["cache-control"] == "no-store"
+    assert public.json() == {
+        "status": "submitted",
+        "timeline": [{"status": "submitted", "day": c["received_at"][:10]}],
+    }
+    assert client.get(API + "/public/counts").json() == {"total": 1, "open": 1, "resolved": 0}
+    assert client.get(API + "/public/track/invalid").status_code == 404

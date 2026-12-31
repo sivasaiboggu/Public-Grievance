@@ -20,6 +20,7 @@ from app.events import router as events_router
 from app.evidence import router as evidence_router
 from app.metrics import router as metrics_router
 from app.notifications import router as notifications_router
+from app.public import router as public_router
 from app.security import Database
 from app.senior import router as senior_router
 from app.suggestions import router as suggestions_router
@@ -142,6 +143,7 @@ def public_config(db: Database):
 
 
 app.include_router(appeal_router, prefix="/api/v1")
+app.include_router(public_router, prefix="/api/v1")
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(complaint_router, prefix="/api/v1")
 app.include_router(evidence_router, prefix="/api/v1")

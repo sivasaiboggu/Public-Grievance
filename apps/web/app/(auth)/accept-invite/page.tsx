@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
 import { Wordmark } from "../../../components/Wordmark";
-import { AuthPhotoPane } from "../../../components/AuthPhotoPane";
+import { AccountIntro } from "../../../components/AccountIntro";
 import { getRoleHomePath, getStoredAuth, saveStoredAuth } from "../../../lib/auth";
 
 function AcceptInviteForm() {
@@ -183,7 +183,7 @@ function AcceptInviteForm() {
 export default function AcceptInvitePage() {
   return (
     <div className="auth-split-wrapper">
-      <AuthPhotoPane />
+      <AccountIntro />
       <div className="auth-form-pane">
         <Suspense fallback={<div className="auth-form-card" style={{ padding: "32px", textAlign: "center" }}>Loading...</div>}>
           <AcceptInviteForm />

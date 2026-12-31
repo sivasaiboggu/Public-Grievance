@@ -13,6 +13,9 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource-variable/noto-sans": "^6.0.1",
+    "@fontsource-variable/noto-sans-devanagari": "^6.0.0",
+    "@fontsource-variable/noto-sans-telugu": "^6.0.0",
     "@grievancegrid/api-client": "workspace:*",
     "@microsoft/fetch-event-source": "^2.0.1",
     "@tanstack/react-table": "^9.3.1",
@@ -23,6 +26,7 @@
     "lucide-react": "^1.58.0",
     "motion": "^14.3.0",
     "next": "16.5.3",
+    "qrcode.react": "^4.2.0",
     "react": "19.2.3",
     "react-compare-slider": "^4.0.0",
     "react-dom": "19.2.3",

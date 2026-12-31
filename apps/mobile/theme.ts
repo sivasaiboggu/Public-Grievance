@@ -1,15 +1,12 @@
+import palette from "../../packages/api-client/src/palette.json";
 export const colors = {
-  bgPage: "#F4F7FA",
-  bgSurface: "#FFFFFF",
+  ...palette,
   bgSubtle: "#E9EFF4",
-  border: "#D4DFE8",
   borderFocus: "#14578A",
 
-  textInk: "#102F50",
   textMuted: "#5B5F66",
   textInverse: "#FFFFFF",
 
-  primary: "#14578A",
   primaryHover: "#103F65",
   primaryTint: "#E8EEFC",
   primaryText: "#123F64",
