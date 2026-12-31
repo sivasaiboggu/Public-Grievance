@@ -4,11 +4,11 @@
 
 - Keep a citizen complaint separate from a confirmed incident. Candidate links need an officer decision, a rationale, and a reversible audit trail.
 - Never fabricate AI output, accuracy, authenticity verdicts, priority scores, deadlines, coordinates, or municipal integrations. Show only real analysis states and route unavailable analysis to manual review.
-- All four supported categories remain available for manual reporting. Waterlogging is Pilot and manholes are Experimental for image suggestions.
+- All active categories remain available for manual reporting. Waterlogging is Pilot and manholes are Experimental for image suggestions.
 - Officers, not models, approve category, priority, routing, incident linking, field outcomes, and closure. Work completion never closes a linked complaint automatically.
 - Explain priority using a versioned rule rubric, its known inputs, missing information, configured deadline, and confirming officer. This is not an emergency-dispatch system.
 - Label demo data persistently. Maps, charts, and counts state whether they represent reports or confirmed incidents. Mark hotspots Exploratory with parameters and the low-reporting caveat.
-- Do not expose voice reporting, generated-image detection, automatic issue span extraction, learned priority, forecasting, GNNs, performance ratings, pgvector, or government-system integrations.
+- Voice input, optional translation, grounded portal help and labelled exploratory forecasting are permitted. Follow docs/MASTER_SPEC.md. No authenticity verdicts or automatic closure.
 
 ## Isolation architecture
 

@@ -1,3 +1,5 @@
+> Historical record. For current requirements and verified work see [master specification](MASTER_SPEC.md) and [progress](PROGRESS.md).
+
 # GrievanceGrid Machine Learning & Decision Support Architecture
 
 GrievanceGrid integrates machine learning and rule-based decision support strictly as an assistive layer for city officers. In accordance with the system's engineering guardrails, **software suggestions never alter category, priority, routing, or status automatically**. Every action requires explicit officer decision-making with a reversible audit trail.

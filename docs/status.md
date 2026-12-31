@@ -1,3 +1,5 @@
+> Historical record. For current requirements and verified work see [master specification](MASTER_SPEC.md) and [progress](PROGRESS.md).
+
 # First implementation status
 
 ## Included

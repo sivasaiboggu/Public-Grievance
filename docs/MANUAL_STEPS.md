@@ -1,3 +1,5 @@
+> Historical record. For current requirements and verified work see [master specification](MASTER_SPEC.md) and [progress](PROGRESS.md).
+
 # GrievanceGrid — Beginner Step-by-Step Manual
 
 This guide walks you through setting up, configuring, running, evaluating, and testing GrievanceGrid from scratch on a Windows machine.

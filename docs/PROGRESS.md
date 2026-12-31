@@ -1,15 +1,7 @@
-# Progress
+# Delivery log
 
-## Phase 0 — verification harness
+Read MASTER_SPEC.md first. Work from main. The existing free demo uses temporary storage.
 
-**Status:** Blocked — package registry installation incomplete
+## Phase 0 · audit complete
 
-**Current slice:** Repository governance, workspace conversion, and repeatable checks.
-
-**Acceptance criteria:** pnpm workspace; strict type, lint, test, build, guard, E2E, accessibility, responsive, and dependency checks; evidence log; truthful `NOT RUN` reporting.
-
-**Assumptions:** simulated municipality; English-only interface; mock API while FastAPI is unavailable; existing Next.js web stack retained; authentication redirect is configured only through an environment variable.
-
-**Blockers:** The supplied checkout has no `.git` directory, no installed Node dependencies, and no `pnpm-lock.yaml`. Small commits cannot be created until a Git repository is supplied or initialised by the project owner. The first package install exposed invalid `*` references to the local API package; these now use `workspace:*`. A repeated elevated `pnpm install` began fetching but did not complete and left no `node_modules` or lockfile; later package-manager activity again produced registry `EACCES` errors.
-
-**Next step:** Restore package-registry access, rerun `pnpm install`, then execute and document baseline checks.
+Baseline e820de9. See GAP_ANALYSIS.md for evidence. SQLite 53 passed, one PostGIS skip. Migrated PostgreSQL 17 with PostGIS 54 passed. API client 14 passed. Workspace type checks, production web build, Chromium 15 journeys/checks and Android Expo export passed. Docker, native hardware, WebKit, SMTP and GPU runs NOT RUN. No local GPU or Docker engine. Use the requested notebook path for training.

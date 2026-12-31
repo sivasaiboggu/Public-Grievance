@@ -1,3 +1,5 @@
+> Historical record. For current requirements and verified work see [master specification](MASTER_SPEC.md) and [progress](PROGRESS.md).
+
 # Verification log
 
 ## 2026-10-17 — Phase 0 setup

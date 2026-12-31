@@ -1,3 +1,5 @@
+> Historical record. For current requirements and verified work see [master specification](MASTER_SPEC.md) and [progress](PROGRESS.md).
+
 # Project understanding
 
 GrievanceGrid is a civic-complaint prototype for four visible problems: road damage, garbage dumping, waterlogging, and missing or broken manhole covers. It serves citizens, field officers, coordinating officers, supervisors, appellate officers, senior authorities, and technical administrators. Citizens submit and track individual complaints. Officers confirm issues, explain priority, route work, review outcomes, respond, and decide appeals. Field officers update assigned work, including evidence that may need to sync later.

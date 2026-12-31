@@ -1,3 +1,5 @@
+> Historical record. For current requirements and verified work see [master specification](MASTER_SPEC.md) and [progress](PROGRESS.md).
+
 # GrievanceGrid — Release Verification Checklist
 
 This checklist verifies that GrievanceGrid meets all municipal engineering guardrails, truth rules, security protocols, and operational standards prior to production deployment.

@@ -1,3 +1,5 @@
+> Historical record. For current requirements and verified work see [master specification](MASTER_SPEC.md) and [progress](PROGRESS.md).
+
 # GrievanceGrid — Backend Needs for Senior Authority and Field Worker Roles
 
 This document specifies the exact missing API endpoints and schema requirements identified in Pass 4.
