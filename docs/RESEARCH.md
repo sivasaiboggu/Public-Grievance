@@ -58,3 +58,18 @@ before,after,resolved,site_id,split,independent_review,same_site
 ```
 
 Use relative image paths, an anonymized site key, a reviewed outcome of 0 or 1 and a split of train, validation or test. Both review and same-site fields must be yes. Require both outcomes in each fold. Keep all images from a site together. Run `python ml/resolution_pairs.py` to train a pair classifier on frozen image features. It stops on missing labels, repeated photos or overlapping sites. Run `python -m pytest -q ml/test_resolution_pairs.py` to check these safeguards. The project lacks independent pairs. No resolution model has been trained or activated. Officers retain responsibility for closure.
+
+### Held-out ward results
+
+The [CPU IndicBERTv2 experiment](../ml/indic_wards.json) used the [same complaint folds](DATASETS.md#complaint-text) as the [hashed word benchmark](../ml/ward_metrics.json). The encoder stayed frozen. We trained eight independent logistic heads on 7,934 complaints and chose thresholds on 3,914 validation records. The 3,227 test complaints came from different wards. Only drainage improved. The updated weights remain private. Full encoder fine-tuning and independent multilingual evaluation are outstanding.
+
+| Category | Hashed word F1 | Frozen IndicBERTv2 F1 |
+| --- | ---: | ---: |
+| Road damage | 76.23% | 71.59% |
+| Garbage | 85.75% | 83.05% |
+| Waterlogging | 15.38% | 11.67% |
+| Open drain | 24.00% | 17.78% |
+| Street light | 80.30% | 76.57% |
+| Water supply | 75.14% | 71.86% |
+| Drainage | 34.44% | 42.42% |
+| Damaged property | 42.50% | 28.32% |

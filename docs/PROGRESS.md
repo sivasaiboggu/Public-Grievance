@@ -49,3 +49,5 @@ The SDK 57 compatibility check and local Android and iOS exports passed after de
 See [research notes](RESEARCH.md). The new development-only image path checks both asset hashes. Its four test confusion matrices matched via the backend. Unlabelled street views remain outside supervised training. The Sahaaya low-rating model failed its usefulness check. No reviewed photo pairs were available for resolution training. Eight resolution input checks passed. IndicBERTv2 loaded on CPU with the pinned tokenizer and completed a three-script forward and backward smoke test.
 
 SQLite passed 67 tests with one PostGIS test skipped. Chromium initially found three reason inputs crossing the mobile edge after duplicate suggestions loaded. The cards now wrap. The test waits for these fields before measuring. The web build and all 29 local Chromium tests passed on rerun.
+
+WebKit passed all 29 local tests. The CPU IndicBERTv2 benchmark completed on all 15,075 records. Drainage improved and seven categories regressed. Keep the experiment offline. Full Colab training is outstanding.
