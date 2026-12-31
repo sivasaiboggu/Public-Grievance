@@ -1,4 +1,6 @@
 "use client";
+import workspace from "../workspace.module.css";
+import WardEditor from "./WardEditor";
 
 import React, { useEffect, useState, useMemo } from "react";
 import {
@@ -426,14 +428,7 @@ export default function AdminControlCentre() {
     <PageContainer>
       {/* Page Title & Actions in Header */}
       <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-          marginBottom: "20px",
-          flexWrap: "wrap",
-          gap: "12px",
-        }}
+        className={workspace.tableHeader}
       >
         <div>
           <h1 style={{ fontSize: "1.5rem", fontWeight: 600, color: "var(--text-ink)", margin: 0 }}>
@@ -445,7 +440,7 @@ export default function AdminControlCentre() {
             </p>
           )}
         </div>
-        <div style={{ display: "flex", gap: "8px" }}>
+        <div className={workspace.actions}>
           <button
             type="button"
             className="btn-primary"
@@ -485,13 +480,7 @@ export default function AdminControlCentre() {
       >
         {/* Left Rail Navigation: Plain text, no card border, active marked by 2px left bar */}
         <aside
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: "2px",
-            padding: "0",
-            backgroundColor: "transparent",
-          }}
+          className={workspace.menuItem}
           aria-label="Admin navigation tabs"
         >
           <button
@@ -540,7 +529,7 @@ export default function AdminControlCentre() {
           >
             <Users size={16} />
             <span>
-              People <span style={{ color: "var(--text-muted)", fontSize: "0.8125rem" }}>({peopleTotal || people.length})</span>
+              People <span className={workspace.note}>({peopleTotal || people.length})</span>
             </span>
           </button>
 
@@ -566,7 +555,7 @@ export default function AdminControlCentre() {
           >
             <FolderCheck size={16} />
             <span>
-              Categories <span style={{ color: "var(--text-muted)", fontSize: "0.8125rem" }}>({categories.length})</span>
+              Categories <span className={workspace.note}>({categories.length})</span>
             </span>
           </button>
 
@@ -623,62 +612,55 @@ export default function AdminControlCentre() {
         <main style={{ minWidth: 0 }}>
           {/* TAB 1: OVERVIEW */}
           {activeTab === "overview" && (
-            <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+            <div className={workspace.sections}>
               {/* Four summary numbers in one row with hairlines */}
               <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-                  border: "1px solid var(--border)",
-                  borderRadius: "var(--radius-md)",
-                  backgroundColor: "var(--bg-surface)",
-                  overflow: "hidden",
-                }}
+                className={workspace.cards}
               >
-                <div style={{ padding: "18px 20px" }}>
-                  <span style={{ fontSize: "0.8rem", color: "var(--text-muted)", fontWeight: 500 }}>
+                <div className={workspace.stat}>
+                  <span className={workspace.statName}>
                     Staff
                   </span>
-                  <div style={{ fontSize: "1.75rem", fontWeight: 600, color: "var(--text-ink)", margin: "4px 0", fontVariantNumeric: "tabular-nums" }}>
+                  <div className={workspace.statValue}>
                     {overview?.active_staff_count ?? people.filter((p) => p.status === "active").length}
                   </div>
-                  <span style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
+                  <span className={workspace.statNote}>
                     active
                   </span>
                 </div>
 
-                <div style={{ padding: "18px 20px", borderLeft: "1px solid var(--border)" }}>
-                  <span style={{ fontSize: "0.8rem", color: "var(--text-muted)", fontWeight: 500 }}>
+                <div className={workspace.statDivider}>
+                  <span className={workspace.statName}>
                     Invites waiting
                   </span>
-                  <div style={{ fontSize: "1.75rem", fontWeight: 600, color: "var(--text-ink)", margin: "4px 0", fontVariantNumeric: "tabular-nums" }}>
+                  <div className={workspace.statValue}>
                     {overview?.pending_invites_count ?? people.filter((p) => p.status === "invited").length}
                   </div>
-                  <span style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
+                  <span className={workspace.statNote}>
                     waiting
                   </span>
                 </div>
 
-                <div style={{ padding: "18px 20px", borderLeft: "1px solid var(--border)" }}>
-                  <span style={{ fontSize: "0.8rem", color: "var(--text-muted)", fontWeight: 500 }}>
+                <div className={workspace.statDivider}>
+                  <span className={workspace.statName}>
                     Categories
                   </span>
-                  <div style={{ fontSize: "1.75rem", fontWeight: 600, color: "var(--text-ink)", margin: "4px 0", fontVariantNumeric: "tabular-nums" }}>
+                  <div className={workspace.statValue}>
                     {categories.length}
                   </div>
-                  <span style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
+                  <span className={workspace.statNote}>
                     active
                   </span>
                 </div>
 
-                <div style={{ padding: "18px 20px", borderLeft: "1px solid var(--border)" }}>
-                  <span style={{ fontSize: "0.8rem", color: "var(--text-muted)", fontWeight: 500 }}>
+                <div className={workspace.statDivider}>
+                  <span className={workspace.statName}>
                     Teams
                   </span>
-                  <div style={{ fontSize: "1.75rem", fontWeight: 600, color: "var(--text-ink)", margin: "4px 0", fontVariantNumeric: "tabular-nums" }}>
+                  <div className={workspace.statValue}>
                     {teams.length}
                   </div>
-                  <span style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
+                  <span className={workspace.statNote}>
                     active
                   </span>
                 </div>
@@ -693,7 +675,7 @@ export default function AdminControlCentre() {
                   backgroundColor: "var(--bg-surface)",
                 }}
               >
-                <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "14px" }}>
+                <div className={workspace.cardLabel}>
                   <AlertTriangle size={16} color="var(--primary)" />
                   <span style={{ fontSize: "0.95rem", fontWeight: 600, color: "var(--text-ink)" }}>
                     Needs attention
@@ -701,25 +683,17 @@ export default function AdminControlCentre() {
                 </div>
 
                 {overview?.needs_attention && overview.needs_attention.length > 0 ? (
-                  <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                  <div className={workspace.compactStack}>
                     {overview.needs_attention.map((item, idx) => (
                       <div
                         key={idx}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          padding: "10px 14px",
-                          borderRadius: "var(--radius-sm)",
-                          backgroundColor: "var(--bg-subtle)",
-                          gap: "12px",
-                        }}
+                        className={workspace.cardHeader}
                       >
                         <div>
-                          <div style={{ fontSize: "0.85rem", fontWeight: 500, color: "var(--text-ink)" }}>
+                          <div className={workspace.emphasis}>
                             {item.title}
                           </div>
-                          <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
+                          <div className={workspace.statNote}>
                             {item.subtitle}
                           </div>
                         </div>
@@ -755,8 +729,8 @@ export default function AdminControlCentre() {
 
           {/* TAB 2: PEOPLE */}
           {activeTab === "people" && (
-            <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
+            <div className={workspace.stack}>
+              <div className={workspace.sectionBar}>
                 <div>
                   <h2 style={{ fontSize: "1.1rem", fontWeight: 600, margin: 0, color: "var(--text-ink)" }}>
                     People
@@ -775,9 +749,9 @@ export default function AdminControlCentre() {
               </div>
 
               {/* Search & filters */}
-              <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+              <div className={workspace.filterBar}>
                 <div style={{ position: "relative", flex: 1, minWidth: "220px" }}>
-                  <Search size={14} style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)" }} />
+                  <Search size={14} className={workspace.searchIcon} />
                   <input
                     type="text"
                     placeholder="Search by name or email…"
@@ -799,18 +773,12 @@ export default function AdminControlCentre() {
                 <select
                   value={roleFilter}
                   onChange={(e) => setRoleFilter(e.target.value)}
-                  style={{
-                    height: "36px",
-                    fontSize: "0.8rem",
-                    padding: "0 10px",
-                    borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--border)",
-                    backgroundColor: "var(--bg-surface)",
-                  }}
+                  className={workspace.dropdown}
                 >
                   <option value="all">All roles</option>
                   <option value="gro">Officer</option>
                   <option value="field_officer">Field worker</option>
+                  <option value="appellate_officer">Appellate officer</option>
                   <option value="supervisor">Senior authority</option>
                   <option value="admin">Admin</option>
                 </select>
@@ -818,14 +786,7 @@ export default function AdminControlCentre() {
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  style={{
-                    height: "36px",
-                    fontSize: "0.8rem",
-                    padding: "0 10px",
-                    borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--border)",
-                    backgroundColor: "var(--bg-surface)",
-                  }}
+                  className={workspace.dropdown}
                 >
                   <option value="all">All statuses</option>
                   <option value="active">Active</option>
@@ -836,36 +797,31 @@ export default function AdminControlCentre() {
 
               {/* People Table */}
               <div
-                style={{
-                  border: "1px solid var(--border)",
-                  borderRadius: "var(--radius-md)",
-                  backgroundColor: "var(--bg-surface)",
-                  overflowX: "auto",
-                }}
+                className={workspace.tablePanel}
               >
-                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.825rem", textAlign: "left" }}>
+                <table className={workspace.dataTable}>
                   <thead>
-                    <tr style={{ borderBottom: "1px solid var(--border)", color: "var(--text-muted)" }}>
-                      <th style={{ padding: "10px 14px", fontWeight: 600 }}>Name</th>
-                      <th style={{ padding: "10px 14px", fontWeight: 600 }}>Role</th>
-                      <th style={{ padding: "10px 14px", fontWeight: 600 }}>Team</th>
-                      <th style={{ padding: "10px 14px", fontWeight: 600 }}>Last active</th>
-                      <th style={{ padding: "10px 14px", fontWeight: 600 }}>Open reports</th>
-                      <th style={{ padding: "10px 14px", fontWeight: 600 }}>Status</th>
-                      <th style={{ padding: "10px 14px", fontWeight: 600, textAlign: "right" }}>Actions</th>
+                    <tr className={workspace.dataHead}>
+                      <th className={workspace.headingCell}>Name</th>
+                      <th className={workspace.headingCell}>Role</th>
+                      <th className={workspace.headingCell}>Team</th>
+                      <th className={workspace.headingCell}>Last active</th>
+                      <th className={workspace.headingCell}>Open reports</th>
+                      <th className={workspace.headingCell}>Status</th>
+                      <th className={workspace.lastHeading}>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {people.map((u) => (
-                      <tr key={u.id} style={{ borderBottom: "1px solid var(--border)" }}>
-                        <td style={{ padding: "12px 14px" }}>
-                          <div style={{ fontWeight: 600, color: "var(--text-ink)" }}>{u.name}</div>
-                          <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>{u.email}</div>
+                      <tr key={u.id} className={workspace.rule}>
+                        <td className={workspace.bodyCell}>
+                          <div className={workspace.name}>{u.name}</div>
+                          <div className={workspace.statNote}>{u.email}</div>
                         </td>
-                        <td style={{ padding: "12px 14px" }}>
+                        <td className={workspace.bodyCell}>
                           {PLAIN_ROLE_LABELS[u.role] || u.role}
                         </td>
-                        <td style={{ padding: "12px 14px", color: "var(--text-muted)" }}>
+                        <td className={workspace.detailCell}>
                           {u.team_name || "–"}
                         </td>
                         <td style={{ padding: "12px 14px", color: "var(--text-muted)", fontSize: "0.78rem" }}>
@@ -874,7 +830,7 @@ export default function AdminControlCentre() {
                         <td style={{ padding: "12px 14px", color: "var(--text-ink)", fontWeight: 500, fontVariantNumeric: "tabular-nums" }}>
                           {(u.role === "gro" || u.role === "field_officer") ? (u.open_reports ?? 0) : "–"}
                         </td>
-                        <td style={{ padding: "12px 14px" }}>
+                        <td className={workspace.bodyCell}>
                           <span
                             style={{
                               padding: "2px 8px",
@@ -894,7 +850,7 @@ export default function AdminControlCentre() {
                             {u.status}
                           </span>
                         </td>
-                        <td style={{ padding: "12px 14px", textAlign: "right" }}>
+                        <td className={workspace.lastCell}>
                           <button
                             type="button"
                             onClick={() => handleToggleUser(u.id, u.status === "active")}
@@ -914,13 +870,13 @@ export default function AdminControlCentre() {
 
           {/* TAB 3: CATEGORIES */}
           {activeTab === "categories" && (
-            <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
+            <div className={workspace.stack}>
+              <div className={workspace.sectionBar}>
                 <div>
                   <h2 style={{ fontSize: "1.1rem", fontWeight: 600, margin: 0, color: "var(--text-ink)" }}>
                     Categories
                   </h2>
-                  <span style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>
+                  <span className={workspace.description}>
                     Service types available for citizen reporting and evidence requirements
                   </span>
                 </div>
@@ -938,31 +894,26 @@ export default function AdminControlCentre() {
 
               {/* Categories Table */}
               <div
-                style={{
-                  border: "1px solid var(--border)",
-                  borderRadius: "var(--radius-md)",
-                  backgroundColor: "var(--bg-surface)",
-                  overflowX: "auto",
-                }}
+                className={workspace.tablePanel}
               >
-                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.825rem", textAlign: "left" }}>
+                <table className={workspace.dataTable}>
                   <thead>
-                    <tr style={{ borderBottom: "1px solid var(--border)", color: "var(--text-muted)" }}>
-                      <th style={{ padding: "10px 14px", fontWeight: 600 }}>Category</th>
-                      <th style={{ padding: "10px 14px", fontWeight: 600 }}>Photo rule</th>
-                      <th style={{ padding: "10px 14px", fontWeight: 600 }}>Target time</th>
-                      <th style={{ padding: "10px 14px", fontWeight: 600 }}>Team</th>
-                      <th style={{ padding: "10px 14px", fontWeight: 600, textAlign: "right" }}>Status</th>
+                    <tr className={workspace.dataHead}>
+                      <th className={workspace.headingCell}>Category</th>
+                      <th className={workspace.headingCell}>Photo rule</th>
+                      <th className={workspace.headingCell}>Target time</th>
+                      <th className={workspace.headingCell}>Team</th>
+                      <th className={workspace.lastHeading}>Status</th>
                     </tr>
                   </thead>
                   <tbody>
                     {categories.map((c) => (
-                      <tr key={c.id} style={{ borderBottom: "1px solid var(--border)" }}>
-                        <td style={{ padding: "12px 14px" }}>
-                          <div style={{ fontWeight: 600, color: "var(--text-ink)" }}>{c.label}</div>
-                          <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>{c.description}</div>
+                      <tr key={c.id} className={workspace.rule}>
+                        <td className={workspace.bodyCell}>
+                          <div className={workspace.name}>{c.label}</div>
+                          <div className={workspace.statNote}>{c.description}</div>
                         </td>
-                        <td style={{ padding: "12px 14px" }}>
+                        <td className={workspace.bodyCell}>
                           <span
                             style={{
                               padding: "2px 8px",
@@ -982,13 +933,13 @@ export default function AdminControlCentre() {
                             {c.photo_rule ? c.photo_rule.charAt(0).toUpperCase() + c.photo_rule.slice(1) : "Optional"}
                           </span>
                         </td>
-                        <td style={{ padding: "12px 14px", color: "var(--text-muted)" }}>
+                        <td className={workspace.detailCell}>
                           {c.target_days || Math.round(c.target_hours / 24)} days
                         </td>
-                        <td style={{ padding: "12px 14px", color: "var(--text-muted)" }}>
+                        <td className={workspace.detailCell}>
                           {c.default_team_name || "–"}
                         </td>
-                        <td style={{ padding: "12px 14px", textAlign: "right" }}>
+                        <td className={workspace.lastCell}>
                           <button
                             type="button"
                             onClick={() => handleToggleCategory(c.id, c.active)}
@@ -1016,19 +967,19 @@ export default function AdminControlCentre() {
 
           {/* TAB 4: ACTIVITY (With defensive toList & filters) */}
           {activeTab === "activity" && (
-            <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
+            <div className={workspace.stack}>
+              <div className={workspace.sectionBar}>
                 <div>
                   <h2 style={{ fontSize: "1.1rem", fontWeight: 600, margin: 0, color: "var(--text-ink)" }}>
                     Activity history
                   </h2>
-                  <span style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>
+                  <span className={workspace.description}>
                     Audit log of administrative and supervisory events
                   </span>
                 </div>
 
                 {/* Filters by person and date */}
-                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                <div className={workspace.inlineActions}>
                   <input
                     type="text"
                     placeholder="Filter by person…"
@@ -1084,13 +1035,7 @@ export default function AdminControlCentre() {
                 </div>
               ) : (
                 <div
-                  style={{
-                    border: "1px solid var(--border)",
-                    borderRadius: "var(--radius-md)",
-                    backgroundColor: "var(--bg-surface)",
-                    display: "flex",
-                    flexDirection: "column",
-                  }}
+                  className={workspace.sidebar}
                 >
                   {filteredAuditLogs.map((log, idx) => (
                     <div
@@ -1105,7 +1050,7 @@ export default function AdminControlCentre() {
                       }}
                     >
                       <div>
-                        <div style={{ fontSize: "0.85rem", fontWeight: 500, color: "var(--text-ink)" }}>
+                        <div className={workspace.emphasis}>
                           <strong>{log.actor_name}</strong> performed <span>{log.action}</span> on {log.target_type}
                         </div>
                         {log.details && (
@@ -1126,11 +1071,11 @@ export default function AdminControlCentre() {
 
           {/* TAB 5: SETTINGS */}
           {activeTab === "settings" && (
-            <AdminSettingsPane
+            <><WardEditor/><AdminSettingsPane
               authToken={auth?.access_token}
               onNavigateToCategories={() => setActiveTab("categories")}
               suggestionSummary={suggestionSummary}
-            />
+            /></>
           )}
         </main>
       </div>
@@ -1138,29 +1083,12 @@ export default function AdminControlCentre() {
       {/* Slide-out Sheet: Add Staff Member */}
       {inviteSheetOpen && (
         <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            backgroundColor: "rgba(0,0,0,0.5)",
-            zIndex: 200,
-            display: "flex",
-            justifyContent: "flex-end",
-          }}
+          className={workspace.shade}
         >
           <div
-            style={{
-              width: "100%",
-              maxWidth: "440px",
-              height: "100%",
-              backgroundColor: "var(--bg-surface)",
-              padding: "28px",
-              display: "flex",
-              flexDirection: "column",
-              boxShadow: "-4px 0 20px rgba(0,0,0,0.15)",
-              overflowY: "auto",
-            }}
+            className={workspace.drawer}
           >
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
+            <div className={workspace.drawerHeading}>
               <h2 style={{ fontSize: "1.2rem", fontWeight: 600, margin: 0, color: "var(--text-ink)" }}>
                 Add staff member
               </h2>
@@ -1178,7 +1106,7 @@ export default function AdminControlCentre() {
               The staff member will receive a one-time invitation link valid for 72 hours where they set their password.
             </p>
 
-            <form onSubmit={handleSendInvite} style={{ display: "flex", flexDirection: "column", gap: "14px", flex: 1 }}>
+            <form onSubmit={handleSendInvite} className={workspace.drawerContent}>
               <div>
                 <label className="field-label" htmlFor="inv-name" style={{ fontSize: "0.8rem", marginBottom: "4px" }}>
                   Full name
@@ -1188,14 +1116,7 @@ export default function AdminControlCentre() {
                   value={inviteName}
                   onChange={(e) => setInviteName(e.target.value)}
                   required
-                  style={{
-                    width: "100%",
-                    padding: "8px 10px",
-                    fontSize: "0.85rem",
-                    borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--border)",
-                    boxSizing: "border-box",
-                  }}
+                  className={workspace.input}
                 />
               </div>
 
@@ -1209,14 +1130,7 @@ export default function AdminControlCentre() {
                   value={inviteEmail}
                   onChange={(e) => setInviteEmail(e.target.value)}
                   required
-                  style={{
-                    width: "100%",
-                    padding: "8px 10px",
-                    fontSize: "0.85rem",
-                    borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--border)",
-                    boxSizing: "border-box",
-                  }}
+                  className={workspace.input}
                 />
               </div>
 
@@ -1228,14 +1142,7 @@ export default function AdminControlCentre() {
                   id="inv-phone"
                   value={invitePhone}
                   onChange={(e) => setInvitePhone(e.target.value)}
-                  style={{
-                    width: "100%",
-                    padding: "8px 10px",
-                    fontSize: "0.85rem",
-                    borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--border)",
-                    boxSizing: "border-box",
-                  }}
+                  className={workspace.input}
                 />
               </div>
 
@@ -1247,17 +1154,11 @@ export default function AdminControlCentre() {
                   id="inv-role"
                   value={inviteRole}
                   onChange={(e) => setInviteRole(e.target.value)}
-                  style={{
-                    width: "100%",
-                    padding: "8px 10px",
-                    fontSize: "0.85rem",
-                    borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--border)",
-                    boxSizing: "border-box",
-                  }}
+                  className={workspace.input}
                 >
                   <option value="gro">Officer (Reviews reports and dispatches work)</option>
                   <option value="field_officer">Field worker (Carries out on-site repairs)</option>
+                  <option value="appellate_officer">Appellate officer</option>
                   <option value="supervisor">Senior authority (Monitors standards and wards)</option>
                   <option value="admin">Admin (Manages categories and people)</option>
                 </select>
@@ -1271,14 +1172,7 @@ export default function AdminControlCentre() {
                   id="inv-team"
                   value={inviteTeam}
                   onChange={(e) => setInviteTeam(e.target.value)}
-                  style={{
-                    width: "100%",
-                    padding: "8px 10px",
-                    fontSize: "0.85rem",
-                    borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--border)",
-                    boxSizing: "border-box",
-                  }}
+                  className={workspace.input}
                 >
                   <option value="">None (General)</option>
                   {teams.map((t) => (
@@ -1289,7 +1183,7 @@ export default function AdminControlCentre() {
                 </select>
               </div>
 
-              <div style={{ marginTop: "auto", display: "flex", gap: "10px", paddingTop: "16px" }}>
+              <div className={workspace.drawerActions}>
                 <button
                   type="button"
                   onClick={() => setInviteSheetOpen(false)}
@@ -1315,29 +1209,12 @@ export default function AdminControlCentre() {
       {/* Slide-out Sheet: Add Category */}
       {categorySheetOpen && (
         <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            backgroundColor: "rgba(0,0,0,0.5)",
-            zIndex: 200,
-            display: "flex",
-            justifyContent: "flex-end",
-          }}
+          className={workspace.shade}
         >
           <div
-            style={{
-              width: "100%",
-              maxWidth: "440px",
-              height: "100%",
-              backgroundColor: "var(--bg-surface)",
-              padding: "28px",
-              display: "flex",
-              flexDirection: "column",
-              boxShadow: "-4px 0 20px rgba(0,0,0,0.15)",
-              overflowY: "auto",
-            }}
+            className={workspace.drawer}
           >
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px" }}>
+            <div className={workspace.drawerHeading}>
               <h2 style={{ fontSize: "1.2rem", fontWeight: 600, margin: 0, color: "var(--text-ink)" }}>
                 Add category
               </h2>
@@ -1351,7 +1228,7 @@ export default function AdminControlCentre() {
               </button>
             </div>
 
-            <form onSubmit={handleAddCategory} style={{ display: "flex", flexDirection: "column", gap: "14px", flex: 1 }}>
+            <form onSubmit={handleAddCategory} className={workspace.drawerContent}>
               <div>
                 <label className="field-label" htmlFor="cat-name" style={{ fontSize: "0.8rem", marginBottom: "4px" }}>
                   Category name
@@ -1362,14 +1239,7 @@ export default function AdminControlCentre() {
                   onChange={(e) => setCatName(e.target.value)}
                   required
                   placeholder="e.g. Street lighting"
-                  style={{
-                    width: "100%",
-                    padding: "8px 10px",
-                    fontSize: "0.85rem",
-                    borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--border)",
-                    boxSizing: "border-box",
-                  }}
+                  className={workspace.input}
                 />
               </div>
 
@@ -1384,14 +1254,7 @@ export default function AdminControlCentre() {
                   onChange={(e) => setCatDesc(e.target.value)}
                   required
                   placeholder="Describe what residents can report under this category…"
-                  style={{
-                    width: "100%",
-                    padding: "8px 10px",
-                    fontSize: "0.85rem",
-                    borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--border)",
-                    boxSizing: "border-box",
-                  }}
+                  className={workspace.input}
                 />
               </div>
 
@@ -1404,14 +1267,7 @@ export default function AdminControlCentre() {
                   id="cat-photo-rule"
                   value={catPhotoRule}
                   onChange={(e) => setCatPhotoRule(e.target.value as "required" | "recommended" | "optional")}
-                  style={{
-                    width: "100%",
-                    padding: "8px 10px",
-                    fontSize: "0.85rem",
-                    borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--border)",
-                    boxSizing: "border-box",
-                  }}
+                  className={workspace.input}
                 >
                   <option value="required">Required (Resident must attach photo or state safety reason)</option>
                   <option value="recommended">Recommended (Suggested for faster verification)</option>
@@ -1430,14 +1286,7 @@ export default function AdminControlCentre() {
                   value={catHours}
                   onChange={(e) => setCatHours(Number(e.target.value))}
                   required
-                  style={{
-                    width: "100%",
-                    padding: "8px 10px",
-                    fontSize: "0.85rem",
-                    borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--border)",
-                    boxSizing: "border-box",
-                  }}
+                  className={workspace.input}
                 />
                 <span style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginTop: "4px", display: "block" }}>
                   Approx {Math.max(1, Math.round(catHours / 24))} day{Math.round(catHours / 24) > 1 ? "s" : ""}
@@ -1452,14 +1301,7 @@ export default function AdminControlCentre() {
                   id="cat-team"
                   value={catTeam}
                   onChange={(e) => setCatTeam(e.target.value)}
-                  style={{
-                    width: "100%",
-                    padding: "8px 10px",
-                    fontSize: "0.85rem",
-                    borderRadius: "var(--radius-sm)",
-                    border: "1px solid var(--border)",
-                    boxSizing: "border-box",
-                  }}
+                  className={workspace.input}
                 >
                   <option value="">No default team</option>
                   {teams.map((t) => (
@@ -1470,7 +1312,7 @@ export default function AdminControlCentre() {
                 </select>
               </div>
 
-              <div style={{ marginTop: "auto", display: "flex", gap: "10px", paddingTop: "16px" }}>
+              <div className={workspace.drawerActions}>
                 <button
                   type="button"
                   onClick={() => setCategorySheetOpen(false)}
@@ -1496,36 +1338,15 @@ export default function AdminControlCentre() {
       {/* Read-Only Complaint Modal Dialog */}
       {readOnlyComplaint && (
         <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            backgroundColor: "rgba(0,0,0,0.5)",
-            zIndex: 300,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: "16px",
-          }}
+          className={workspace.overlay}
           onClick={() => setReadOnlyComplaint(null)}
         >
           <div
-            style={{
-              backgroundColor: "var(--bg-surface)",
-              borderRadius: "var(--radius-md)",
-              maxWidth: "560px",
-              width: "100%",
-              maxHeight: "85vh",
-              overflowY: "auto",
-              padding: "24px",
-              boxShadow: "0 8px 30px rgba(0,0,0,0.18)",
-              display: "flex",
-              flexDirection: "column",
-              gap: "14px",
-            }}
+            className={workspace.modal}
             onClick={(e) => e.stopPropagation()}
           >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <div className={workspace.spread}>
+              <div className={workspace.controlLine}>
                 <span
                   style={{
                     fontFamily: "var(--font-mono, monospace)",
@@ -1558,32 +1379,23 @@ export default function AdminControlCentre() {
             </p>
 
             <div
-              style={{
-                backgroundColor: "var(--bg-subtle)",
-                borderRadius: "var(--radius-sm)",
-                padding: "12px 14px",
-                fontSize: "0.825rem",
-                display: "flex",
-                flexDirection: "column",
-                gap: "6px",
-                color: "var(--text-muted)",
-              }}
+              className={workspace.notice}
             >
               <div>
-                <strong style={{ color: "var(--text-ink)" }}>Location:</strong>{" "}
+                <strong className={workspace.strong}>Location:</strong>{" "}
                 {readOnlyComplaint.location_text}
               </div>
               <div>
-                <strong style={{ color: "var(--text-ink)" }}>Category:</strong>{" "}
+                <strong className={workspace.strong}>Category:</strong>{" "}
                 {readOnlyComplaint.category?.replace("_", " ")}
               </div>
               <div>
-                <strong style={{ color: "var(--text-ink)" }}>Received:</strong>{" "}
+                <strong className={workspace.strong}>Received:</strong>{" "}
                 {formatDateTime(readOnlyComplaint.received_at)}
               </div>
             </div>
 
-            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "8px" }}>
+            <div className={workspace.end}>
               <button
                 type="button"
                 onClick={() => setReadOnlyComplaint(null)}

@@ -5,7 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from app.config import get_settings
-from app.models import Category, ComplaintStatus
+from app.models import ComplaintStatus
 
 
 class Input(BaseModel):
@@ -111,7 +111,7 @@ class ComplaintCreate(Input):
     client_request_id: UUID
     title: str = Field(min_length=5, max_length=160)
     description: str = Field(min_length=20, max_length=5000)
-    category: Category | Literal["open_drain"]
+    category: str = Field(min_length=2, max_length=32)
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
     location_text: str = Field(min_length=5, max_length=240)
@@ -181,6 +181,9 @@ class ComplaintOut(Timestamped):
 
 
 class ComplaintDetail(ComplaintOut):
+    allowed_transitions: list[str]
+    appeal: dict | None = None
+    due_at: datetime | None = None
     events: list[EventOut]
     evidence: list[EvidenceOut]
     assigned_worker_id: str | None = None

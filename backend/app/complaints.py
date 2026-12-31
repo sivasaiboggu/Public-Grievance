@@ -1,20 +1,24 @@
 import hashlib
 import json
 import secrets
+from datetime import timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 
+from app.appeals import summary
 from app.config import get_settings
 from app.models import (
     Assignment,
+    CategoryRecord,
     Complaint,
     ComplaintStatus,
     Evidence,
     Role,
     StatusEvent,
+    SystemSetting,
     Team,
     User,
     now_utc,
@@ -29,35 +33,22 @@ TRANSITIONS = {
     "submitted": {"under_review"},
     "under_review": {"in_progress", "resolved", "rejected"},
     "in_progress": {"under_review", "resolved"},
-    "resolved": {"under_review"},
-    "rejected": {"under_review"},
+    "resolved": set(),
+    "rejected": set(),
 }
 
 
-def extract_area_name(location_text: str) -> str:
-    known_areas = [
-        "Fort Kochi",
-        "Mattancherry",
-        "Marine Drive",
-        "Edappally",
-        "Kaloor",
-        "Panampilly Nagar",
-        "Vyttila",
-        "Palarivattom",
-        "Kakkanad",
-        "Ernakulam South",
-        "Ernakulam North",
-        "Thrikkakara",
-    ]
-    for area in known_areas:
-        if area.lower() in location_text.lower():
-            return area
-    parts = location_text.split(",")
-    if parts and parts[0].strip():
-        first = parts[0].strip()
-        if len(first) <= 40:
-            return first
-    return "Central Ward"
+def extract_area_name(db, jurisdiction, location_text):
+    raw = db.scalar(select(SystemSetting.value).where(SystemSetting.key == "wards:" + jurisdiction))
+    wards = json.loads(raw or "[]")
+    return next(
+        (
+            ward
+            for ward in sorted(wards, key=len, reverse=True)
+            if ward.casefold() in location_text.casefold()
+        ),
+        None,
+    )
 
 
 def complaint_detail(db, complaint):
@@ -130,7 +121,13 @@ def complaint_detail(db, complaint):
     except Exception:
         complaint.cluster_count = 1
 
+    hours = db.scalar(
+        select(CategoryRecord.target_hours).where(CategoryRecord.code == complaint.category)
+    )
     return ComplaintDetail(
+        appeal=summary(db, complaint),
+        allowed_transitions=sorted(TRANSITIONS[complaint.status]),
+        due_at=complaint.received_at + timedelta(hours=hours) if hours else None,
         **ComplaintOut.model_validate(complaint).model_dump(),
         events=list(
             db.scalars(
@@ -167,14 +164,20 @@ def submit(data: ComplaintCreate, user: CurrentUser, db: Database):
     existing = existing_retry()
     if existing:
         return complaint_detail(db, existing)
+    if payload["category"] == "manhole":
+        payload["category"] = "open_drain"
+    if not db.scalar(
+        select(CategoryRecord.active).where(CategoryRecord.code == payload["category"])
+    ):
+        raise HTTPException(422, "Select an active report category")
     complaint = Complaint(
         **{k: v for k, v in payload.items() if k != "client_request_id"},
         client_request_id=request_id,
         request_hash=request_hash,
         citizen_id=user.id,
-        jurisdiction_id=get_settings().jurisdiction_id,
+        jurisdiction_id=user.jurisdiction_id,
         tracking_id=f"GG-{now_utc():%Y}-{secrets.token_hex(6).upper()}",
-        area_name=extract_area_name(data.location_text),
+        area_name=extract_area_name(db, user.jurisdiction_id, data.location_text),
     )
     db.add(complaint)
     try:
@@ -329,7 +332,7 @@ def set_status(tracking_id: str, data: StatusUpdate, user: CurrentUser, db: Data
     status_msg = {
         "under_review": f"Your report {complaint.tracking_id} is being reviewed.",
         "in_progress": f"Work has started on {complaint.tracking_id}.",
-        "resolved": f"Your report {complaint.tracking_id} is fixed. You can reopen it if it is not.",
+        "resolved": f"Your report {complaint.tracking_id} is fixed. You can appeal within 15 days.",
         "rejected": f"Your report {complaint.tracking_id} was not accepted.",
     }.get(data.status, f"Update on {complaint.tracking_id}.")
 

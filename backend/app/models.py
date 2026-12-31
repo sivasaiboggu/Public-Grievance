@@ -349,3 +349,16 @@ class PhotoSignal(Base):
     authenticity_level: Mapped[str] = mapped_column(String(30), default="none")  # none, look_closer
     reasons_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+
+
+class Appeal(Base):
+    __tablename__ = "appeals"
+    __table_args__ = (Index("ix_appeals_queue", "outcome", "filed_at"),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    complaint_id: Mapped[str] = mapped_column(ForeignKey("complaints.id"), unique=True)
+    reason: Mapped[str] = mapped_column(Text)
+    filed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
+    outcome: Mapped[str] = mapped_column(String(16), default="pending")
+    decision: Mapped[str | None] = mapped_column(Text)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decided_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"))

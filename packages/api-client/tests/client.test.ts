@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { ApiError, createClient, transitions } from "../src/index.ts";
+import { ApiError, createClient } from "../src/index.ts";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; });
@@ -34,6 +34,7 @@ test("multipart uploads do not set a broken content type", async () => {
   const form = new FormData(); form.append("file", new Blob(["test"]), "test.jpg");
   await createClient("http://localhost", "token").upload("GG-ID", form);
 });
-test("disposal cannot skip initial review in the client", () => {
-  assert.deepEqual(transitions.submitted, ["under_review"]);
+test("officer controls follow the server response", async () => {
+  globalThis.fetch = async () => new Response(JSON.stringify({allowed_transitions:["under_review"]}));
+  assert.deepEqual((await createClient("http://localhost").get("GG-ID")).allowed_transitions, ["under_review"]);
 });

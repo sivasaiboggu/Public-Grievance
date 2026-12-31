@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { Loader2, Search, Check, UserCheck } from "lucide-react";
 import {
-  transitions,
   type Detail,
   type Status,
 } from "@grievancegrid/api-client";
@@ -113,7 +112,7 @@ export function OfficerActionControls({
     }
   }, [workerComboboxOpen]);
 
-  const allowedTransitions = transitions[selected.status] || [];
+  const allowedTransitions = (selected.allowed_transitions ?? []);
 
   // Group workers into Matching Team vs Other People
   const matchingWorkers = useMemo(() => {

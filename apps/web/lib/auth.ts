@@ -33,6 +33,7 @@ export function getRoleHomePath(role: string): string {
       return "/officer";
     case "field_officer":
       return "/field";
+    case "appellate_officer": return "/appeals";
     case "supervisor":
       return "/senior";
     case "admin":

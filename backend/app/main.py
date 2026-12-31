@@ -8,8 +8,10 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from app.admin import router as admin_router
+from app.appeals import router as appeal_router
 from app.assignments import router as assignments_router
 from app.auth import router as auth_router
+from app.categories import list_active_categories
 from app.categories import router as categories_router
 from app.clustering import router as clustering_router
 from app.complaints import router as complaint_router
@@ -17,7 +19,6 @@ from app.config import get_settings
 from app.events import router as events_router
 from app.evidence import router as evidence_router
 from app.metrics import router as metrics_router
-from app.models import CATEGORY_LABELS
 from app.notifications import router as notifications_router
 from app.security import Database
 from app.senior import router as senior_router
@@ -130,16 +131,17 @@ def health_ready(db: Database):
 
 
 @app.get("/api/v1/config")
-def public_config():
+def public_config(db: Database):
     return {
         "jurisdiction_id": settings.jurisdiction_id,
         "jurisdiction_name": settings.jurisdiction_name,
-        "categories": [{"id": key, "label": label} for key, label in CATEGORY_LABELS.items()],
+        "categories": [{"id": c.code, "label": c.label} for c in list_active_categories(db)],
         "analysis_state": settings.analysis_state if settings.ml_enabled else "disabled",
         "notice": "GrievanceGrid Public Services Portal. Not an emergency service.",
     }
 
 
+app.include_router(appeal_router, prefix="/api/v1")
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(complaint_router, prefix="/api/v1")
 app.include_router(evidence_router, prefix="/api/v1")

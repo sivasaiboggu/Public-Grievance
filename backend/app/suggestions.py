@@ -59,10 +59,11 @@ class TopicRequest(BaseModel):
 
 
 @router.post("/topics")
-def topic_hints(payload: TopicRequest, user: CurrentUser):
+def topic_hints(payload: TopicRequest, user: CurrentUser, db: Database):
     if not get_settings().ml_enabled:
         return {"categories": [], "enabled": False}
-    return {"categories": suggest(payload.text), "enabled": True}
+    active = set(db.scalars(select(CategoryRecord.code).where(CategoryRecord.active.is_(True))))
+    return {"categories": sorted(active.intersection(suggest(payload.text))), "enabled": True}
 
 
 def compare_photos(evidences: list[Evidence], predictions=(), category=None) -> str | None:
@@ -709,8 +710,10 @@ def get_admin_suggestions_summary(
     looks_right = sum(1 for f in feedback_rows if f.feedback_choice == "right")
     not_right = sum(1 for f in feedback_rows if f.feedback_choice == "wrong")
 
+    from app.ml.incident_matcher import get_embedding_model
+
     def get_status(enabled: bool, has_model: bool) -> str:
-        if not enabled:
+        if not settings.ml_enabled or not enabled:
             return "Turned off"
         if not has_model:
             return "Not set up"
@@ -767,17 +770,27 @@ def get_admin_suggestions_summary(
     return {
         "master_enabled": settings.ml_enabled,
         "features": {
+            "topics": {
+                "name": "Category suggestions",
+                "status": "Keywords · trained models awaiting field evaluation"
+                if settings.ml_enabled
+                else "Turned off",
+            },
             "photo_check": {
                 "name": "Photo check",
                 "status": get_status(settings.photo_check_enabled, models_exist),
             },
             "duplicate_match": {
                 "name": "Possible duplicates",
-                "status": "Working" if settings.duplicate_match_enabled else "Turned off",
+                "status": ("MiniLM" if get_embedding_model() is not None else "Local word matching")
+                if settings.ml_enabled and settings.duplicate_match_enabled
+                else "Turned off",
             },
             "priority_suggestion": {
                 "name": "Suggested priority",
-                "status": "Working" if settings.priority_suggestion_enabled else "Turned off",
+                "status": "Working"
+                if settings.ml_enabled and settings.priority_suggestion_enabled
+                else "Turned off",
             },
             "citizen_photo_hint": {
                 "name": "Photo hint for residents",
@@ -786,7 +799,7 @@ def get_admin_suggestions_summary(
             "photo_authenticity": {
                 "name": "Check photos for edits",
                 "status": "Working"
-                if getattr(settings, "photo_authenticity_enabled", True)
+                if settings.ml_enabled and getattr(settings, "photo_authenticity_enabled", True)
                 else "Turned off",
             },
         },

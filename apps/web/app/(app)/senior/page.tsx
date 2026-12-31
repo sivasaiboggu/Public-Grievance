@@ -1,4 +1,5 @@
 "use client";
+import workspace from "../workspace.module.css";
 
 import React, { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
@@ -305,13 +306,7 @@ export default function SeniorDashboardPage() {
         }}
       >
         <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "flex-start",
-            flexWrap: "wrap",
-            gap: "12px",
-          }}
+          className={workspace.toolbar}
         >
           <div>
             <h1
@@ -417,13 +412,13 @@ export default function SeniorDashboardPage() {
       </div>
 
       {loading && !data ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+        <div className={workspace.sections}>
           <div className="skeleton" style={{ height: "100px", borderRadius: "var(--radius-md)" }} />
           <div className="skeleton" style={{ height: "260px", borderRadius: "var(--radius-md)" }} />
           <div className="skeleton" style={{ height: "200px", borderRadius: "var(--radius-md)" }} />
         </div>
       ) : data ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+        <div className={workspace.wideStack}>
           {/* 2. Needs Attention first (only if data supports it) */}
           {attentionItems.length > 0 && (
             <div
@@ -435,15 +430,7 @@ export default function SeniorDashboardPage() {
               }}
             >
               <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  fontSize: "0.85rem",
-                  fontWeight: 600,
-                  color: "var(--text-ink)",
-                  marginBottom: "8px",
-                }}
+                className={workspace.indicator}
               >
                 <AlertTriangle size={15} color="var(--priority-high, #C2540A)" />
                 <span>Needs attention</span>
@@ -477,22 +464,16 @@ export default function SeniorDashboardPage() {
             className="metrics-summary-row"
           >
             {/* Number 1: Received */}
-            <div style={{ padding: "18px 20px" }}>
-              <span style={{ fontSize: "0.8rem", color: "var(--text-muted)", fontWeight: 500 }}>
+            <div className={workspace.stat}>
+              <span className={workspace.statName}>
                 Reports received
               </span>
               <div
-                style={{
-                  fontSize: "1.75rem",
-                  fontWeight: 600,
-                  color: "var(--text-ink)",
-                  margin: "4px 0",
-                  fontVariantNumeric: "tabular-nums",
-                }}
+                className={workspace.statValue}
               >
                 {data.summary.received.value}
               </div>
-              <span style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
+              <span className={workspace.statNote}>
                 {data.summary.received.change != null && (
                   <span>
                     {data.summary.received.change >= 0
@@ -504,22 +485,16 @@ export default function SeniorDashboardPage() {
             </div>
 
             {/* Number 2: Fixed */}
-            <div style={{ padding: "18px 20px", borderLeft: "1px solid var(--border)" }}>
-              <span style={{ fontSize: "0.8rem", color: "var(--text-muted)", fontWeight: 500 }}>
+            <div className={workspace.statDivider}>
+              <span className={workspace.statName}>
                 Fixed
               </span>
               <div
-                style={{
-                  fontSize: "1.75rem",
-                  fontWeight: 600,
-                  color: "var(--text-ink)",
-                  margin: "4px 0",
-                  fontVariantNumeric: "tabular-nums",
-                }}
+                className={workspace.statValue}
               >
                 {data.summary.fixed.value}
               </div>
-              <span style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
+              <span className={workspace.statNote}>
                 {data.summary.fixed.change != null && (
                   <span>
                     {data.summary.fixed.change >= 0
@@ -531,8 +506,8 @@ export default function SeniorDashboardPage() {
             </div>
 
             {/* Number 3: Overdue */}
-            <div style={{ padding: "18px 20px", borderLeft: "1px solid var(--border)" }}>
-              <span style={{ fontSize: "0.8rem", color: "var(--text-muted)", fontWeight: 500 }}>
+            <div className={workspace.statDivider}>
+              <span className={workspace.statName}>
                 Overdue
               </span>
               <div
@@ -546,7 +521,7 @@ export default function SeniorDashboardPage() {
               >
                 {data.summary.overdue.value}
               </div>
-              <span style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
+              <span className={workspace.statNote}>
                 {data.summary.overdue.value === 0
                   ? "All open reports are on time"
                   : `${data.summary.overdue.value} past their due date`}
@@ -554,40 +529,28 @@ export default function SeniorDashboardPage() {
             </div>
 
             {/* Number 4: Average time to fix */}
-            <div style={{ padding: "18px 20px", borderLeft: "1px solid var(--border)" }}>
-              <span style={{ fontSize: "0.8rem", color: "var(--text-muted)", fontWeight: 500 }}>
+            <div className={workspace.statDivider}>
+              <span className={workspace.statName}>
                 Average time to fix
               </span>
               <div
-                style={{
-                  fontSize: "1.75rem",
-                  fontWeight: 600,
-                  color: "var(--text-ink)",
-                  margin: "4px 0",
-                  fontVariantNumeric: "tabular-nums",
-                }}
+                className={workspace.statValue}
               >
                 {formatDuration(data.summary.avg_fix_hours.value)}
               </div>
             </div>
 
             {/* Number 5: Answered on time */}
-            <div style={{ padding: "18px 20px", borderLeft: "1px solid var(--border)" }}>
-              <span style={{ fontSize: "0.8rem", color: "var(--text-muted)", fontWeight: 500 }}>
+            <div className={workspace.statDivider}>
+              <span className={workspace.statName}>
                 Answered on time
               </span>
               <div
-                style={{
-                  fontSize: "1.75rem",
-                  fontWeight: 600,
-                  color: "var(--text-ink)",
-                  margin: "4px 0",
-                  fontVariantNumeric: "tabular-nums",
-                }}
+                className={workspace.statValue}
               >
                 {onTimeMetrics.pct}%
               </div>
-              <span style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
+              <span className={workspace.statNote}>
                 {onTimeMetrics.totalOnTime} of {onTimeMetrics.totalFixed} within SLA
               </span>
             </div>
@@ -604,26 +567,16 @@ export default function SeniorDashboardPage() {
           >
             {/* Chart 1: New reports each day */}
             <div
-              style={{
-                border: "1px solid var(--border)",
-                borderRadius: "var(--radius-md)",
-                backgroundColor: "var(--bg-surface)",
-                padding: "18px",
-              }}
+              className={workspace.panel}
             >
               <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "baseline",
-                  marginBottom: "14px",
-                }}
+                className={workspace.panelTitle}
               >
-                <div style={{ display: "flex", alignItems: "baseline", gap: "8px" }}>
+                <div className={workspace.baseline}>
                   <h3 style={{ fontSize: "0.95rem", fontWeight: 600, margin: 0, color: "var(--text-ink)" }}>
                     New reports each day
                   </h3>
-                  <span style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
+                  <span className={workspace.statNote}>
                     last {periodDays} days
                   </span>
                 </div>
@@ -643,22 +596,22 @@ export default function SeniorDashboardPage() {
                   <table style={{ width: "100%", borderCollapse: "collapse" }}>
                     <thead>
                       <tr style={{ borderBottom: "1px solid var(--border)", textAlign: "left" }}>
-                        <th style={{ padding: "6px" }}>Date</th>
-                        <th style={{ padding: "6px", textAlign: "right" }}>Reports</th>
+                        <th className={workspace.compactCell}>Date</th>
+                        <th className={workspace.compactNumber}>Reports</th>
                       </tr>
                     </thead>
                     <tbody>
                       {data.daily_counts.map((d, i) => (
-                        <tr key={i} style={{ borderBottom: "1px solid var(--border)" }}>
-                          <td style={{ padding: "6px" }}>{d.full_date || d.date}</td>
-                          <td style={{ padding: "6px", textAlign: "right" }}>{d.reports}</td>
+                        <tr key={i} className={workspace.rule}>
+                          <td className={workspace.compactCell}>{d.full_date || d.date}</td>
+                          <td className={workspace.compactNumber}>{d.reports}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
               ) : (
-                <div style={{ width: "100%", height: "240px" }}>
+                <div className={workspace.chart}>
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={dailyCountsWithAvg} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
@@ -703,20 +656,15 @@ export default function SeniorDashboardPage() {
 
             {/* Chart 2: Reports by category */}
             <div
-              style={{
-                border: "1px solid var(--border)",
-                borderRadius: "var(--radius-md)",
-                backgroundColor: "var(--bg-surface)",
-                padding: "18px",
-              }}
+              className={workspace.panel}
             >
-              <div style={{ marginBottom: "14px" }}>
+              <div className={workspace.below}>
                 <h3 style={{ fontSize: "0.95rem", fontWeight: 600, margin: 0, color: "var(--text-ink)" }}>
                   Reports by category
                 </h3>
               </div>
 
-              <div style={{ width: "100%", height: "240px" }}>
+              <div className={workspace.chart}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     layout="vertical"
@@ -751,37 +699,27 @@ export default function SeniorDashboardPage() {
 
           {/* 5. Fixed on time (Stacked bar per category: on-time vs late) */}
           <div
-            style={{
-              border: "1px solid var(--border)",
-              borderRadius: "var(--radius-md)",
-              backgroundColor: "var(--bg-surface)",
-              padding: "18px",
-            }}
+            className={workspace.panel}
           >
             <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginBottom: "14px",
-              }}
+              className={workspace.sectionHeading}
             >
               <h3 style={{ fontSize: "0.95rem", fontWeight: 600, margin: 0, color: "var(--text-ink)" }}>
                 Fixed on time
               </h3>
-              <div style={{ display: "flex", gap: "14px", fontSize: "12px", color: "var(--text-muted)" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
+              <div className={workspace.legend}>
+                <div className={workspace.legendKey}>
                   <div style={{ width: "10px", height: "10px", backgroundColor: "#1e7a4c", borderRadius: "2px" }} />
                   <span>On time</span>
                 </div>
-                <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
+                <div className={workspace.legendKey}>
                   <div style={{ width: "10px", height: "10px", backgroundColor: "#c2540a", borderRadius: "2px" }} />
                   <span>Late</span>
                 </div>
               </div>
             </div>
 
-            <div style={{ width: "100%", height: "240px" }}>
+            <div className={workspace.chart}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={data.ontime_breakdown}
@@ -824,22 +762,17 @@ export default function SeniorDashboardPage() {
 
           {/* 6. Where most open reports are (Ranked list by Ward name with thin bar) */}
           <div
-            style={{
-              border: "1px solid var(--border)",
-              borderRadius: "var(--radius-md)",
-              backgroundColor: "var(--bg-surface)",
-              padding: "18px",
-            }}
+            className={workspace.panel}
           >
-            <div style={{ marginBottom: "14px" }}>
+            <div className={workspace.below}>
               <h3 style={{ fontSize: "0.95rem", fontWeight: 600, margin: 0, color: "var(--text-ink)" }}>
                 Where most open reports are
               </h3>
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+            <div className={workspace.flow}>
               {data.hotspots.map((h, i) => (
-                <div key={i} style={{ display: "flex", alignItems: "center", gap: "14px" }}>
+                <div key={i} className={workspace.tools}>
                   <span
                     style={{
                       width: "150px",
@@ -890,34 +823,25 @@ export default function SeniorDashboardPage() {
 
           {/* 7. Teams Table */}
           <div
-            style={{
-              border: "1px solid var(--border)",
-              borderRadius: "var(--radius-md)",
-              backgroundColor: "var(--bg-surface)",
-              padding: "18px",
-            }}
+            className={workspace.panel}
           >
-            <div style={{ marginBottom: "14px" }}>
+            <div className={workspace.below}>
               <h3 style={{ fontSize: "0.95rem", fontWeight: 600, margin: 0, color: "var(--text-ink)" }}>
                 Teams
               </h3>
             </div>
 
-            <div style={{ overflowX: "auto" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.825rem" }}>
+            <div className={workspace.tableScroll}>
+              <table className={workspace.table}>
                 <thead>
                   <tr
-                    style={{
-                      borderBottom: "1px solid var(--border)",
-                      color: "var(--text-muted)",
-                      textAlign: "left",
-                    }}
+                    className={workspace.headRow}
                   >
-                    <th style={{ padding: "8px 12px", fontWeight: 600 }}>Team</th>
-                    <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "right" }}>Open jobs</th>
-                    <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "right" }}>Fixed this period</th>
-                    <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "right" }}>Average time to fix</th>
-                    <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "right" }}>Overdue</th>
+                    <th className={workspace.headCell}>Team</th>
+                    <th className={workspace.headNumber}>Open jobs</th>
+                    <th className={workspace.headNumber}>Fixed this period</th>
+                    <th className={workspace.headNumber}>Average time to fix</th>
+                    <th className={workspace.headNumber}>Overdue</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -932,13 +856,13 @@ export default function SeniorDashboardPage() {
                       <td style={{ padding: "10px 12px", fontWeight: 600, color: "var(--text-ink)" }}>
                         {t.name}
                       </td>
-                      <td style={{ padding: "10px 12px", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+                      <td className={workspace.number}>
                         {t.open}
                       </td>
-                      <td style={{ padding: "10px 12px", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+                      <td className={workspace.number}>
                         {t.fixed}
                       </td>
-                      <td style={{ padding: "10px 12px", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+                      <td className={workspace.number}>
                         {t.avg_time || "No jobs yet"}
                       </td>
                       <td
@@ -961,34 +885,25 @@ export default function SeniorDashboardPage() {
 
           {/* 8. Waiting Longest (Top 8 oldest unresolved reports) */}
           <div
-            style={{
-              border: "1px solid var(--border)",
-              borderRadius: "var(--radius-md)",
-              backgroundColor: "var(--bg-surface)",
-              padding: "18px",
-            }}
+            className={workspace.panel}
           >
-            <div style={{ marginBottom: "14px" }}>
+            <div className={workspace.below}>
               <h3 style={{ fontSize: "0.95rem", fontWeight: 600, margin: 0, color: "var(--text-ink)" }}>
                 Waiting longest
               </h3>
             </div>
 
-            <div style={{ overflowX: "auto" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.825rem" }}>
+            <div className={workspace.tableScroll}>
+              <table className={workspace.table}>
                 <thead>
                   <tr
-                    style={{
-                      borderBottom: "1px solid var(--border)",
-                      color: "var(--text-muted)",
-                      textAlign: "left",
-                    }}
+                    className={workspace.headRow}
                   >
-                    <th style={{ padding: "8px 12px", fontWeight: 600 }}>Code</th>
-                    <th style={{ padding: "8px 12px", fontWeight: 600 }}>Title</th>
-                    <th style={{ padding: "8px 12px", fontWeight: 600 }}>Area</th>
-                    <th style={{ padding: "8px 12px", fontWeight: 600 }}>Received</th>
-                    <th style={{ padding: "8px 12px", fontWeight: 600, textAlign: "right" }}>Status</th>
+                    <th className={workspace.headCell}>Code</th>
+                    <th className={workspace.headCell}>Title</th>
+                    <th className={workspace.headCell}>Area</th>
+                    <th className={workspace.headCell}>Received</th>
+                    <th className={workspace.headNumber}>Status</th>
                   </tr>
                 </thead>
                 <tbody>

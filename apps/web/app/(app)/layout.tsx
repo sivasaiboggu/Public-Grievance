@@ -14,6 +14,7 @@ const ROLE_PREFIXES: Record<string, string[]> = {
   citizen: ["/citizen"],
   gro: ["/officer"],
   field_officer: ["/field"],
+  appellate_officer: ["/appeals"],
   supervisor: ["/senior"],
   admin: ["/admin"],
 };
@@ -38,7 +39,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     const allowedPrefixes = ROLE_PREFIXES[userRole] || [];
 
     // Verify if active path is permitted for this role
-    const isAllowed = allowedPrefixes.some((prefix) => pathname.startsWith(prefix));
+    const isAllowed = pathname === "/profile" || allowedPrefixes.some((prefix) => pathname.startsWith(prefix));
 
     if (!isAllowed) {
       // Wrong role! Redirect to role's designated home

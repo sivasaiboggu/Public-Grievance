@@ -1,4 +1,5 @@
 "use client";
+import workspace from "../workspace.module.css";
 
 import React, { useEffect, useState, useRef, useMemo } from "react";
 import {
@@ -273,8 +274,8 @@ export default function FieldOperationsPage() {
 
   // Action Buttons Component
   const ActionButtons = () => (
-    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-      <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+    <div className={workspace.group}>
+      <div className={workspace.filterBar}>
         {selected?.status !== "in_progress" && selected?.status !== "resolved" && (
           <button
             type="button"
@@ -311,7 +312,7 @@ export default function FieldOperationsPage() {
       </div>
 
       {!canMarkFixed && selected?.status !== "resolved" && (
-        <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
+        <span className={workspace.secondary}>
           Add an after photo to finish this job.
         </span>
       )}
@@ -319,17 +320,10 @@ export default function FieldOperationsPage() {
   );
 
   return (
-    <div style={{ height: "calc(100dvh - var(--header-height, 56px))", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+    <div className={workspace.queueShell}>
       {/* Title Bar aligned to shared container */}
       <div
-        style={{
-          width: "100%",
-          maxWidth: "var(--shell-max, 1280px)",
-          margin: "0 auto",
-          padding: "16px 24px 12px",
-          boxSizing: "border-box",
-          flexShrink: 0,
-        }}
+        className={workspace.shellHeading}
       >
         {(() => {
           const workerName = displayName(auth?.user?.name);
@@ -353,7 +347,7 @@ export default function FieldOperationsPage() {
               >
                 {greeting}
               </h1>
-              <p style={{ margin: "4px 0 0", fontSize: "14px", color: "var(--text-muted)" }}>
+              <p className={workspace.subtitle}>
                 {liveSentence}
               </p>
             </div>
@@ -531,21 +525,16 @@ export default function FieldOperationsPage() {
           </div>
 
           {!selected ? (
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", color: "var(--text-muted)" }}>
+            <div className={workspace.centered}>
               Select a job to view instructions and start work.
             </div>
           ) : (
             <>
               {/* 1. Header: code, status, title, area */}
               <div>
-                <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "6px" }}>
+                <div className={workspace.detailTitle}>
                   <span
-                    style={{
-                      fontFamily: "var(--font-mono, monospace)",
-                      fontSize: "14px",
-                      fontWeight: 600,
-                      color: "var(--text-muted)",
-                    }}
+                    className={workspace.reference}
                   >
                     {selected.tracking_id}
                   </span>
@@ -565,30 +554,22 @@ export default function FieldOperationsPage() {
                   {selected.title}
                 </h2>
 
-                <div style={{ fontSize: "13px", color: "var(--text-muted)" }}>
+                <div className={workspace.muted}>
                   {selected.area_name || selected.location_text}
                 </div>
               </div>
 
               {/* 2. Directions button beside address */}
               <div
-                style={{
-                  borderTop: "1px solid var(--border-subtle)",
-                  paddingTop: "16px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: "12px",
-                  flexWrap: "wrap",
-                }}
+                className={workspace.sectionRow}
               >
-                <div style={{ display: "flex", alignItems: "baseline", gap: "6px", flex: 1, minWidth: "240px" }}>
-                  <MapPin size={16} color="var(--primary)" style={{ flexShrink: 0 }} />
+                <div className={workspace.labelValue}>
+                  <MapPin size={16} color="var(--primary)" className={workspace.fixedIcon} />
                   <div>
-                    <div style={{ fontSize: "14px", fontWeight: 500, color: "var(--text-ink)" }}>
+                    <div className={workspace.value}>
                       {selected.location_text}
                     </div>
-                    <div style={{ fontSize: "12px", color: "var(--text-muted)" }}>
+                    <div className={workspace.secondary}>
                       {selected.latitude.toFixed(4)}° N, {selected.longitude.toFixed(4)}° E
                     </div>
                   </div>
@@ -616,7 +597,7 @@ export default function FieldOperationsPage() {
               </div>
 
               {/* 3. What the resident wrote (collapsed to 3 lines with Show more) */}
-              <div style={{ borderTop: "1px solid var(--border-subtle)", paddingTop: "16px" }}>
+              <div className={workspace.separator}>
                 <h3 style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-muted)", margin: "0 0 6px" }}>
                   What the resident wrote
                 </h3>
@@ -669,30 +650,19 @@ export default function FieldOperationsPage() {
               )}
 
               {/* 4. Photos: Two equal slots 'Before' and 'After' */}
-              <div style={{ borderTop: "1px solid var(--border-subtle)", paddingTop: "16px" }}>
+              <div className={workspace.separator}>
                 <h3 style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-muted)", margin: "0 0 12px" }}>
                   Photos
                 </h3>
 
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
+                <div className={workspace.pair}>
                   {/* Before Photo Slot */}
                   <div>
-                    <div style={{ fontSize: "12px", fontWeight: 600, marginBottom: "6px" }}>
+                    <div className={workspace.photoLabel}>
                       Before photo
                     </div>
                     <div
-                      style={{
-                        height: "140px",
-                        border: "2px dashed var(--border)",
-                        borderRadius: "var(--radius-md)",
-                        backgroundColor: "var(--bg-subtle)",
-                        display: "flex",
-                        flexDirection: "column",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        position: "relative",
-                        overflow: "hidden",
-                      }}
+                      className={workspace.photoBox}
                     >
                       <input
                         ref={beforeInputRef}
@@ -700,7 +670,7 @@ export default function FieldOperationsPage() {
                         accept="image/*"
                         capture="environment"
                         onChange={(e) => handlePhotoSelect(e, "before")}
-                        style={{ display: "none" }}
+                        className={workspace.hidden}
                       />
 
                       {beforeSlot.compressing ? (
@@ -711,16 +681,10 @@ export default function FieldOperationsPage() {
                           <img
                             src={beforeSlot.previewUrl}
                             alt="Before preview"
-                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                            className={workspace.preview}
                           />
                           <div
-                            style={{
-                              position: "absolute",
-                              bottom: 6,
-                              right: 6,
-                              display: "flex",
-                              gap: "6px",
-                            }}
+                            className={workspace.photoAction}
                           >
                             <button
                               type="button"
@@ -741,29 +705,18 @@ export default function FieldOperationsPage() {
                           </div>
                         </>
                       ) : hasExistingBeforePhoto ? (
-                        <div style={{ textAlign: "center", color: "var(--success)" }}>
+                        <div className={workspace.done}>
                           <CheckCircle2 size={24} style={{ margin: "0 auto 4px" }} />
-                          <span style={{ fontSize: "12px", fontWeight: 500 }}>Photo attached</span>
+                          <span className={workspace.smallLabel}>Photo attached</span>
                         </div>
                       ) : (
                         <button
                           type="button"
                           onClick={() => beforeInputRef.current?.click()}
-                          style={{
-                            background: "none",
-                            border: "none",
-                            cursor: "pointer",
-                            display: "flex",
-                            flexDirection: "column",
-                            alignItems: "center",
-                            gap: "6px",
-                            color: "var(--text-muted)",
-                            minHeight: "44px",
-                            justifyContent: "center",
-                          }}
+                          className={workspace.photoButton}
                         >
                           <Camera size={22} />
-                          <span style={{ fontSize: "12px", fontWeight: 500 }}>Add photo</span>
+                          <span className={workspace.smallLabel}>Add photo</span>
                         </button>
                       )}
                     </div>
@@ -771,22 +724,11 @@ export default function FieldOperationsPage() {
 
                   {/* After Photo Slot */}
                   <div>
-                    <div style={{ fontSize: "12px", fontWeight: 600, marginBottom: "6px" }}>
+                    <div className={workspace.photoLabel}>
                       After photo <span style={{ color: "var(--primary)" }}>*</span>
                     </div>
                     <div
-                      style={{
-                        height: "140px",
-                        border: "2px dashed var(--border)",
-                        borderRadius: "var(--radius-md)",
-                        backgroundColor: "var(--bg-subtle)",
-                        display: "flex",
-                        flexDirection: "column",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        position: "relative",
-                        overflow: "hidden",
-                      }}
+                      className={workspace.photoBox}
                     >
                       <input
                         ref={afterInputRef}
@@ -794,7 +736,7 @@ export default function FieldOperationsPage() {
                         accept="image/*"
                         capture="environment"
                         onChange={(e) => handlePhotoSelect(e, "after")}
-                        style={{ display: "none" }}
+                        className={workspace.hidden}
                       />
 
                       {afterSlot.compressing ? (
@@ -805,16 +747,10 @@ export default function FieldOperationsPage() {
                           <img
                             src={afterSlot.previewUrl}
                             alt="After preview"
-                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                            className={workspace.preview}
                           />
                           <div
-                            style={{
-                              position: "absolute",
-                              bottom: 6,
-                              right: 6,
-                              display: "flex",
-                              gap: "6px",
-                            }}
+                            className={workspace.photoAction}
                           >
                             <button
                               type="button"
@@ -835,29 +771,18 @@ export default function FieldOperationsPage() {
                           </div>
                         </>
                       ) : hasExistingAfterPhoto ? (
-                        <div style={{ textAlign: "center", color: "var(--success)" }}>
+                        <div className={workspace.done}>
                           <CheckCircle2 size={24} style={{ margin: "0 auto 4px" }} />
-                          <span style={{ fontSize: "12px", fontWeight: 500 }}>Photo attached</span>
+                          <span className={workspace.smallLabel}>Photo attached</span>
                         </div>
                       ) : (
                         <button
                           type="button"
                           onClick={() => afterInputRef.current?.click()}
-                          style={{
-                            background: "none",
-                            border: "none",
-                            cursor: "pointer",
-                            display: "flex",
-                            flexDirection: "column",
-                            alignItems: "center",
-                            gap: "6px",
-                            color: "var(--text-muted)",
-                            minHeight: "44px",
-                            justifyContent: "center",
-                          }}
+                          className={workspace.photoButton}
                         >
                           <Camera size={22} />
-                          <span style={{ fontSize: "12px", fontWeight: 500 }}>Add photo</span>
+                          <span className={workspace.smallLabel}>Add photo</span>
                         </button>
                       )}
                     </div>
@@ -870,7 +795,7 @@ export default function FieldOperationsPage() {
               </div>
 
               {/* 5. What did you see or do? Note */}
-              <div style={{ borderTop: "1px solid var(--border-subtle)", paddingTop: "16px" }}>
+              <div className={workspace.separator}>
                 <label
                   htmlFor="field-note-input"
                   style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-ink)", display: "block", marginBottom: "6px" }}

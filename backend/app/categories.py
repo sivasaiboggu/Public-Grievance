@@ -154,6 +154,7 @@ def create_category(data: CategoryCreate, admin: AdminUser, db: Database) -> Cat
         label=data.label.strip(),
         description=data.description.strip(),
         target_hours=data.target_hours,
+        fix_hours=data.target_hours,
         icon=data.icon.strip(),
         photo_rule=data.photo_rule,
         active=data.active,
@@ -201,6 +202,7 @@ def update_category(
         record.description = data.description.strip()
     if data.target_hours is not None:
         record.target_hours = data.target_hours
+        record.fix_hours = data.target_hours
     if data.icon is not None:
         record.icon = data.icon.strip()
     if data.photo_rule is not None:

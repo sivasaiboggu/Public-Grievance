@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, Clock, MapPin, AlertCircle, RefreshCw } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
-import { statusLabel, transitions, type Detail, type Status } from "@grievancegrid/api-client";
+import { statusLabel, type Detail, type Status } from "@grievancegrid/api-client";
 import { StatusChip } from "../../../../../components/StatusChip";
 import { getApiClient } from "../../../../../lib/api";
 
@@ -27,7 +27,7 @@ export default function OfficerReportDetailPage({ params }: { params: Promise<{ 
       const client = getApiClient();
       const res = await client.get(trackingId);
       setDetail(res);
-      const allowed = transitions[res.status] || [];
+      const allowed = (res.allowed_transitions ?? []);
       if (allowed.length > 0) {
         setNextStatus(allowed[0]);
       }
@@ -102,7 +102,7 @@ export default function OfficerReportDetailPage({ params }: { params: Promise<{ 
     );
   }
 
-  const allowedTransitions = transitions[detail.status] || [];
+  const allowedTransitions = (detail.allowed_transitions ?? []);
 
   return (
     <div style={{ maxWidth: "760px", margin: "0 auto" }}>

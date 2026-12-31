@@ -1,4 +1,5 @@
 "use client";
+import workspace from "../workspace.module.css";
 
 import React, { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import {
@@ -18,7 +19,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import {
-  transitions,
   type Complaint,
   type Detail,
   type Status,
@@ -612,16 +612,16 @@ export default function OfficerWorkspacePage() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [filteredComplaints, selected]);
 
-  const allowedTransitions = selected ? transitions[selected.status] || [] : [];
+  const allowedTransitions = selected ? (selected.allowed_transitions ?? []) : [];
 
   // Active filter count
   const activeFiltersCount =
     (statusFilter ? 1 : 0) + (categoryFilter ? 1 : 0) + (overdueOnly ? 1 : 0);
 
   return (
-    <div style={{ height: "calc(100dvh - var(--header-height, 56px))", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+    <div className={workspace.queueShell}>
       {/* Top Title Bar - Identical page container margin */}
-      <div style={{ width: "100%", maxWidth: "var(--shell-max, 1280px)", margin: "0 auto", padding: "16px 24px 12px", boxSizing: "border-box", flexShrink: 0 }}>
+      <div className={workspace.shellHeading}>
         {(() => {
           const officerName = displayName(auth?.user?.name);
           const greeting = officerName ? `${getTimeOfDayGreeting()}, ${officerName}` : getTimeOfDayGreeting();
@@ -647,7 +647,7 @@ export default function OfficerWorkspacePage() {
               >
                 {greeting}
               </h1>
-              <p style={{ margin: "4px 0 0", fontSize: "14px", color: "var(--text-muted)" }}>
+              <p className={workspace.subtitle}>
                 {liveSentence}
               </p>
             </div>
@@ -703,25 +703,13 @@ export default function OfficerWorkspacePage() {
             <>
               {/* Search & Filters Bar */}
               <div
-                style={{
-                  padding: "12px 14px 10px",
-                  borderBottom: "1px solid var(--border-subtle)",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "10px",
-                }}
+                className={workspace.filters}
               >
-                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                <div className={workspace.inlineActions}>
                   <div style={{ position: "relative", flex: 1 }}>
                     <Search
                       size={15}
-                      style={{
-                        position: "absolute",
-                        left: 10,
-                        top: "50%",
-                        transform: "translateY(-50%)",
-                        color: "var(--text-muted)",
-                      }}
+                      className={workspace.searchIcon}
                     />
                     <input
                       ref={searchInputRef}
@@ -777,23 +765,9 @@ export default function OfficerWorkspacePage() {
                     {/* Popover Card */}
                     {filterPopoverOpen && (
                       <div
-                        style={{
-                          position: "absolute",
-                          top: "calc(100% + 6px)",
-                          right: 0,
-                          width: "280px",
-                          backgroundColor: "var(--bg-surface)",
-                          border: "1px solid var(--border)",
-                          borderRadius: "var(--radius-md)",
-                          boxShadow: "0 8px 24px rgba(0,0,0,0.12)",
-                          padding: "14px",
-                          zIndex: 40,
-                          display: "flex",
-                          flexDirection: "column",
-                          gap: "12px",
-                        }}
+                        className={workspace.filterPopup}
                       >
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <div className={workspace.spread}>
                           <span style={{ fontSize: "13px", fontWeight: 600 }}>Filter reports</span>
                           <button
                             type="button"
@@ -811,13 +785,13 @@ export default function OfficerWorkspacePage() {
 
                         {/* Status Filter */}
                         <div>
-                          <label style={{ fontSize: "11px", fontWeight: 600, color: "var(--text-muted)", display: "block", marginBottom: "4px" }}>
+                          <label className={workspace.filterLabel}>
                             Status
                           </label>
                           <select
                             value={statusFilter}
                             onChange={(e) => setStatusFilter(e.target.value as Status | "")}
-                            style={{ width: "100%", padding: "5px 8px", fontSize: "12px" }}
+                            className={workspace.filterSelect}
                           >
                             <option value="">All statuses ({complaints.length})</option>
                             {ALL_STATUSES.map((st) => (
@@ -830,13 +804,13 @@ export default function OfficerWorkspacePage() {
 
                         {/* Category Filter */}
                         <div>
-                          <label style={{ fontSize: "11px", fontWeight: 600, color: "var(--text-muted)", display: "block", marginBottom: "4px" }}>
+                          <label className={workspace.filterLabel}>
                             Category
                           </label>
                           <select
                             value={categoryFilter}
                             onChange={(e) => setCategoryFilter(e.target.value)}
-                            style={{ width: "100%", padding: "5px 8px", fontSize: "12px" }}
+                            className={workspace.filterSelect}
                           >
                             <option value="">All categories</option>
                             <option value="road_damage">Road damage</option>
@@ -851,7 +825,7 @@ export default function OfficerWorkspacePage() {
                         </div>
 
                         {/* Overdue Checkbox */}
-                        <label style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", fontSize: "13px" }}>
+                        <label className={workspace.checkbox}>
                           <input
                             type="checkbox"
                             checked={overdueOnly}
@@ -877,37 +851,21 @@ export default function OfficerWorkspacePage() {
 
                 {/* Filter chips */}
                 {activeFiltersCount > 0 && (
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                  <div className={workspace.filterTags}>
                     {statusFilter && (
                       <span
-                        style={{
-                          fontSize: "11px",
-                          backgroundColor: "var(--bg-subtle)",
-                          padding: "2px 8px",
-                          borderRadius: "12px",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "4px",
-                        }}
+                        className={workspace.tag}
                       >
                         {PLAIN_STATUS_LABELS[statusFilter]}
-                        <X size={11} style={{ cursor: "pointer" }} onClick={() => setStatusFilter("")} />
+                        <X size={11} className={workspace.dismiss} onClick={() => setStatusFilter("")} />
                       </span>
                     )}
                     {categoryFilter && (
                       <span
-                        style={{
-                          fontSize: "11px",
-                          backgroundColor: "var(--bg-subtle)",
-                          padding: "2px 8px",
-                          borderRadius: "12px",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "4px",
-                        }}
+                        className={workspace.tag}
                       >
                         {categoryFilter.replace("_", " ")}
-                        <X size={11} style={{ cursor: "pointer" }} onClick={() => setCategoryFilter("")} />
+                        <X size={11} className={workspace.dismiss} onClick={() => setCategoryFilter("")} />
                       </span>
                     )}
                     {overdueOnly && (
@@ -925,7 +883,7 @@ export default function OfficerWorkspacePage() {
                         }}
                       >
                         Overdue only
-                        <X size={11} style={{ cursor: "pointer" }} onClick={() => setOverdueOnly(false)} />
+                        <X size={11} className={workspace.dismiss} onClick={() => setOverdueOnly(false)} />
                       </span>
                     )}
                   </div>
@@ -1018,27 +976,18 @@ export default function OfficerWorkspacePage() {
           className={`officer-detail-pane ${mobileView === "list" ? "mobile-hidden-pane" : ""}`}
         >
           {loadingDetail ? (
-            <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <div className={workspace.center}>
               <Loader2 size={24} className="spin" color="var(--primary)" />
             </div>
           ) : !selected ? (
-            <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text-muted)" }}>
+            <div className={workspace.empty}>
               Select a report from the list to view its details.
             </div>
           ) : (
             <>
               {/* Main detail content area (scrolls independently) */}
               <div
-                style={{
-                  flex: 1,
-                  minWidth: 0,
-                  overflowY: "auto",
-                  padding: "24px",
-                  boxSizing: "border-box",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "20px",
-                }}
+                className={workspace.detailPanel}
               >
                 {/* Mobile Back Button */}
                 <div style={{ display: "none" }} className="mobile-only-back">
@@ -1055,15 +1004,10 @@ export default function OfficerWorkspacePage() {
 
                 {/* 1. Header block */}
                 <div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "6px" }}>
+                  <div className={workspace.detailTitle}>
                     <div style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
                       <span
-                        style={{
-                          fontFamily: "var(--font-mono, monospace)",
-                          fontSize: "14px",
-                          fontWeight: 600,
-                          color: "var(--text-muted)",
-                        }}
+                        className={workspace.reference}
                       >
                         {selected.tracking_id}
                       </span>
@@ -1099,7 +1043,7 @@ export default function OfficerWorkspacePage() {
                     {selected.title}
                   </h2>
 
-                  <div style={{ fontSize: "12px", color: "var(--text-muted)", display: "flex", flexWrap: "wrap", gap: "4px 8px", alignItems: "center" }}>
+                  <div className={workspace.meta}>
                     <span>{formatCategoryName(selected.category)}</span>
                     <span>· {(selected as any).area_name || selected.location_text}</span>
                     <span>· Received {formatDateTime(selected.received_at)}</span>
@@ -1130,12 +1074,7 @@ export default function OfficerWorkspacePage() {
                     </div>
                   ) : (
                     <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "repeat(4, 1fr)",
-                        gap: "8px",
-                        alignItems: "center",
-                      }}
+                      className={workspace.counters}
                     >
                       {[
                         { key: "submitted", label: "Received", step: 1 },
@@ -1205,7 +1144,7 @@ export default function OfficerWorkspacePage() {
                 </div>
 
                 {/* 3. What the resident wrote */}
-                <div style={{ borderTop: "1px solid var(--border-subtle)", paddingTop: "18px" }}>
+                <div className={workspace.section}>
                   <h3 style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-muted)", margin: "0 0 8px" }}>
                     What the resident wrote
                   </h3>
@@ -1225,23 +1164,23 @@ export default function OfficerWorkspacePage() {
 
                 {/* 4. Photos (Gallery / Before & After Pair) */}
                 {selected.evidence && selected.evidence.length > 0 && (
-                  <div style={{ borderTop: "1px solid var(--border-subtle)", paddingTop: "18px" }}>
+                  <div className={workspace.section}>
                     <PhotoGallery trackingId={selected.tracking_id} evidence={selected.evidence} />
                   </div>
                 )}
 
                 {/* 5. Location */}
-                <div style={{ borderTop: "1px solid var(--border-subtle)", paddingTop: "18px" }}>
+                <div className={workspace.section}>
                   <h3 style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-muted)", margin: "0 0 8px" }}>
                     Location
                   </h3>
-                  <div style={{ display: "flex", alignItems: "baseline", gap: "6px", marginBottom: "4px" }}>
-                    <MapPin size={14} color="var(--text-muted)" style={{ flexShrink: 0 }} />
-                    <span style={{ fontSize: "14px", fontWeight: 500, color: "var(--text-ink)" }}>
+                  <div className={workspace.metric}>
+                    <MapPin size={14} color="var(--text-muted)" className={workspace.fixedIcon} />
+                    <span className={workspace.value}>
                       {selected.location_text}
                     </span>
                   </div>
-                  <div style={{ fontSize: "12px", color: "var(--text-muted)", display: "flex", gap: "8px", alignItems: "center" }}>
+                  <div className={workspace.quietRow}>
                     <span>
                       {selected.latitude.toFixed(4)}° N, {selected.longitude.toFixed(4)}° E
                     </span>
@@ -1261,19 +1200,13 @@ export default function OfficerWorkspacePage() {
                 {/* 6. Software suggestions & photo check */}
                 {suggestions && (suggestions.field_review || suggestions.primary_suggestion || suggestions.same_photo_hint || (suggestions.predictions && suggestions.predictions.length > 0)) && (
                   <div
-                    style={{
-                      borderTop: "1px solid var(--border-subtle)",
-                      paddingTop: "18px",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "10px",
-                    }}
+                    className={workspace.evidencePanel}
                   >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+                    <div className={workspace.between}>
                       <h3 style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-muted)", margin: 0 }}>
                         Photo check
                       </h3>
-                      <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
+                      <span className={workspace.caption}>
                         {suggestions.disclaimer}
                       </span>
                     </div>
@@ -1297,18 +1230,10 @@ export default function OfficerWorkspacePage() {
                     {/* Look closer advisory card */}
                     {suggestions.authenticity_info && suggestions.authenticity_info.level === "look_closer" && (
                       <div
-                        style={{
-                          padding: "12px 14px",
-                          borderRadius: "var(--radius-sm)",
-                          backgroundColor: "rgba(194, 84, 10, 0.06)",
-                          border: "1px solid rgba(194, 84, 10, 0.25)",
-                          display: "flex",
-                          flexDirection: "column",
-                          gap: "8px",
-                        }}
+                        className={workspace.inset}
                       >
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                        <div className={workspace.spread}>
+                          <div className={workspace.inlineSmall}>
                             <span
                               style={{
                                 fontSize: "11px",
@@ -1323,11 +1248,11 @@ export default function OfficerWorkspacePage() {
                             >
                               Look closer
                             </span>
-                            <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
+                            <span className={workspace.secondary}>
                               Software signals noticed on this photo
                             </span>
                           </div>
-                          <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
+                          <span className={workspace.caption}>
                             {suggestions.authenticity_info.disclaimer}
                           </span>
                         </div>
@@ -1342,7 +1267,7 @@ export default function OfficerWorkspacePage() {
                           const authPred = suggestions.predictions?.find(p => p.kind === "photo_authenticity");
                           if (!authPred) return null;
                           return (
-                            <div style={{ display: "flex", gap: "6px", alignItems: "center", alignSelf: "flex-end", marginTop: "2px" }}>
+                            <div className={workspace.inlineEnd}>
                               <button
                                 type="button"
                                 onClick={() => handleFeedback(authPred.id, "right")}
@@ -1386,21 +1311,12 @@ export default function OfficerWorkspacePage() {
                     {suggestions.predictions && suggestions.predictions.filter(p => p.kind !== "photo_authenticity").map((p) => (
                       <div
                         key={p.id}
-                        style={{
-                          padding: "12px",
-                          borderRadius: "var(--radius-sm)",
-                          backgroundColor: "var(--bg-subtle)",
-                          border: "1px solid var(--border)",
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          gap: "12px",
-                        }}
+                        className={workspace.callout}
                       >
                         <div style={{ fontSize: "13px", color: "var(--text-ink)" }}>
                           {p.display || "No photo result available. Review manually."}
                         </div>
-                        <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+                        <div className={workspace.tightRow}>
                           <button
                             type="button"
                             onClick={() => handleFeedback(p.id, "right")}
@@ -1443,63 +1359,55 @@ export default function OfficerWorkspacePage() {
 
                 {/* 7. Possible duplicate reports */}
                 {duplicates && duplicates.length > 0 && (
-                  <div style={{ borderTop: "1px solid var(--border-subtle)", paddingTop: "18px" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "10px" }}>
+                  <div className={workspace.section}>
+                    <div className={workspace.splitHeading}>
                       <h3 style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-muted)", margin: 0 }}>
                         Possible duplicate reports
                       </h3>
-                      <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
+                      <span className={workspace.caption}>
                         Found nearby with similar descriptions
                       </span>
                     </div>
 
-                    <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                    <div className={workspace.compactStack}>
                       {duplicates.map((cand) => (
                         <div
                           key={cand.id}
-                          style={{
-                            padding: "12px",
-                            borderRadius: "var(--radius-sm)",
-                            border: "1px solid var(--border)",
-                            backgroundColor: "var(--bg-surface)",
-                            display: "flex",
-                            flexDirection: "column",
-                            gap: "8px",
-                          }}
+                          className={workspace.subcard}
                         >
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-                            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                              <span style={{ fontFamily: "var(--font-mono, monospace)", fontSize: "12px", fontWeight: 600 }}>
+                          <div className={workspace.between}>
+                            <div className={workspace.inlineSmall}>
+                              <span className={workspace.trackingCode}>
                                 {cand.tracking_id}
                               </span>
                               <StatusChip status={cand.status as Status} />
                             </div>
-                            <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
+                            <span className={workspace.caption}>
                               {cand.distance_meters} m away · {cand.days_apart} day{cand.days_apart === 1 ? "" : "s"} apart
                             </span>
                           </div>
 
-                          <div style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-ink)" }}>
+                          <div className={workspace.smallTitle}>
                             {cand.title}
                           </div>
 
-                          <div style={{ fontSize: "12px", color: "var(--text-muted)" }}>
+                          <div className={workspace.secondary}>
                             {cand.location_text}
                           </div>
 
                           {cand.match_reasons && cand.match_reasons.length > 0 && (
-                            <div style={{ fontSize: "11px", color: "var(--text-muted)" }}>
+                            <div className={workspace.caption}>
                               Why: {cand.match_reasons.join(", ")}
                             </div>
                           )}
 
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "4px" }}>
+                          <div className={workspace.cardTop}>
                             {cand.existing_decision ? (
                               <span style={{ fontSize: "12px", fontWeight: 500, color: "var(--primary)" }}>
                                 {cand.existing_decision === "same_problem" ? "Linked: same problem" : "Marked: different problem"}
                               </span>
                             ) : (
-                              <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                              <div className={workspace.inlineActions}>
                                 <button
                                   type="button"
                                   onClick={() => handleDuplicateDecision(cand.tracking_id, "same_problem")}
@@ -1538,51 +1446,43 @@ export default function OfficerWorkspacePage() {
 
                 {/* Similar reports at this place (Clustering) */}
                 {cluster && cluster.is_clustered && cluster.members && cluster.members.length > 0 && (
-                  <div style={{ borderTop: "1px solid var(--border-subtle)", paddingTop: "18px" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "10px" }}>
+                  <div className={workspace.section}>
+                    <div className={workspace.splitHeading}>
                       <h3 style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-muted)", margin: 0 }}>
                         Similar reports at this place ({cluster.members.length} nearby)
                       </h3>
-                      <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
+                      <span className={workspace.caption}>
                         Within {["manhole", "open_drain"].includes(cluster.category) ? "30m" : cluster.category === "road_damage" ? "60m" : cluster.category === "garbage" ? "100m" : "200m"}
                       </span>
                     </div>
 
-                    <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                    <div className={workspace.compactStack}>
                       {cluster.members.map((m) => (
                         <div
                           key={m.id}
-                          style={{
-                            padding: "12px",
-                            borderRadius: "var(--radius-sm)",
-                            border: "1px solid var(--border)",
-                            backgroundColor: "var(--bg-surface)",
-                            display: "flex",
-                            flexDirection: "column",
-                            gap: "8px",
-                          }}
+                          className={workspace.subcard}
                         >
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-                            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                              <span style={{ fontFamily: "var(--font-mono, monospace)", fontSize: "12px", fontWeight: 600 }}>
+                          <div className={workspace.between}>
+                            <div className={workspace.inlineSmall}>
+                              <span className={workspace.trackingCode}>
                                 {m.tracking_id}
                               </span>
                               <StatusChip status={m.status as Status} />
                             </div>
-                            <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
+                            <span className={workspace.caption}>
                               {Math.round(m.distance_meters)} m away · {m.days_apart} day{m.days_apart === 1 ? "" : "s"} apart
                             </span>
                           </div>
 
-                          <div style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-ink)" }}>
+                          <div className={workspace.smallTitle}>
                             {m.title}
                           </div>
 
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "4px" }}>
-                            <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
+                          <div className={workspace.cardTop}>
+                            <span className={workspace.secondary}>
                               {m.added_by === "officer" ? "Confirmed by officer" : "Suggested cluster"}
                             </span>
-                            <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+                            <div className={workspace.tightRow}>
                               <button
                                 type="button"
                                 onClick={() => handleClusterDecision("same_problem")}
@@ -1619,7 +1519,7 @@ export default function OfficerWorkspacePage() {
                 )}
 
                 {/* 8. Why this order */}
-                <div style={{ borderTop: "1px solid var(--border-subtle)", paddingTop: "18px" }}>
+                <div className={workspace.section}>
                   <h3 style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-muted)", margin: "0 0 8px" }}>
                     Why this order
                   </h3>
@@ -1639,14 +1539,14 @@ export default function OfficerWorkspacePage() {
                 </div>
 
                 {/* 7. Updates Timeline */}
-                <div style={{ borderTop: "1px solid var(--border-subtle)", paddingTop: "18px" }}>
+                <div className={workspace.section}>
                   <h3 style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-muted)", margin: "0 0 12px" }}>
                     Updates
                   </h3>
                   {selected.events && selected.events.length > 0 ? (
-                    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                    <div className={workspace.flow}>
                       {selected.events.map((ev) => (
-                        <div key={ev.id} style={{ display: "flex", gap: "10px", fontSize: "13px" }}>
+                        <div key={ev.id} className={workspace.infoLine}>
                           <span style={{ color: "var(--text-muted)", fontSize: "12px", whiteSpace: "nowrap" }}>
                             {formatDateTime(ev.created_at)}
                           </span>
@@ -1662,7 +1562,7 @@ export default function OfficerWorkspacePage() {
                       ))}
                     </div>
                   ) : (
-                    <div style={{ fontSize: "13px", color: "var(--text-muted)" }}>
+                    <div className={workspace.muted}>
                       Report received. Awaiting officer review.
                     </div>
                   )}
@@ -1726,14 +1626,7 @@ export default function OfficerWorkspacePage() {
       {/* Mobile Action Sheet Modal */}
       {mobileSheetOpen && (
         <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            backgroundColor: "rgba(0,0,0,0.5)",
-            zIndex: 60,
-            display: "flex",
-            alignItems: "flex-end",
-          }}
+          className={workspace.backdrop}
           onClick={() => setMobileSheetOpen(false)}
         >
           <div
@@ -1748,7 +1641,7 @@ export default function OfficerWorkspacePage() {
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+            <div className={workspace.dialogTitle}>
               <span style={{ fontSize: "16px", fontWeight: 600 }}>Update report</span>
               <button
                 type="button"

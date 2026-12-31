@@ -1,4 +1,4 @@
-export type Category = "road_damage" | "garbage" | "waterlogging" | "manhole" | "open_drain" | "damaged_property" | "street_light" | "water_supply" | "other";
+export type Category = string;
 export type Status = "submitted" | "under_review" | "in_progress" | "resolved" | "rejected";
 export interface User {
   id: string; name: string; email: string; role: string; jurisdiction_id: string;
@@ -32,7 +32,14 @@ export interface Evidence {
   id: string; media_type: string; size_bytes: number; uploaded_at: string;
   phase?: "report" | "before" | "after"; taken_at?: string; signed_url?: string;
 }
+export interface AppealCase {
+  id:string; tracking_id:string; title:string; description:string; status:Status; reason:string; filed_at:string;
+  events:{status:Status; note:string; at:string}[];
+}
 export interface Detail extends Complaint {
+  allowed_transitions: Status[];
+  due_at?:string|null;
+  appeal?:{outcome:"eligible"|"expired"|"pending"|"accepted"|"upheld";due_at?:string;decision?:string;reason?:string}|null;
   events: {id: string; status: Status; note: string; created_at: string}[];
   evidence: Evidence[];
   assigned_worker_id?: string | null;
@@ -51,13 +58,6 @@ export const labels: Record<Category, string> = {
   street_light: "Street light",
   water_supply: "Water supply",
   other: "Other civic issues",
-};
-export const transitions: Record<Status, Status[]> = {
-  submitted: ["under_review"],
-  under_review: ["in_progress", "resolved", "rejected"],
-  in_progress: ["under_review", "resolved"],
-  resolved: ["under_review"],
-  rejected: ["under_review"],
 };
 export const statusLabel = (status: string) => status.replaceAll("_", " ");
 
@@ -257,6 +257,12 @@ export function createClient(baseUrl: string, token?: string) {
     list: (offset = 0, status?: Status) => request<Page>(
       `/complaints?offset=${offset}&limit=25${status ? `&status=${encodeURIComponent(status)}` : ""}`,
     ),
+    categories: () => request<CategoryItem[]>("/categories"),
+    wards: () => request<string[]>("/admin/wards"),
+    saveWards: (names:string[]) => request<string[]>("/admin/wards",{method:"PUT",body:json(names)}),
+    appeal: (id:string,reason:string) => request<Detail["appeal"]>("/complaints/"+encodeURIComponent(id)+"/appeal",{method:"POST",body:json({reason})}),
+    appeals: () => request<AppealCase[]>("/appeals"),
+    decideAppeal: (id:string,outcome:"upheld"|"accepted",reason:string) => request<Detail["appeal"]>("/appeals/"+encodeURIComponent(id)+"/decision",{method:"POST",body:json({outcome,reason})}),
     get: (tracking: string) => request<Detail>(`/complaints/${encodeURIComponent(tracking)}`),
     submit: (data: ComplaintInput) => request<Detail>("/complaints", {method: "POST", body: json(data)}),
     update: (tracking: string, status: Status, note: string, version: number) => request<Detail>(

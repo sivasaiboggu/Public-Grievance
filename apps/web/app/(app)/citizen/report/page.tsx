@@ -34,39 +34,25 @@ interface DynamicCategory {
   label: string;
   description: string;
   target_hours: number;
-  icon: string;
+  icon?: string;
   photo_rule?: "required" | "recommended" | "optional";
 }
-
-const DEFAULT_CATEGORIES: DynamicCategory[] = [
-  { id: "1", code: "road_damage", label: "Road damage", description: "Potholes, cracks, broken edges.", target_hours: 48, icon: "AlertTriangle", photo_rule: "required" },
-  { id: "2", code: "garbage", label: "Garbage", description: "Overflowing bins, dumping.", target_hours: 24, icon: "Trash2", photo_rule: "required" },
-  { id: "3", code: "waterlogging", label: "Waterlogging", description: "Water standing on the road.", target_hours: 48, icon: "Droplets", photo_rule: "required" },
-  { id: "4", code: "open_drain", label: "Manhole or open drain", description: "Missing or broken manhole covers, open drains.", target_hours: 24, icon: "CircleDot", photo_rule: "required" },
-];
 
 export default function ReportStepperPage() {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState(1);
   const [busy, setBusy] = useState(false);
-  const [categoriesList, setCategoriesList] = useState<DynamicCategory[]>(DEFAULT_CATEGORIES);
-
-  useEffect(() => {
-    const fetchCats = async () => {
-      try {
-        const res = await fetch("/api/v1/categories");
-        if (res.ok) {
-          const data = await res.json();
-          if (data.length > 0) {
-            setCategoriesList(data);
-          }
-        }
-      } catch {
-        // Fallback to defaults
-      }
-    };
-    fetchCats();
-  }, []);
+  const [categoriesList, setCategoriesList] = useState<DynamicCategory[]>([]);
+  const [catalogError,setCatalogError]=useState(false);
+  function loadCategories(){
+    setCatalogError(false);
+    getApiClient().categories().then(rows=>{
+      setCategoriesList(rows);
+      setCategory(prev=>rows.some(c=>c.code===prev)?prev:rows[0]?.code??"");
+      setCatalogError(!rows.length);
+    }).catch(()=>setCatalogError(true));
+  }
+  useEffect(loadCategories,[]);
 
   // Form Fields
   const [category, setCategory] = useState<Category>("road_damage");
@@ -100,6 +86,7 @@ export default function ReportStepperPage() {
   const stepMeta = STEPS[currentStep - 1];
 
   const handleNext = () => {
+    if(currentStep===1 && !selectedCategoryMeta){ toast.error("Choose an available category.");return; }
     if (currentStep === 2) {
       if (title.trim().length < 5) {
         toast.error("Please enter a title of at least 5 characters.");
@@ -224,6 +211,7 @@ export default function ReportStepperPage() {
             </p>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+              {catalogError?<button type="button" className="btn-secondary" onClick={loadCategories}>Categories unavailable. Try again</button>:!categoriesList.length?<p role="status">Loading categories…</p>:null}
               {categoriesList.map((item) => {
                 const isSelected = category === item.code;
                 return (
@@ -408,7 +396,7 @@ export default function ReportStepperPage() {
                   lineHeight: 1.5,
                 }}
               >
-                Municipal software checks photos to confirm they match the selected category ({selectedCategoryMeta?.label}). If a different issue is detected, the reviewing officer can reassign it.
+                Check that the photo shows the issue clearly. Avoid faces, vehicle numbers and personal documents.
               </div>
             )}
 

@@ -2,6 +2,7 @@ from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 from PIL import Image
 
 from app.ml import photo_classifier as vision
@@ -173,3 +174,11 @@ def test_short_clauses_skip_indic_encoder(monkeypatch):
     monkeypatch.setattr(indic, "load", unexpected_load)
     assert indic.predict("xyzzy and pothole", "configured") == set()
     assert indic.predict("a1234567891234 !?", "configured") == set()
+
+
+def test_keyword_fallback_without_weights(monkeypatch):
+    from app.ml import topics
+
+    monkeypatch.setattr(topics, "load", lambda: pytest.fail("must not load offline models"))
+    assert suggest("కచरा చెత్త and broken street light") == ["garbage", "street_light"]
+    assert suggest("जलभराव और पानी का रिसाव") == ["water_supply", "waterlogging"]

@@ -1,6 +1,8 @@
+import {styles} from "./styles";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Keyboard,
   KeyboardAvoidingView,
   Linking,
@@ -8,7 +10,6 @@ import {
   Pressable,
   SafeAreaView,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -43,7 +44,6 @@ import {
 import {
   ApiError,
   createClient,
-  transitions,
   type Auth,
   type Category,
   type Detail,
@@ -82,33 +82,6 @@ type TabId =
   | "senior_profile"
   | "admin_config"
   | "admin_profile";
-
-const CATEGORIES: { id: Category; label: string; desc: string; targetDays: number; tag?: string }[] = [
-  {
-    id: "road_damage",
-    label: "Road damage",
-    desc: "Potholes, cracks, broken edges.",
-    targetDays: 2,
-  },
-  {
-    id: "garbage",
-    label: "Garbage",
-    desc: "Overflowing bins, dumping.",
-    targetDays: 1,
-  },
-  {
-    id: "waterlogging",
-    label: "Waterlogging",
-    desc: "Water standing on the road.",
-    targetDays: 2,
-  },
-  {
-    id: "open_drain",
-    label: "Manhole or open drain",
-    desc: "Missing or broken manhole covers, open drains.",
-    targetDays: 1,
-  },
-];
 
 const FILTER_OPTIONS: { id: Status | ""; label: string }[] = [
   { id: "", label: "All reports" },
@@ -396,6 +369,17 @@ function AppContent() {
   }, [auth, loadFieldTasks]);
 
   const client = useMemo(() => createClient(baseUrl, auth?.access_token), [auth]);
+  const [categories,setCategories]=useState<{id:string;label:string;desc:string;targetDays:number;tag?:string}[]>([]);
+  useEffect(()=>{
+    if(auth?.user.role!=="citizen") return;
+    let mounted=true;
+    client.categories().then(rows=>{
+      if (!mounted) return;
+      setCategories(rows.map(c=>({id:c.code,label:c.label,desc:c.description,targetDays:Math.ceil(c.target_hours/24)})));
+      setReportCategory(prev=>rows.some(c=>c.code===prev)?prev:rows[0]?.code??"");
+    }).catch(()=>{if(mounted) Alert.alert("Categories unavailable","Check your connection and sign in again.")});
+    return ()=>{mounted=false};
+  },[client,auth]);
 
   const setDefaultTabForRole = useCallback((userRole: string) => {
     switch (userRole) {
@@ -508,7 +492,7 @@ function AppContent() {
       const res = await client.get(trackingId);
       setSelected(res);
       setOfficerNote("");
-      const allowed = transitions[res.status] || [];
+      const allowed = (res.allowed_transitions ?? []);
       if (allowed.length > 0) {
         setNextStatus(allowed[0]);
       }
@@ -1057,11 +1041,11 @@ function AppContent() {
               </View>
 
               {/* Officer Status Transition Form */}
-              {role === "gro" && transitions[selected.status]?.length > 0 && (
+              {role === "gro" && (selected.allowed_transitions ?? [])?.length > 0 && (
                 <View style={{ borderTopWidth: 1, borderColor: colors.border, paddingTop: 16, marginTop: 16 }}>
                   <Text style={styles.sectionHeading}>Change status to</Text>
                   <View style={styles.choiceGroup}>
-                    {transitions[selected.status].map((st) => (
+                    {(selected.allowed_transitions ?? []).map((st) => (
                       <Pressable
                         key={st}
                         onPress={() => setNextStatus(st)}
@@ -1397,7 +1381,7 @@ function AppContent() {
                 {/* Step 1: Category */}
                 {step === 1 && (
                   <View style={{ gap: 8 }}>
-                    {CATEGORIES.map((cat) => (
+                    {categories.map((cat) => (
                       <Pressable
                         key={cat.id}
                         onPress={() => setReportCategory(cat.id)}
@@ -1455,7 +1439,7 @@ function AppContent() {
                         <Text accessibilityLiveRegion="polite" style={styles.inputLabel}>
                           {suggestion.codes.length ? "Choose one category per report" : "No clear match. Keep your current category or go back."}
                         </Text>
-                        {CATEGORIES.filter(c => suggestion.codes.includes(c.id)).map(c =>
+                        {categories.filter(c => suggestion.codes.includes(c.id)).map(c =>
                           <Pressable key={c.id} accessibilityRole="button" accessibilityState={{selected: c.id === reportCategory}}
                             style={styles.secondaryButton} onPress={() => setReportCategory(c.id)}>
                             <Text style={styles.secondaryButtonText}>{c.id === reportCategory ? "Selected · " : "Use "}{c.label}</Text>
@@ -1639,7 +1623,7 @@ function AppContent() {
                   <View style={{ gap: 12 }}>
                     <View style={styles.reviewBox}>
                       <Text style={styles.reviewLabel}>Category</Text>
-                      <Text style={styles.reviewValue}>{CATEGORIES.find((c) => c.id === reportCategory)?.label}</Text>
+                      <Text style={styles.reviewValue}>{categories.find((c) => c.id === reportCategory)?.label}</Text>
 
                       <Text style={styles.reviewLabel}>Title</Text>
                       <Text style={styles.reviewValue}>{reportTitle}</Text>
@@ -2086,653 +2070,3 @@ function AppContent() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.bgPage,
-  },
-  header: {
-    height: 56,
-    backgroundColor: colors.bgSurface,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-  },
-  headerBrand: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  brandIcon: {
-    width: 20,
-    height: 20,
-    justifyContent: "space-between",
-  },
-  brandRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  brandSquare: {
-    width: 8,
-    height: 8,
-    backgroundColor: colors.primary,
-    borderRadius: 2,
-  },
-  brandBold: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: colors.textInk,
-  },
-  brandRegular: {
-    fontSize: 18,
-    fontWeight: "400",
-    color: colors.textInk,
-  },
-  headerUser: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  userRoleTag: {
-    fontSize: 12,
-    fontWeight: "500",
-    color: colors.textMuted,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    padding: 16,
-    paddingBottom: 40,
-  },
-  errorBanner: {
-    backgroundColor: colors.errorBg,
-    borderColor: "rgba(180, 35, 24, 0.2)",
-    borderWidth: 1,
-    padding: 12,
-    marginHorizontal: 16,
-    marginTop: 8,
-    borderRadius: 6,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  errorBannerText: {
-    color: colors.error,
-    fontSize: 13,
-    flex: 1,
-  },
-  successBanner: {
-    backgroundColor: colors.successBg,
-    borderColor: "rgba(30, 122, 76, 0.2)",
-    borderWidth: 1,
-    padding: 12,
-    marginHorizontal: 16,
-    marginTop: 8,
-    borderRadius: 6,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  successBannerText: {
-    color: colors.success,
-    fontSize: 13,
-    flex: 1,
-  },
-  card: {
-    backgroundColor: colors.bgSurface,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 16,
-  },
-  cardItem: {
-    backgroundColor: colors.bgSurface,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 14,
-    gap: 6,
-  },
-  backButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginBottom: 12,
-    alignSelf: "flex-start",
-  },
-  backButtonText: {
-    fontSize: 14,
-    color: colors.primary,
-    fontWeight: "500",
-  },
-  detailHeaderRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 8,
-  },
-  trackingCode: {
-    fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
-    fontSize: 14,
-    color: colors.primary,
-    fontWeight: "600",
-  },
-  statusChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  statusDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-  },
-  statusLabelText: {
-    fontSize: 13,
-    fontWeight: "500",
-    color: colors.textInk,
-  },
-  detailTitle: {
-    fontSize: 18,
-    fontWeight: "600",
-    color: colors.textInk,
-    lineHeight: 24,
-    marginVertical: 4,
-  },
-  detailDescription: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.textInk,
-    marginVertical: 6,
-  },
-  detailMetaRow: {
-    borderTopWidth: 1,
-    borderColor: colors.border,
-    paddingTop: 12,
-    marginTop: 8,
-  },
-  metaItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  metaText: {
-    fontSize: 13,
-    color: colors.textMuted,
-  },
-  priorityBox: {
-    backgroundColor: colors.bgSubtle,
-    borderRadius: 6,
-    padding: 12,
-    marginTop: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  sectionHeading: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: colors.textInk,
-    marginBottom: 10,
-  },
-  inputLabel: {
-    fontSize: 13,
-    fontWeight: "500",
-    color: colors.textInk,
-    marginBottom: 6,
-  },
-  textInput: {
-    backgroundColor: colors.bgSurface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
-    color: colors.textInk,
-    minHeight: 44,
-  },
-  choiceGroup: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-  },
-  choiceBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.bgSurface,
-  },
-  choiceBtnActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primaryTint,
-  },
-  choiceBtnText: {
-    fontSize: 13,
-    color: colors.textMuted,
-  },
-  choiceBtnTextActive: {
-    color: colors.primaryText,
-    fontWeight: "600",
-  },
-  primaryButton: {
-    backgroundColor: colors.primary,
-    borderRadius: 6,
-    minHeight: 48,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    flexDirection: "row",
-    gap: 8,
-  },
-  primaryButtonText: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  secondaryButton: {
-    backgroundColor: colors.bgSurface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: 6,
-    minHeight: 44,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    flexDirection: "row",
-    gap: 8,
-  },
-  secondaryButtonText: {
-    color: colors.textInk,
-    fontSize: 14,
-    fontWeight: "500",
-  },
-  disabledButton: {
-    opacity: 0.5,
-  },
-  timelineItem: {
-    flexDirection: "row",
-    gap: 12,
-    marginBottom: 16,
-  },
-  timelineDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.primary,
-    marginTop: 6,
-  },
-  timelineStatus: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: colors.textInk,
-  },
-  timelineDate: {
-    fontSize: 11,
-    color: colors.textMuted,
-  },
-  timelineNote: {
-    fontSize: 13,
-    color: colors.textInk,
-    lineHeight: 18,
-    marginTop: 2,
-  },
-  mutedNotice: {
-    fontSize: 13,
-    color: colors.textMuted,
-  },
-  evidenceItem: {
-    padding: 10,
-    backgroundColor: colors.bgSubtle,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  evidenceText: {
-    fontSize: 13,
-    color: colors.textInk,
-  },
-  authPhotoBand: {
-    width: "100%",
-    maxWidth: 400,
-    height: 180,
-    borderRadius: 12,
-    overflow: "hidden",
-    marginTop: 10,
-    marginBottom: 4,
-    position: "relative",
-    alignSelf: "center",
-    backgroundColor: "#0b1120",
-  },
-  authPhotoImage: {
-    width: "100%",
-    height: "100%",
-    position: "absolute",
-  },
-  authPhotoOverlay: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    top: 0,
-    bottom: 0,
-    backgroundColor: "rgba(0, 0, 0, 0.38)",
-  },
-  authPhotoTextWrap: {
-    position: "absolute",
-    bottom: 14,
-    left: 16,
-    right: 16,
-  },
-  authPhotoHeadline: {
-    color: "#FFFFFF",
-    fontSize: 17,
-    fontWeight: "700",
-    marginBottom: 3,
-  },
-  authPhotoSupport: {
-    color: "rgba(255, 255, 255, 0.92)",
-    fontSize: 12,
-    lineHeight: 16,
-  },
-  categoryNotice: {
-    fontSize: 13,
-    color: colors.textMuted,
-    lineHeight: 18,
-    marginTop: 8,
-    paddingHorizontal: 4,
-  },
-  authCard: {
-    backgroundColor: colors.bgSurface,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 24,
-    marginTop: 20,
-    maxWidth: 400,
-    width: "100%",
-    alignSelf: "center",
-  },
-  authTitle: {
-    fontSize: 22,
-    fontWeight: "700",
-    color: colors.textInk,
-    marginBottom: 6,
-  },
-  authSubtitle: {
-    fontSize: 14,
-    color: colors.textMuted,
-    lineHeight: 20,
-    marginBottom: 20,
-  },
-  testAccountBox: {
-    backgroundColor: colors.bgSubtle,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 8,
-    marginTop: 8,
-    width: "100%",
-  },
-  testAccountRow: {
-    paddingVertical: 6,
-    paddingHorizontal: 8,
-  },
-  toggleAuthBtn: {
-    marginTop: 18,
-    alignItems: "center",
-  },
-  toggleAuthText: {
-    fontSize: 14,
-    color: colors.primary,
-    fontWeight: "500",
-  },
-  emergencyFooter: {
-    marginTop: 24,
-    paddingTop: 16,
-    borderTopWidth: 1,
-    borderColor: colors.border,
-    alignItems: "center",
-  },
-  emergencyText: {
-    fontSize: 12,
-    color: colors.textMuted,
-    textAlign: "center",
-  },
-  pageHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 16,
-  },
-  pageTitle: {
-    fontSize: 20,
-    fontWeight: "600",
-    color: colors.textInk,
-  },
-  pageSubtitle: {
-    fontSize: 13,
-    color: colors.textMuted,
-    marginTop: 2,
-  },
-  cardSub: {
-    fontSize: 13,
-    color: colors.textMuted,
-    marginTop: 4,
-  },
-  refreshIconBtn: {
-    padding: 8,
-    borderRadius: 6,
-    backgroundColor: colors.bgSurface,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  emptyCard: {
-    backgroundColor: colors.bgSurface,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 32,
-    alignItems: "center",
-    textAlign: "center",
-  },
-  emptyTitle: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: colors.textInk,
-    marginTop: 12,
-    marginBottom: 4,
-  },
-  emptySubtitle: {
-    fontSize: 13,
-    color: colors.textMuted,
-    textAlign: "center",
-    lineHeight: 18,
-  },
-  itemCode: {
-    fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
-    fontSize: 13,
-    color: colors.primary,
-    fontWeight: "600",
-  },
-  itemTitle: {
-    fontSize: 15,
-    fontWeight: "500",
-    color: colors.textInk,
-    lineHeight: 20,
-  },
-  itemFooter: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginTop: 2,
-  },
-  itemMeta: {
-    fontSize: 12,
-    color: colors.textMuted,
-  },
-  stepperHeader: {
-    marginBottom: 16,
-  },
-  stepperStep: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: colors.primary,
-  },
-  stepperTitle: {
-    fontSize: 18,
-    fontWeight: "600",
-    color: colors.textInk,
-    marginTop: 2,
-  },
-  categoryOption: {
-    padding: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.bgSurface,
-  },
-  categoryOptionActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primaryTint,
-  },
-  categoryTitle: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.textInk,
-  },
-  categoryTitleActive: {
-    color: colors.primaryText,
-  },
-  categoryDesc: {
-    fontSize: 12,
-    color: colors.textMuted,
-    marginTop: 2,
-    lineHeight: 16,
-  },
-  tagBadge: {
-    backgroundColor: colors.bgSubtle,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderRadius: 4,
-  },
-  tagText: {
-    fontSize: 10,
-    fontWeight: "600",
-    color: colors.textMuted,
-  },
-  stepperActions: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: 12,
-    marginTop: 16,
-  },
-  safetyBox: {
-    backgroundColor: colors.bgSubtle,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 12,
-  },
-  reviewBox: {
-    backgroundColor: colors.bgSubtle,
-    borderRadius: 8,
-    padding: 14,
-    gap: 4,
-  },
-  reviewLabel: {
-    fontSize: 11,
-    color: colors.textMuted,
-    marginTop: 6,
-  },
-  reviewValue: {
-    fontSize: 14,
-    fontWeight: "500",
-    color: colors.textInk,
-  },
-  filterPill: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.bgSurface,
-  },
-  filterPillActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primaryTint,
-  },
-  filterPillText: {
-    fontSize: 12,
-    color: colors.textMuted,
-  },
-  filterPillTextActive: {
-    color: colors.primaryText,
-    fontWeight: "600",
-  },
-  avatarCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: colors.primaryTint,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 8,
-  },
-  profileName: {
-    fontSize: 18,
-    fontWeight: "600",
-    color: colors.textInk,
-  },
-  profileEmail: {
-    fontSize: 13,
-    color: colors.textMuted,
-    marginTop: 2,
-  },
-  profileRoleBadge: {
-    fontSize: 12,
-    fontWeight: "500",
-    color: colors.primary,
-    marginTop: 4,
-    backgroundColor: colors.primaryTint,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  bottomNav: {
-    height: 60,
-    backgroundColor: colors.bgSurface,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    flexDirection: "row",
-    justifyContent: "space-around",
-    alignItems: "center",
-  },
-  navItem: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 6,
-    flex: 1,
-  },
-  navItemRaised: {
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: -8,
-    backgroundColor: colors.primary,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-  },
-  navItemActive: {},
-  navLabel: {
-    fontSize: 11,
-    color: colors.textMuted,
-    marginTop: 2,
-  },
-  navLabelActive: {
-    color: colors.primary,
-    fontWeight: "600",
-  },
-});

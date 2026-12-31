@@ -29,6 +29,25 @@ def db_factory(tmp_path):
         return
     engine = make_engine(f"sqlite:///{tmp_path / 'test.db'}")
     Base.metadata.create_all(engine)
+    from app.models import CategoryRecord
+
+    with sessionmaker(bind=engine)() as db:
+        for code, hours in [
+            ("road_damage", 168),
+            ("garbage", 48),
+            ("waterlogging", 24),
+            ("open_drain", 24),
+            ("street_light", 72),
+            ("water_supply", 48),
+            ("drainage", 48),
+            ("damaged_property", 72),
+        ]:
+            db.add(
+                CategoryRecord(
+                    code=code, label=code, description=code, target_hours=hours, fix_hours=hours
+                )
+            )
+        db.commit()
     factory = sessionmaker(bind=engine, expire_on_commit=False)
     yield factory
     engine.dispose()

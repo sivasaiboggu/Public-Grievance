@@ -65,7 +65,7 @@ class StaffInviteIn(BaseModel):
     name: str = Field(min_length=2, max_length=120)
     email: EmailStr
     phone: str | None = None
-    role: Literal["gro", "field_officer", "supervisor", "admin"]
+    role: Literal["gro", "field_officer", "supervisor", "appellate_officer", "admin"]
     team_id: str | None = None
     send_invite: bool = True
 
@@ -77,7 +77,7 @@ class StaffUpdateIn(BaseModel):
 
 
 class RoleChangeIn(BaseModel):
-    role: Literal["citizen", "gro", "field_officer", "supervisor", "admin"]
+    role: Literal["citizen", "gro", "field_officer", "supervisor", "appellate_officer", "admin"]
 
 
 class StatusChangeIn(BaseModel):
@@ -774,6 +774,8 @@ def get_all_settings(db: Database) -> dict[str, Any]:
     rows = list(db.scalars(select(SystemSetting)))
     result = dict(DEFAULT_SYSTEM_SETTINGS)
     for r in rows:
+        if r.key not in DEFAULT_SYSTEM_SETTINGS:
+            continue
         try:
             result[r.key] = json.loads(r.value)
         except Exception:
@@ -819,7 +821,7 @@ def update_admin_settings(data: dict[str, Any], admin: AdminUser, db: Database) 
             val = bool(val)
 
         serialized = json.dumps(val)
-        existing = db.get(SystemSetting, key)
+        existing = db.scalar(select(SystemSetting).where(SystemSetting.key == key))
         if existing:
             if existing.value != serialized:
                 existing.value = serialized
@@ -844,3 +846,35 @@ def update_admin_settings(data: dict[str, Any], admin: AdminUser, db: Database) 
         db.commit()
 
     return get_all_settings(db)
+
+
+@router.get("/wards")
+def wards(admin: AdminUser, db: Database) -> list[str]:
+    value = db.scalar(
+        select(SystemSetting.value).where(SystemSetting.key == "wards:" + admin.jurisdiction_id)
+    )
+    return json.loads(value or "[]")
+
+
+@router.put("/wards")
+def replace_wards(names: list[str], admin: AdminUser, db: Database) -> list[str]:
+    cleaned = [n.strip() for n in names]
+    if (
+        len(names) > 500
+        or any(not 2 <= len(n) <= 100 for n in cleaned)
+        or len(set(n.casefold() for n in cleaned)) != len(cleaned)
+    ):
+        raise HTTPException(422, "Use up to 500 distinct ward names of 2 to 100 characters")
+    key = "wards:" + admin.jurisdiction_id
+    row = db.scalar(select(SystemSetting).where(SystemSetting.key == key))
+    if not row:
+        row = SystemSetting(key=key)
+        db.add(row)
+    row.value = json.dumps(cleaned)
+    row.updated_by_id = admin.id
+    row.updated_at = datetime.now(UTC)
+    record_audit(
+        db, admin, "replace_wards", "jurisdiction", admin.jurisdiction_id, {"names": cleaned}
+    )
+    db.commit()
+    return cleaned

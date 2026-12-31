@@ -20,6 +20,7 @@ export const STATUS_DOT_COLORS: Record<Status, string> = {
 export const PLAIN_ROLE_LABELS: Record<string, string> = {
   citizen: "Citizen",
   gro: "Officer",
+  appellate_officer: "Appellate officer",
   supervisor: "Senior authority",
   field_officer: "Field worker",
   admin: "Admin",

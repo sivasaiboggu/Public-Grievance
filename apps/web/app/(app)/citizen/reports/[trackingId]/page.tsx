@@ -104,17 +104,13 @@ export default function CitizenReportDetailPage({
     setReopening(true);
     try {
       const client = getApiClient();
-      await client.updateStatus(detail.tracking_id, {
-        status: "under_review",
-        note: `Resident requested to reopen: ${reopenNote.trim()}`,
-        expected_version: detail.version,
-      });
-      toast.success("Report reopened for review.");
+      await client.appeal(detail.tracking_id,reopenNote.trim());
+      toast.success("Appeal submitted for independent review.");
       setShowReopen(false);
       setReopenNote("");
       await loadReport();
     } catch {
-      toast.error("Could not reopen report.");
+      toast.error("Could not submit appeal. Refresh the report and try again.");
     } finally {
       setReopening(false);
     }
@@ -425,14 +421,18 @@ export default function CitizenReportDetailPage({
         </div>
 
         {/* Reopen Option if Fixed and citizen disagrees */}
-        {detail.status === "resolved" && (
+        {detail.due_at && <p>Resolution target · {new Date(detail.due_at).toLocaleString()}</p>}
+        {detail.appeal && detail.appeal.outcome!=="eligible" && <section className="card">
+          <h2>Appeal {detail.appeal.outcome}</h2><p>{detail.appeal.reason}</p><p>{detail.appeal.decision}</p>
+        </section>}
+        {detail.appeal?.outcome === "eligible" && (
           <div style={{ paddingTop: "24px" }}>
             {!showReopen ? (
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px" }}>
                 <div>
                   <h3 style={{ fontSize: "0.9375rem", fontWeight: 600, margin: 0 }}>Issue not fixed?</h3>
                   <p style={{ fontSize: "0.8125rem", color: "var(--color-text-muted)", margin: "2px 0 0 0" }}>
-                    If the problem persists on site, you can request to reopen this report for review.
+                    You may appeal once by {new Date(detail.appeal.due_at!).toLocaleString()}.
                   </p>
                 </div>
                 <button
@@ -442,14 +442,14 @@ export default function CitizenReportDetailPage({
                   style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "0.8125rem" }}
                 >
                   <RotateCcw size={14} />
-                  <span>Reopen report</span>
+                  <span>File an appeal</span>
                 </button>
               </div>
             ) : (
               <form onSubmit={handleReopen} style={{ display: "flex", flexDirection: "column", gap: "12px", backgroundColor: "var(--color-background-subtle, #f8fafc)", padding: "16px", borderRadius: "8px", border: "1px solid var(--border)" }}>
                 <label className="field-label" htmlFor="reopen-reason">Explain why this report should be reopened</label>
                 <textarea
-                  id="reopen-reason"
+                  id="reopen-reason" minLength={10} maxLength={1500}
                   className="field-input"
                   rows={3}
                   required
@@ -459,7 +459,7 @@ export default function CitizenReportDetailPage({
                 />
                 <div style={{ display: "flex", gap: "8px" }}>
                   <button type="submit" disabled={reopening || !reopenNote.trim()} className="btn-primary">
-                    {reopening ? "Submitting..." : "Submit request"}
+                    {reopening ? "Submitting..." : "Submit appeal"}
                   </button>
                   <button type="button" onClick={() => setShowReopen(false)} className="btn-secondary">
                     Cancel
