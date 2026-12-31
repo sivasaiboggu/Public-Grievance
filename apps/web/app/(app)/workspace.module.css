@@ -145,3 +145,17 @@
   .adminGrid .cardHeader { align-items:stretch; flex-direction:column; }
   .adminGrid .cardHeader button { justify-content:center; }
 }
+
+/* Keep the search field shrinkable and anchor filters to the whole row. */
+.filters .inlineActions > div:first-child { min-width:0; }
+.filters .inlineActions input { min-width:0; }
+.filters .inlineActions { position:relative; }
+.filters .filterPopup { max-width:100%; box-sizing:border-box; }
+.detailTitle { flex-wrap:wrap; }
+.detailTitle > div { min-width:0; }
+.reference { overflow-wrap:anywhere; }
+@media(max-width:1023px) {
+  .filters button[aria-label="Collapse list"] { display:none; }
+  .filters .inlineActions button { min-height:44px; }
+  .filters .inlineActions input { min-height:44px; }
+}

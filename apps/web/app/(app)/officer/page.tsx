@@ -687,7 +687,6 @@ export default function OfficerWorkspacePage() {
             borderRight: "none",
             backgroundColor: "var(--bg-surface)",
             overflow: "hidden",
-            transition: isDragging ? "none" : "width 150ms ease",
           }}
           className={`officer-list-pane ${mobileView === "detail" ? "mobile-hidden-pane" : ""}`}
         >
@@ -720,6 +719,7 @@ export default function OfficerWorkspacePage() {
                       ref={searchInputRef}
                       type="search"
                       placeholder="Search reports"
+                      aria-label="Search reports"
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       style={{
@@ -734,7 +734,7 @@ export default function OfficerWorkspacePage() {
                   </div>
 
                   {/* Filters Popover Trigger */}
-                  <div style={{ position: "relative" }} ref={popoverRef}>
+                  <div ref={popoverRef}>
                     <button
                       type="button"
                       className="btn-secondary"
@@ -954,6 +954,7 @@ export default function OfficerWorkspacePage() {
         {/* Draggable Divider */}
         {!isListCollapsed && (
           <div
+            className="panel-divider"
             onMouseDown={handleMouseDown}
             style={{
               width: "4px",
@@ -1717,7 +1718,7 @@ export default function OfficerWorkspacePage() {
           .mobile-sticky-action-bar {
             display: block !important;
           }
-          .mobile-hidden-pane {
+          .panel-divider, .mobile-hidden-pane {
             display: none !important;
           }
         }

@@ -20,7 +20,7 @@ for (const [role,url] of [["citizen","citizen"],["gro","officer"],["admin","admi
           if(["auto","scroll"].includes(getComputedStyle(a).overflowX))return false;
         }
         return rect.right>innerWidth+1||rect.left< -1;
-      }).map(e=>e.tagName+":"+(e.textContent||"").slice(0,30));
+      }).map(e=>e.tagName+":"+(e.textContent||e.getAttribute("aria-label")||e.getAttribute("title")||"").slice(0,30));
     });
     expect.soft(issues,role+" "+width+"x"+height).toEqual([]);
    }
