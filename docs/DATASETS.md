@@ -1,3 +1,5 @@
+> See [street scenes and complaint outcomes](RESEARCH.md) for the follow-up experiments.
+
 # Training data and release criteria
 
 Results below belong to the India research run. Raw files, unredacted complaints and locations stay out of Git. The [older four-source experiment](MODEL_CARD.md) and the [earlier text evaluation](INDIA_DATA.md) are separate baselines.

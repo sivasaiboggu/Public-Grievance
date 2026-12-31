@@ -6,6 +6,7 @@ for (const [role,url] of [["citizen","citizen"],["gro","officer"],["admin","admi
  test(role+" landing page fits supported widths",async({page})=>{
   test.setTimeout(90000);
   await login(page, role, url);
+  if (role==="gro") await expect(page.getByPlaceholder("Reason for decision",{exact:true}).first()).toBeVisible({timeout:20000});
   for(const width of widths){
    for(const height of [844,360]){
     await page.setViewportSize({width,height});

@@ -51,9 +51,9 @@ SQLite and local evidence storage are the development defaults. For Expo, config
 
 The default form uses keyword hints. Possible duplicate reports are ranked by text similarity, category, distance and time. Similar evidence can strengthen a nearby match. Local MiniLM embeddings are optional. Photo reuse and metadata checks can flag evidence for review. None of these checks establishes that a repair happened.
 
-The [India research run](docs/DATASETS.md) used 3,993 photos and evaluated complaint categories on 15,075 Bengaluru records split by ward. The image classifier called all four website examples road damage, including three other defects. Resident photo recommendations stay off. The text benchmark also struggled with waterlogging and open drains. The demo does not load these research weights.
+The [latest research report](docs/RESEARCH.md) covers the new scene classifier, 4,598 additional Indian street photos and 1,316,505 Bengaluru municipal records. The trained scene model recognized three website examples and withheld a suggestion on the fourth. [Local setup](docs/RESEARCH.md#local-review) keeps the experiment separate from public reporting. The previous [EfficientNet and text benchmarks](docs/DATASETS.md) remain reproducible.
 
-To rebuild the research ONNX file, install `python -m pip install -r ml/requirements.txt` in a separate environment and run `python ml/export_india.py` from the root. This downloads the backbone and writes to `checkpoints/`. See the [data guide](docs/DATASETS.md#reproduce-locally) for training, licenses and evaluation. The [GPU notebook](ml/GrievanceGrid.ipynb) is an experiment plan. Updated IndicBERT training and a trained resolution verifier remain open.
+The [Colab notebook](https://colab.research.google.com/github/sivasaiboggu/Public-Grievance/blob/main/ml/GrievanceGrid.ipynb) targets IndicBERTv2 fine-tuning. A separate training path requires independently reviewed before-and-after photos. A resident rating alone cannot verify a repair.
 
 ## Test and deploy
 

@@ -134,6 +134,15 @@ def run_photo_classification(
     Returns raw scores, decisions, confidence bands, plain language descriptions,
     relevance hint, and dHash values.
     """
+    from app.ml import scene
+
+    settings = get_settings()
+    research = (
+        getattr(settings, "environment", "") == "development"
+        and getattr(settings, "research_scene_enabled", False)
+        and not settings.citizen_photo_hint_enabled
+        and fake_scores is None
+    )
     thresholds_config = load_thresholds()
     results: dict[str, Any] = {
         "models_available": False,
@@ -149,7 +158,7 @@ def run_photo_classification(
         with Image.open(image_path) as img:
             results["dhash"] = compute_dhash(img)
             results["flipped_dhash"] = compute_flipped_dhash(img)
-            input_tensor = preprocess_image_for_model(img)
+            input_tensor = scene.pixels(img) if research else preprocess_image_for_model(img)
     except Exception as e:
         logger.warning("Could not open/preprocess image %s: %s", image_path, e)
         return results
@@ -165,8 +174,18 @@ def run_photo_classification(
         return results
     if target_category == "manhole":
         target_category = "open_drain"
-    combined = None if fake_scores is not None else get_onnx_session("civic")
-    if combined is not None:
+    combined = None if research or fake_scores is not None else get_onnx_session("civic")
+    if research:
+        try:
+            values = scene.scores(Path(settings.ml_assets_dir) / "scene", input_tensor)
+            scores = dict(zip(active_models, values.tolist(), strict=True))
+            thresholds_config = {
+                name: {"threshold": 0.5, "version": "gg-scene-research-1"} for name in active_models
+            }
+        except Exception:
+            logger.warning("Scene model unavailable. Manual review required.")
+            return results
+    elif combined is not None:
         try:
             values = combined.run(None, {"image": input_tensor})[0]
             if values.shape != (1, 4) or not np.isfinite(values).all():
@@ -202,9 +221,13 @@ def run_photo_classification(
             cat_plain = CATEGORY_PLAIN_NAMES.get(cat, cat)
 
             if score >= th:
-                decision = "certain"
+                decision = "research" if research else "certain"
                 flagged = True
-                display = f"Looks like {cat_plain}"
+                display = (
+                    f"Research suggestion for review — {cat_plain}"
+                    if research
+                    else f"Looks like {cat_plain}"
+                )
             elif score >= (th - 0.10):
                 decision = "uncertain"
                 flagged = False
@@ -234,7 +257,7 @@ def run_photo_classification(
         target_model = CATEGORY_TO_MODEL[target_category]
         if target_model in results["predictions"]:
             pred = results["predictions"][target_model]
-            if pred["decision"] in ("certain", "uncertain"):
+            if pred["decision"] in ("certain", "uncertain", "research"):
                 results["primary_suggestion"] = pred["display"]
 
     # Check for relevance hint: if targeted category is not flagged, but another is clearly flagged

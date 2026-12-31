@@ -27,6 +27,14 @@ MODELS = {
 }
 
 
+def revision(name):
+    return (
+        {"revision": "8598f13fe52443bc3fc054fcd665944560145b5c"}
+        if name == MODELS["indic"]
+        else {}
+    )
+
+
 def weather(image):
     if random.random() < 0.2:
         buffer = io.BytesIO()
@@ -92,7 +100,9 @@ class TextHead(nn.Module):
         super().__init__()
         from transformers import AutoModel
 
-        self.encoder = AutoModel.from_pretrained(name, trust_remote_code=False)
+        self.encoder = AutoModel.from_pretrained(
+            name, trust_remote_code=False, attn_implementation="eager", **revision(name)
+        )
         self.head = nn.Linear(self.encoder.config.hidden_size, n)
 
     def forward(self, ids, mask):
@@ -100,6 +110,19 @@ class TextHead(nn.Module):
         return self.head(
             (x * mask.unsqueeze(-1)).sum(1) / mask.sum(1, keepdim=True).clamp_min(1)
         )
+
+
+def indic_tokenizer(path):
+    from transformers import PreTrainedTokenizerFast
+
+    return PreTrainedTokenizerFast(
+        tokenizer_file=str(path),
+        pad_token="[PAD]",
+        cls_token="[CLS]",
+        sep_token="[SEP]",
+        unk_token="[UNK]",
+        mask_token="[MASK]",
+    )
 
 
 def run(key, epochs):
@@ -115,7 +138,16 @@ def run(key, epochs):
     labels = list(classes) if text else CODES
     tokenizer = None
     if text:
-        tokenizer = AutoTokenizer.from_pretrained(MODELS[key], trust_remote_code=False)
+        if key == "indic":
+            from fetch import INDIC, INDIC_SHA, fetch
+
+            path = Path("datasets/indic/tokenizer.json")
+            fetch(INDIC + "tokenizer.json", path, INDIC_SHA)
+            tokenizer = indic_tokenizer(path)
+        else:
+            tokenizer = AutoTokenizer.from_pretrained(
+                MODELS[key], trust_remote_code=False, **revision(MODELS[key])
+            )
         tokenizer.save_pretrained(out / "tokenizer")
         model = TextHead(MODELS[key], len(labels))
         head = model.head

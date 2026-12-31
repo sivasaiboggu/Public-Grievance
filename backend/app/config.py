@@ -37,6 +37,7 @@ class Settings(BaseSettings):
     indic_dir: str = ""
     ml_assets_dir: str = str(Path(__file__).resolve().parents[2] / "ml_assets")
     photo_check_enabled: bool = True
+    research_scene_enabled: bool = False
     duplicate_match_enabled: bool = True
     priority_suggestion_enabled: bool = True
     citizen_photo_hint_enabled: bool = False

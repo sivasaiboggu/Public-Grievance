@@ -43,3 +43,9 @@ Both local Playwright engines passed all 29 checks with real seeded sign-ins, in
 Render served e16228d on the free demo. The public home, sign-in, tracking, configuration, counts and categories routes returned 200. Chromium at 390 pixels loaded the live portal, switched to Hindi and back to English and opened sign-in. Full role journeys used the local test database. The public instance contains no seeded staff credentials.
 
 The SDK 57 compatibility check and local Android and iOS exports passed after dependency alignment. Hosted Chromium at f5ed633 then exposed a narrow-screen officer control crossing the edge at 320 pixels. Removed the resizing animation, made the search field shrink and kept the divider and collapse action on desktop. The browser test still checks the same boundaries and now names icon controls on failure.
+
+## Scene and closure research
+
+See [research notes](RESEARCH.md). The new development-only image path checks both asset hashes. Its four test confusion matrices matched via the backend. Unlabelled street views remain outside supervised training. The Sahaaya low-rating model failed its usefulness check. No reviewed photo pairs were available for resolution training. Eight resolution input checks passed. IndicBERTv2 loaded on CPU with the pinned tokenizer and completed a three-script forward and backward smoke test.
+
+SQLite passed 67 tests with one PostGIS test skipped. Chromium initially found three reason inputs crossing the mobile edge after duplicate suggestions loaded. The cards now wrap. The test waits for these fields before measuring. The web build and all 29 local Chromium tests passed on rerun.

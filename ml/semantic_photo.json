@@ -1,0 +1,73 @@
+{
+  "probes": {
+    "slide-1-road-damage.jpg": "road_damage",
+    "slide-2-garbage.jpg": "garbage",
+    "slide-3-waterlogging.jpg": "waterlogging",
+    "slide-4-manhole.jpg": "open_drain"
+  },
+  "metrics": {
+    "road_damage": {
+      "precision": 0.75,
+      "recall": 0.52,
+      "f1": 0.6142,
+      "confusion": [
+        [
+          148,
+          13
+        ],
+        [
+          36,
+          39
+        ]
+      ]
+    },
+    "garbage": {
+      "precision": 1.0,
+      "recall": 0.3025,
+      "f1": 0.4645,
+      "confusion": [
+        [
+          117,
+          0
+        ],
+        [
+          83,
+          36
+        ]
+      ]
+    },
+    "waterlogging": {
+      "precision": 0.3913,
+      "recall": 0.9474,
+      "f1": 0.5538,
+      "confusion": [
+        [
+          189,
+          28
+        ],
+        [
+          1,
+          18
+        ]
+      ]
+    },
+    "open_drain": {
+      "precision": 0.3548,
+      "recall": 1.0,
+      "f1": 0.5238,
+      "confusion": [
+        [
+          205,
+          20
+        ],
+        [
+          0,
+          11
+        ]
+      ]
+    }
+  },
+  "abstained": 71,
+  "total": 236,
+  "release": false
+}

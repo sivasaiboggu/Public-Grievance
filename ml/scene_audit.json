@@ -1,0 +1,17 @@
+{
+  "sample": 288,
+  "labels": "unknown",
+  "api_replay": 236,
+  "b0": {
+    "road_damage": 288,
+    "garbage": 0,
+    "waterlogging": 0,
+    "open_drain": 0
+  },
+  "scene": {
+    "road_damage": 107,
+    "garbage": 0,
+    "waterlogging": 0,
+    "open_drain": 0
+  }
+}
