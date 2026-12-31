@@ -35,3 +35,9 @@ Added explanations for nearby photo matches, officer priority changes with resid
 ## Phase 7 · release checks
 
 Added migration 0007, a 15-minute login guard after five failures, jurisdiction filters, response headers and an admin layout fix. Replaced mock sessions in browser scroll checks with seeded accounts. Local PostGIS passed 64 tests before the final overview and metrics edits. The web production build and Expo exports for Android and iOS completed. Manual accessibility, 4G device performance, native parity, clean Docker Compose startup, persistent hosting, SMTP delivery and independent field evaluation remain unverified.
+
+### Verification on the deployed portal
+
+Both local Playwright engines passed all 29 checks with real seeded sign-ins, including six role layouts. SQLite passed 63 tests with the PostGIS case skipped. GitHub Actions at 06bb3cf passed 64 backend tests on PostGIS, the photo-model job, type checks, 14 API client tests and the production web build. The clean install exposed missing worker packages in the lockfile. After that fix the Android step flagged five SDK dependency mismatches.
+
+Render served e16228d on the free demo. The public home, sign-in, tracking, configuration, counts and categories routes returned 200. Chromium at 390 pixels loaded the live portal, switched to Hindi and back to English and opened sign-in. Full role journeys used the local test database. The public instance contains no seeded staff credentials.
