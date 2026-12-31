@@ -123,37 +123,14 @@ const MOBILE_SLIDES = [
   },
 ];
 
-function getMobileSLAInfo(receivedAt: string, status: string, category: string) {
-  const targets: Record<string, { firstResponse: number; fix: number }> = {
-    road_damage: { firstResponse: 24, fix: 72 },
-    garbage: { firstResponse: 12, fix: 48 },
-    waterlogging: { firstResponse: 8, fix: 36 },
-    manhole: { firstResponse: 4, fix: 12 },
-    open_drain: { firstResponse: 4, fix: 12 },
-  };
-  const catSLA = targets[category] || { firstResponse: 24, fix: 48 };
-  const rcv = new Date(receivedAt).getTime();
-  const now = Date.now();
-  const elapsedHours = Math.max(0, (now - rcv) / (1000 * 60 * 60));
-
-  const isResolved = status === "resolved" || status === "rejected";
-  const isReviewed = status !== "submitted";
-
-  const firstResponseRemaining = Math.round(catSLA.firstResponse - elapsedHours);
-  const fixRemaining = Math.round(catSLA.fix - elapsedHours);
-
+function getMobileSLAInfo(record: Detail) {
+  const closed = ["resolved","rejected"].includes(record.status);
+  const hours = record.due_at ? Math.ceil((Date.parse(record.due_at)-Date.now())/3600000) : null;
   return {
-    firstResponseText: isReviewed
-      ? "First response completed"
-      : firstResponseRemaining > 0
-      ? `Review due in ${firstResponseRemaining}h`
-      : `Review overdue by ${Math.abs(firstResponseRemaining)}h`,
-    fixText: isResolved
-      ? "Work completed"
-      : fixRemaining > 0
-      ? `Fix due in ${fixRemaining}h`
-      : `Fix overdue by ${Math.abs(fixRemaining)}h`,
-    isOverdue: (!isReviewed && firstResponseRemaining < 0) || (!isResolved && fixRemaining < 0),
+    firstResponseText: record.status==="submitted"?"Awaiting initial review":"First response completed",
+    fixText: closed ? (record.status==="resolved"?"Work completed":"Report rejected") :
+      hours===null?"No deadline recorded":hours>0?`Due in ${hours}h`:`Due or overdue by ${Math.abs(hours)}h`,
+    isOverdue: !closed && hours!==null && hours<=0,
   };
 }
 
@@ -670,6 +647,7 @@ function AppContent() {
     Number.isFinite(Number(reportLng)) && Math.abs(Number(reportLng)) <= 180;
 
   const handleSubmitReport = async () => {
+    if(!categories.some(c=>c.id===reportCategory)){setErrorBanner("Select an available category.");return;}
     if (reportTitle.trim().length < 5) {
       setErrorBanner("Please enter a title of at least 5 characters.");
       return;
@@ -905,7 +883,7 @@ function AppContent() {
 
               {/* SLA Response & Resolution Clock */}
               {(() => {
-                const sla = getMobileSLAInfo(selected.received_at, selected.status, selected.category);
+                const sla = getMobileSLAInfo(selected);
                 return (
                   <View
                     style={{

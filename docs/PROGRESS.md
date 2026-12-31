@@ -19,3 +19,7 @@ SQLite 58 passed and one skipped. PostGIS 59 passed. Ruff checks passed. API cli
 ## Phase 3 · six browser roles
 
 Production build and 23 Chromium checks passed. Citizen submission, officer review and citizen follow-up were exercised together. Tested field start, senior CSV export, appellate decision and administrator ward save at 390 and 1366. First admin test exposed an object/array mismatch in the settings summary. Corrected the rendering and repeated all tests. These are representative journeys. Coverage does not extend to every action. New draft saving is opt-in on shared devices. Reattach photos after refresh. Acknowledgements include a QR link to dates and status. Voice dictation depends on browser support and may use the browser provider.
+
+## Phase 4 · responsive web checks
+
+Six additional Chromium tests passed on the six role landing pages at eleven widths and heights of 360 and 844. These detect controls crossing the viewport outside scroll regions. They do not certify every dialog, overlap, physical screen or true 200% browser zoom. Both clients type-check. Mobile now reads the recorded deadline. Added a manifest link and public offline fallback. No report response, evidence or session is cached by the service worker. A form already open can keep its opted-in draft. Cold-start offline entry and native device testing remain open.

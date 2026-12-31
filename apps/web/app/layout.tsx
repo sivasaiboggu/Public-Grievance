@@ -1,3 +1,4 @@
+import {OfflineSupport} from "../components/OfflineSupport";
 import palette from "../../../packages/api-client/src/palette.json";
 import "@fontsource-variable/noto-sans";
 import "@fontsource-variable/noto-sans-devanagari";
@@ -8,6 +9,7 @@ import "./globals.css";
 
 
 export const metadata: Metadata = {
+  manifest:"/manifest.json",
   title: {
     default: "Public GrievanceGrid",
     template: "%s | Public GrievanceGrid",
@@ -36,6 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </aside>
         )}
         {children}
+        <OfflineSupport/>
         <Toaster position="top-right" />
       </body>
     </html>
