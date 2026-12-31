@@ -122,8 +122,10 @@ def assign_complaint_to_worker(
         raise HTTPException(403, "Only officers and administrators can assign work orders")
 
     complaint = get_visible_complaint(db, tracking_id, user)
+    if complaint.status in ("resolved", "rejected"):
+        raise HTTPException(409, "Closed reports cannot be assigned")
     worker = db.get(User, data.field_worker_id)
-    if not worker or worker.role != Role.FIELD_OFFICER:
+    if not worker or not worker.active or worker.role != Role.FIELD_OFFICER:
         raise HTTPException(404, "Field worker not found")
 
     if worker.jurisdiction_id != complaint.jurisdiction_id:
@@ -213,10 +215,11 @@ def get_field_assignments(user: CurrentUser, db: Database) -> list[AssignmentOut
         .outerjoin(Team, Assignment.team_id == Team.id)
     )
 
+    query = query.where(
+        Complaint.jurisdiction_id == user.jurisdiction_id, Assignment.status != "cancelled"
+    )
     if user.role == Role.FIELD_OFFICER:
         query = query.where(Assignment.assigned_to_id == user.id)
-    else:
-        query = query.where(Complaint.jurisdiction_id == user.jurisdiction_id)
 
     query = query.order_by(Assignment.assigned_at.desc())
     rows = db.execute(query).all()
@@ -274,12 +277,19 @@ def update_assignment_progress(
     if not assignment:
         raise HTTPException(404, "Assignment not found")
 
+    if user.role not in (Role.FIELD_OFFICER, Role.ADMIN):
+        raise HTTPException(403, "Field worker access required")
     if user.role != Role.ADMIN and assignment.assigned_to_id != user.id:
         raise HTTPException(403, "You can only update tasks assigned to you")
 
     complaint = db.get(Complaint, assignment.complaint_id)
     if not complaint or complaint.jurisdiction_id != user.jurisdiction_id:
         raise HTTPException(404, "Associated complaint not found")
+    if complaint.status in ("resolved", "rejected") or assignment.status in (
+        "completed",
+        "cancelled",
+    ):
+        raise HTTPException(409, "This work order is no longer open")
 
     now = datetime.now(UTC)
 
@@ -352,15 +362,19 @@ def submit_field_task_progress(
         raise HTTPException(403, "Field worker authorization required")
 
     assignment = db.scalar(
-        select(Assignment).where(
-            (Assignment.id == report_id) | (Assignment.complaint_id == report_id)
-        )
+        select(Assignment)
+        .where((Assignment.id == report_id) | (Assignment.complaint_id == report_id))
+        .order_by(Assignment.assigned_at.desc())
+        .limit(1)
     )
     if not assignment:
         complaint = db.scalar(select(Complaint).where(Complaint.tracking_id == report_id))
         if complaint:
             assignment = db.scalar(
-                select(Assignment).where(Assignment.complaint_id == complaint.id)
+                select(Assignment)
+                .where(Assignment.complaint_id == complaint.id)
+                .order_by(Assignment.assigned_at.desc())
+                .limit(1)
             )
 
     if not assignment:
@@ -369,7 +383,14 @@ def submit_field_task_progress(
     complaint = db.get(Complaint, assignment.complaint_id)
     if not complaint or complaint.jurisdiction_id != user.jurisdiction_id:
         raise HTTPException(404, "Associated complaint not found")
+    if complaint.status in ("resolved", "rejected") or assignment.status in (
+        "completed",
+        "cancelled",
+    ):
+        raise HTTPException(409, "This work order is no longer open")
 
+    if user.role not in (Role.FIELD_OFFICER, Role.ADMIN):
+        raise HTTPException(403, "Field worker access required")
     if user.role != Role.ADMIN and assignment.assigned_to_id != user.id:
         raise HTTPException(403, "You can only update tasks assigned to you")
 

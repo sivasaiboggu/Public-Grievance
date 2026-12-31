@@ -99,7 +99,7 @@ interface AuditItem {
 }
 
 export default function AdminControlCentre() {
-  const auth = getStoredAuth();
+  const [auth] = useState(getStoredAuth);
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
   const [loading, setLoading] = useState(true);
 

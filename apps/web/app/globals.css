@@ -778,3 +778,13 @@ input:where([type=checkbox], [type=radio]) {
  .account-intro > div { display: none; }
  .auth-split-wrapper:has(.account-intro) .auth-form-pane { height: auto; padding: 24px; }
 }
+
+.draft-choice { display: flex; gap: 12px; align-items: flex-start; padding: 12px; background: var(--bg-page); font-size: .875rem; margin-bottom: 16px; }
+.draft-choice input { min-width: 20px; height: 20px; }
+.resident-note,.resident-note label { display: grid; gap: 12px; margin-block: 16px; }
+.receipt { display: none; }
+@media print {
+ body:has(.receipt) * { visibility: hidden; }
+ body:has(.receipt) .receipt, body:has(.receipt) .receipt * { visibility: visible; }
+ .receipt { display: block; position: absolute; inset: 0; padding: 32px; background: white; }
+}

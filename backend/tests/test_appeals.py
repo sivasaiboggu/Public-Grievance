@@ -93,3 +93,17 @@ def test_public_projection(client, account):
     }
     assert client.get(API + "/public/counts").json() == {"total": 1, "open": 1, "resolved": 0}
     assert client.get(API + "/public/track/invalid").status_code == 404
+
+
+def test_reminder_scope(client, account):
+    owner = account()
+    account(Role.GRO)
+    c = submit(client, owner)
+    path = API + "/complaints/" + c["tracking_id"] + "/resident-note"
+    for actor, status in [(account(), 404), (owner, 200), (owner, 429)]:
+        assert (
+            client.post(
+                path, headers=actor, json={"action": "reminder", "note": "Please check the status."}
+            ).status_code
+            == status
+        )

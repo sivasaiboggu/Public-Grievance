@@ -2,9 +2,10 @@ import hashlib
 import json
 import secrets
 from datetime import timedelta
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query
+from pydantic import Field
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 
@@ -24,7 +25,7 @@ from app.models import (
     now_utc,
 )
 from app.notifications import create_notification
-from app.schemas import ComplaintCreate, ComplaintDetail, ComplaintPage, StatusUpdate
+from app.schemas import ComplaintCreate, ComplaintDetail, ComplaintPage, Input, StatusUpdate
 from app.security import CurrentUser, Database, can_review, get_visible_complaint
 
 router = APIRouter(prefix="/complaints", tags=["Complaints"])
@@ -347,3 +348,68 @@ def set_status(tracking_id: str, data: StatusUpdate, user: CurrentUser, db: Data
     db.commit()
     db.refresh(complaint)
     return complaint_detail(db, complaint)
+
+
+class ResidentNote(Input):
+    action: Literal["feedback", "reminder"]
+    note: str = Field(min_length=5, max_length=500)
+
+
+@router.post("/{tracking_id}/resident-note")
+def resident_note(tracking_id: str, data: ResidentNote, user: CurrentUser, db: Database):
+    if user.role != Role.CITIZEN:
+        raise HTTPException(403, "Citizen access required")
+    report = get_visible_complaint(db, tracking_id, user)
+    closed = report.status in ("resolved", "rejected")
+    if closed != (data.action == "feedback"):
+        raise HTTPException(
+            422, "Feedback is for closed reports and reminders are for open reports"
+        )
+    title = "Resident feedback" if closed else "Resident reminder"
+    previous = db.scalar(
+        select(StatusEvent.id).where(
+            StatusEvent.complaint_id == report.id,
+            StatusEvent.actor_id == user.id,
+            StatusEvent.note.startswith(title),
+            StatusEvent.created_at > now_utc() - timedelta(hours=24),
+        )
+    )
+    if previous:
+        raise HTTPException(429, "Allow 24 hours between messages")
+    recipients = list(
+        db.scalars(
+            select(User.id).where(
+                User.role == Role.GRO,
+                User.jurisdiction_id == report.jurisdiction_id,
+                User.active.is_(True),
+            )
+        )
+    )
+    if not recipients:
+        raise HTTPException(409, "No reviewing officer is available in this demonstration.")
+    if (
+        db.execute(
+            update(Complaint)
+            .where(Complaint.id == report.id, Complaint.version == report.version)
+            .values(version=Complaint.version + 1, updated_at=now_utc())
+        ).rowcount
+        != 1
+    ):
+        raise HTTPException(409, "Report changed. Refresh before sending.")
+    db.add(
+        StatusEvent(
+            complaint_id=report.id,
+            actor_id=user.id,
+            status=report.status,
+            note=title + " · " + data.note,
+        )
+    )
+    for officer in recipients:
+        create_notification(
+            db, officer, title, data.note, report.tracking_id, "/officer?id=" + report.tracking_id
+        )
+    create_notification(
+        db, user.id, title, "Your message is in the review queue.", report.tracking_id
+    )
+    db.commit()
+    return {"message": "Message sent to the reviewing team."}

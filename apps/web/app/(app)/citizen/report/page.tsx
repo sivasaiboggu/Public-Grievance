@@ -1,4 +1,6 @@
 "use client";
+import {getStoredAuth} from "../../../../lib/auth";
+import {Dictate} from "./Dictate";
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
@@ -82,6 +84,29 @@ export default function ReportStepperPage() {
   const [cannotTakeSafely, setCannotTakeSafely] = useState(false);
   const [safetyReason, setSafetyReason] = useState("");
 
+  const [requestId,setRequestId]=useState("");
+  const [remember,setRemember]=useState(false);
+  const key=()=> "gg-draft-"+getStoredAuth()?.user.id;
+  useEffect(()=>{
+    setRequestId(crypto.randomUUID());
+    try{
+      const raw=localStorage.getItem(key());
+      if(!raw)return;
+      const saved=JSON.parse(raw);
+      if(!saved.requestId||Date.now()-saved.time>86400000){localStorage.removeItem(key());return}
+      setRequestId(saved.requestId);
+      setTitle(saved.title);setDescription(saved.description);setCategory(saved.category);
+      setLatitude(saved.latitude);setLongitude(saved.longitude);setLocationSource(saved.locationSource);
+      setLandmark(saved.landmark);setSafetyReason(saved.safetyReason);setCannotTakeSafely(saved.cannotTakeSafely);
+      setRemember(true);
+      toast.info("Draft restored. Reattach any photo before submitting.");
+    }catch{toast.error("Your browser could not restore the saved draft.")}
+  },[]);
+  useEffect(()=>{
+    if(!requestId || !remember)return;
+    try{localStorage.setItem(key(),JSON.stringify({time:Date.now(),requestId,title,description,category,landmark,latitude,longitude,locationSource,safetyReason,cannotTakeSafely}))}
+    catch{setRemember(false);toast.error("Storage unavailable. Keep this page open.")}
+  },[requestId,remember,title,description,category,landmark,latitude,longitude,locationSource,safetyReason,cannotTakeSafely]);
   const progressPercent = (currentStep / STEPS.length) * 100;
   const stepMeta = STEPS[currentStep - 1];
 
@@ -134,7 +159,7 @@ export default function ReportStepperPage() {
     setBusy(true);
     try {
       const client = getApiClient();
-      const requestId = crypto.randomUUID();
+      if(!requestId) throw new Error("Please refresh the page and try again.");
       const result = await client.submit({
         client_request_id: requestId,
         title: title.trim(),
@@ -158,6 +183,8 @@ export default function ReportStepperPage() {
         }
       }
 
+      setRemember(false);
+      try {localStorage.removeItem(key())}catch{/* Storage is optional. */}
       toast.success(`Report submitted. Reference: ${result.tracking_id}`);
       router.push(`/citizen/reports/${result.tracking_id}`);
     } catch (err: unknown) {
@@ -188,7 +215,12 @@ export default function ReportStepperPage() {
         <span>Back to my reports</span>
       </Link>
 
-      {/* Stepper Header with Progress Bar */}
+      <label className="draft-choice">
+        <input type="checkbox" checked={remember} onChange={e=>{
+          setRemember(e.target.checked);
+          if(!e.target.checked){try{localStorage.removeItem(key())}catch{toast.error("Clear browser data to remove this draft.")}}
+        }}/> Save a draft with location on this device for 24 hours. Photos are excluded. Avoid shared devices.
+      </label>
       <div className="stepper-header">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
           <h1 style={{ fontSize: "1.75rem", fontWeight: 600, margin: 0 }}>What is the problem?</h1>
@@ -294,6 +326,7 @@ export default function ReportStepperPage() {
                 <span className="text-muted" style={{ fontSize: "0.75rem", alignSelf: "flex-end" }}>
                   Min 20 characters ({description.length}/2000)
                 </span>
+                <Dictate append={words=>setDescription(previous=>(previous+" "+words).trim().slice(0,2000))}/>
                 <button type="button" className="btn-secondary" disabled={checking || draft.trim().length < 5} onClick={checkTopics}>
                   {checking ? "Checking…" : "Suggest categories from my description"}
                 </button>

@@ -15,3 +15,7 @@ SQLite 58 passed and one skipped. PostGIS 59 passed. Ruff checks passed. API cli
 ## Phase 2 · public screens reviewed
 
 [Home](screens/home1366.webp), [phone](screens/home390.webp), [sign-in](screens/sign-in390.webp) and [track](screens/track390.webp). First phone review showed wasted space above the login form. Replaced the photo carousel with a compact masthead, increased tracking input padding, stabilized notices and fixed text-size button names. Second Chromium review completed. No axe WCAG A/AA violations detected on home, tracking, sign in, sign up and help in that scan. No document overflow detected at the eleven specified widths on these five routes. This is not a manual accessibility certification. Public data projection test passed. English, Hindi and Telugu cover home guidance. Other pages and footer links still use English.
+
+## Phase 3 · six browser roles
+
+Production build and 23 Chromium checks passed. Citizen submission, officer review and citizen follow-up were exercised together. Tested field start, senior CSV export, appellate decision and administrator ward save at 390 and 1366. First admin test exposed an object/array mismatch in the settings summary. Corrected the rendering and repeated all tests. These are representative journeys. Coverage does not extend to every action. New draft saving is opt-in on shared devices. Reattach photos after refresh. Acknowledgements include a QR link to dates and status. Voice dictation depends on browser support and may use the browser provider.

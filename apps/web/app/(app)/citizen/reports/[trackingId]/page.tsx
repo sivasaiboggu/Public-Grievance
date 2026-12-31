@@ -1,4 +1,5 @@
 "use client";
+import {ResidentActions} from "./ResidentActions";
 
 import React, { useEffect, useState, use } from "react";
 import Link from "next/link";
@@ -421,6 +422,7 @@ export default function CitizenReportDetailPage({
         </div>
 
         {/* Reopen Option if Fixed and citizen disagrees */}
+        <ResidentActions detail={detail}/>
         {detail.due_at && <p>Resolution target · {new Date(detail.due_at).toLocaleString()}</p>}
         {detail.appeal && detail.appeal.outcome!=="eligible" && <section className="card">
           <h2>Appeal {detail.appeal.outcome}</h2><p>{detail.appeal.reason}</p><p>{detail.appeal.decision}</p>

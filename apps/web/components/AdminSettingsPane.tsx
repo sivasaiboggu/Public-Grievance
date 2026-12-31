@@ -610,160 +610,14 @@ export function AdminSettingsPane({
 
       {/* SECTION 4: Suggestions */}
       <section style={{ marginBottom: "36px" }}>
-        <h2 style={{ fontSize: "1.1rem", fontWeight: 600, color: "var(--text-ink)", margin: "0 0 4px 0" }}>
-          Suggestions
-        </h2>
-        <p style={{ fontSize: "0.8125rem", color: "var(--text-muted)", margin: "0 0 16px 0" }}>
-          Assistive software hints for review officers. Suggestions never alter status automatically.
-        </p>
-
-        <div style={{ borderTop: "1px solid var(--border-subtle, #e2e8f0)" }}>
-          {/* Photo check */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "clamp(220px, 30%, 300px) 1fr",
-              gap: "24px",
-              padding: "16px 0",
-              borderBottom: "1px solid var(--border-subtle, #e2e8f0)",
-              alignItems: "center",
-            }}
-          >
-            <div>
-              <span style={{ display: "block", fontSize: "0.875rem", fontWeight: 600, color: "var(--text-ink)" }}>
-                Photo check
-              </span>
-              <span style={{ fontSize: "0.8125rem", color: "var(--text-muted)" }}>
-                Looks at report photos and tells officers what they seem to show.
-              </span>
-            </div>
-            <div>
-              <Switch
-                id="sw-photo-check"
-                checked={formData.photo_check_enabled}
-                onChange={(c) => updateField("photo_check_enabled", c)}
-                label="Toggle photo check"
-              />
-            </div>
-          </div>
-
-          {/* Possible duplicates */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "clamp(220px, 30%, 300px) 1fr",
-              gap: "24px",
-              padding: "16px 0",
-              borderBottom: "1px solid var(--border-subtle, #e2e8f0)",
-              alignItems: "center",
-            }}
-          >
-            <div>
-              <span style={{ display: "block", fontSize: "0.875rem", fontWeight: 600, color: "var(--text-ink)" }}>
-                Possible duplicates
-              </span>
-              <span style={{ fontSize: "0.8125rem", color: "var(--text-muted)" }}>
-                Finds similar reports nearby so officers can link them.
-              </span>
-            </div>
-            <div>
-              <Switch
-                id="sw-duplicate-match"
-                checked={formData.duplicate_match_enabled}
-                onChange={(c) => updateField("duplicate_match_enabled", c)}
-                label="Toggle duplicate matching"
-              />
-            </div>
-          </div>
-
-          {/* Suggested priority */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "clamp(220px, 30%, 300px) 1fr",
-              gap: "24px",
-              padding: "16px 0",
-              borderBottom: "1px solid var(--border-subtle, #e2e8f0)",
-              alignItems: "center",
-            }}
-          >
-            <div>
-              <span style={{ display: "block", fontSize: "0.875rem", fontWeight: 600, color: "var(--text-ink)" }}>
-                Suggested priority
-              </span>
-              <span style={{ fontSize: "0.8125rem", color: "var(--text-muted)" }}>
-                Recommends urgency based on hazard type and deadline.
-              </span>
-            </div>
-            <div>
-              <Switch
-                id="sw-priority-engine"
-                checked={formData.priority_suggestion_enabled}
-                onChange={(c) => updateField("priority_suggestion_enabled", c)}
-                label="Toggle suggested priority"
-              />
-            </div>
-          </div>
-
-          {/* Photo hint for residents */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "clamp(220px, 30%, 300px) 1fr",
-              gap: "24px",
-              padding: "16px 0",
-              borderBottom: "1px solid var(--border-subtle, #e2e8f0)",
-              alignItems: "center",
-            }}
-          >
-            <div>
-              <span style={{ display: "block", fontSize: "0.875rem", fontWeight: 600, color: "var(--text-ink)" }}>
-                Photo hint for residents
-              </span>
-              <span style={{ fontSize: "0.8125rem", color: "var(--text-muted)" }}>
-                Shows residents a category suggestion when they add a photo.
-              </span>
-            </div>
-            <div>
-              <Switch
-                id="sw-photo-hint"
-                checked={formData.citizen_photo_hint_enabled}
-                onChange={(c) => updateField("citizen_photo_hint_enabled", c)}
-                label="Toggle citizen photo hint"
-              />
-            </div>
-          </div>
-
-          {/* Check photos for edits */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "clamp(220px, 30%, 300px) 1fr",
-              gap: "24px",
-              padding: "16px 0",
-              borderBottom: "1px solid var(--border-subtle, #e2e8f0)",
-              alignItems: "center",
-            }}
-          >
-            <div>
-              <span style={{ display: "block", fontSize: "0.875rem", fontWeight: 600, color: "var(--text-ink)" }}>
-                Check photos for edits
-              </span>
-              <span style={{ fontSize: "0.8125rem", color: "var(--text-muted)" }}>
-                Looks for editing metadata and camera timestamps.
-              </span>
-            </div>
-            <div>
-              <Switch
-                id="sw-photo-authenticity"
-                checked={formData.photo_authenticity_enabled}
-                onChange={(c) => updateField("photo_authenticity_enabled", c)}
-                label="Toggle photo authenticity inspection"
-              />
-            </div>
-          </div>
-        </div>
-
+        <h2>Model and service status</h2>
+        <p>Settings reflect the running server. Model files and feature switches are managed at deployment.</p>
+        {!suggestionSummary?<p>Status unavailable</p>:<dl>
+          {Object.entries(suggestionSummary.features).map(([key,value])=>{
+            const feature=value as {name:string;status:string};
+            return <div key={key}><dt><strong>{feature.name}</strong></dt><dd>{feature.status}</dd></div>
+          })}
+        </dl>}
         {/* 30-Day Decision Table */}
         <div style={{ marginTop: "24px" }}>
           <h3 style={{ fontSize: "0.9375rem", fontWeight: 600, color: "var(--text-ink)", margin: "0 0 10px 0" }}>
@@ -787,18 +641,10 @@ export function AdminSettingsPane({
               </thead>
               <tbody>
                 {(() => {
-                  const stats = suggestionSummary?.feature_stats || [
-                    {
-                      feature: "Photo check",
-                      shown: suggestionSummary?.stats_30_days?.suggestions_made || 0,
-                      agreed: suggestionSummary?.stats_30_days?.looks_right_count || 0,
-                      not_right: suggestionSummary?.stats_30_days?.not_right_count || 0,
-                    },
-                    { feature: "Possible duplicates", shown: 0, agreed: 0, not_right: 0 },
-                    { feature: "Suggested priority", shown: 0, agreed: 0, not_right: 0 },
-                    { feature: "Check photos for edits", shown: 0, agreed: 0, not_right: 0 },
-                  ];
-
+                  const stats = Object.entries(suggestionSummary?.feature_stats??{}).map(([key,row])=>({
+                    feature:suggestionSummary?.features?.[key]?.name??key.replaceAll("_"," "),
+                    ...row as {shown:number;agreed:number;not_right:number}
+                  }));
                   const totalShown = stats.reduce((acc: number, s: any) => acc + (s.shown || 0), 0);
                   if (totalShown === 0) {
                     return (

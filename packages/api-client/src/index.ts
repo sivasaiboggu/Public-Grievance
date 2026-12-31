@@ -260,6 +260,7 @@ export function createClient(baseUrl: string, token?: string) {
     categories: () => request<CategoryItem[]>("/categories"),
     wards: () => request<string[]>("/admin/wards"),
     saveWards: (names:string[]) => request<string[]>("/admin/wards",{method:"PUT",body:json(names)}),
+    residentNote: (id:string,action:"feedback"|"reminder",note:string)=>request<{message:string}>("/complaints/"+encodeURIComponent(id)+"/resident-note",{method:"POST",body:json({action,note})}),
     appeal: (id:string,reason:string) => request<Detail["appeal"]>("/complaints/"+encodeURIComponent(id)+"/appeal",{method:"POST",body:json({reason})}),
     appeals: () => request<AppealCase[]>("/appeals"),
     decideAppeal: (id:string,outcome:"upheld"|"accepted",reason:string) => request<Detail["appeal"]>("/appeals/"+encodeURIComponent(id)+"/decision",{method:"POST",body:json({outcome,reason})}),
