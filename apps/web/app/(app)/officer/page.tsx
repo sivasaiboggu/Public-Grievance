@@ -1,4 +1,5 @@
 "use client";
+import {LocalTranslation} from "../../../components/LocalTranslation";
 import workspace from "../workspace.module.css";
 
 import React, { useEffect, useState, useCallback, useRef, useMemo } from "react";
@@ -542,7 +543,11 @@ export default function OfficerWorkspacePage() {
     }
   };
 
-  const getDeadlineInfo = (item: { category: string; received_at: string; status: string }) => {
+  const getDeadlineInfo = (item: { due_at?:string|null; category: string; received_at: string; status: string }) => {
+    if(item.due_at && !["resolved","rejected"].includes(item.status)){
+      const h=Math.ceil((Date.parse(item.due_at)-Date.now())/3600000);
+      return {text:h>0?"Due in "+h+"h":"Overdue by "+Math.abs(h)+"h",isOverdue:h<=0,isWarning:h<=12};
+    }
     return getReportSLAInfo(item.received_at, item.status, item.category);
   };
 
@@ -1160,6 +1165,7 @@ export default function OfficerWorkspacePage() {
                   >
                     {selected.description}
                   </p>
+                  <LocalTranslation key={selected.tracking_id} original={selected.description}/>
                 </div>
 
                 {/* 4. Photos (Gallery / Before & After Pair) */}
@@ -1523,6 +1529,24 @@ export default function OfficerWorkspacePage() {
                   <h3 style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-muted)", margin: "0 0 8px" }}>
                     Why this order
                   </h3>
+                  {suggestions?.priority_info?.priority && <p>Suggested priority · {suggestions.priority_info.priority}</p>}
+                  {selected.priority_reason && <p>Recorded priority · {selected.priority_level} · {selected.priority_reason}</p>}
+                  {selected.allowed_transitions?.length>0&&<details key={selected.tracking_id}><summary>Set priority</summary>
+                    <form onSubmit={async event=>{
+                      event.preventDefault();
+                      const form=event.currentTarget;
+                      const values=new FormData(form);
+                      try{
+                        const updated=await getApiClient().setPriority(selected,String(values.get("level")),String(values.get("reason")));
+                        setSelected(prev=>prev?.id===updated.id?updated:prev);
+                        form.reset();toast.success("Priority recorded");
+                      }catch(err){showToastError(err)}
+                    }}>
+                      <label>Priority<select name="level" className="field-input" required defaultValue=""><option value="" disabled>Choose priority</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+                      <label>Reason shared with resident<textarea name="reason" required minLength={10} maxLength={250} className="field-input"/></label>
+                      <button className="btn-secondary">Save priority</button>
+                    </form>
+                  </details>}
                   <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "13px", color: "var(--text-muted)", lineHeight: 1.6 }}>
                     {suggestions?.priority_info?.why_this_order && suggestions.priority_info.why_this_order.length > 0 ? (
                       suggestions.priority_info.why_this_order.map((rationale, idx) => (
@@ -1530,9 +1554,9 @@ export default function OfficerWorkspacePage() {
                       ))
                     ) : (
                       <>
-                        <li>Location is confirmed on the municipal map</li>
+
                         <li>{formatPlural(selected.evidence?.length || 0, "photo")} attached</li>
-                        <li>Priority follows the category target deadline</li>
+                        <li>Check the deadline and any immediate hazards.</li>
                       </>
                     )}
                   </ul>

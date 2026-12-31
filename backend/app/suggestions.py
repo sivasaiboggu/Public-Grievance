@@ -363,6 +363,8 @@ def get_report_duplicates(
             f"Text similarity {cand['text_similarity']:.0%}",
             f"Combined score {cand['score']:.2f}",
         ]
+        if cand.get("similar_photo"):
+            cand["match_reasons"].append("Similar photo. Check for reuse before linking.")
         # Check if already linked
         link = db.scalar(
             select(IncidentLink).where(

@@ -31,7 +31,7 @@ def deadline(db, report):
     closed = db.scalar(
         select(StatusEvent.created_at)
         .where(StatusEvent.complaint_id == report.id, StatusEvent.status == report.status)
-        .order_by(StatusEvent.created_at.desc())
+        .order_by(StatusEvent.created_at.asc())
         .limit(1)
     )
     if not closed:

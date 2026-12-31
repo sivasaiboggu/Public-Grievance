@@ -125,10 +125,10 @@ def complaint_detail(db, complaint):
     hours = db.scalar(
         select(CategoryRecord.target_hours).where(CategoryRecord.code == complaint.category)
     )
+    complaint.due_at = complaint.received_at + timedelta(hours=hours) if hours else None
     return ComplaintDetail(
         appeal=summary(db, complaint),
         allowed_transitions=sorted(TRANSITIONS[complaint.status]),
-        due_at=complaint.received_at + timedelta(hours=hours) if hours else None,
         **ComplaintOut.model_validate(complaint).model_dump(),
         events=list(
             db.scalars(
@@ -272,6 +272,10 @@ def list_complaints(
     )
     item_ids = [c.id for c in items]
     if item_ids:
+        hours = dict(db.execute(select(CategoryRecord.code, CategoryRecord.target_hours)).all())
+        for item in items:
+            if item.category in hours:
+                item.due_at = item.received_at + timedelta(hours=hours[item.category])
         try:
             from app.models import IncidentClusterMember
 
@@ -413,3 +417,37 @@ def resident_note(tracking_id: str, data: ResidentNote, user: CurrentUser, db: D
     )
     db.commit()
     return {"message": "Message sent to the reviewing team."}
+
+
+class PriorityChoice(Input):
+    level: Literal["low", "medium", "high"]
+    reason: str = Field(min_length=10, max_length=250)
+    expected_version: int = Field(ge=1)
+
+
+@router.post("/{tracking_id}/priority", response_model=ComplaintDetail)
+def set_priority(tracking_id: str, data: PriorityChoice, user: CurrentUser, db: Database):
+    if not can_review(user):
+        raise HTTPException(403, "Only the reviewing officer may set priority")
+    report = get_visible_complaint(db, tracking_id, user)
+    if report.status in ("resolved", "rejected"):
+        raise HTTPException(422, "Closed report")
+    if (
+        db.execute(
+            update(Complaint)
+            .where(Complaint.id == report.id, Complaint.version == data.expected_version)
+            .values(
+                version=Complaint.version + 1,
+                priority_level=data.level,
+                priority_reason=data.reason,
+                updated_at=now_utc(),
+            )
+        ).rowcount
+        != 1
+    ):
+        raise HTTPException(409, "Report changed. Refresh before updating.")
+    note = f"Officer set {data.level} priority. {data.reason}"
+    db.add(StatusEvent(complaint_id=report.id, actor_id=user.id, status=report.status, note=note))
+    create_notification(db, report.citizen_id, "Priority changed", note, tracking_id)
+    db.commit()
+    return complaint_detail(db, report)

@@ -7,4 +7,4 @@
 
 ### 31 December 2026 · workflow and recommendations
 
-Existing deadlines survive migration. New road reports default to seven days on a fresh catalog. Match configured wards by longest name, leaving unknown areas unassigned. Use the last closing event for the appeal window and a unique complaint key for appeals. An accepted appeal is the only supported way to reopen a closed case. Keep historical compact and Indic heads offline until the field gate passes. A disabled image pipeline does not prevent rule-based assistance.
+Existing deadlines survive migration. New road reports default to seven days on a fresh catalog. Match configured wards by longest name, leaving unknown areas unassigned. Use the first closing event for the appeal window and a unique complaint key for appeals. An accepted appeal is the only supported way to reopen a closed case. Keep historical compact and Indic heads offline until the field gate passes. A disabled image pipeline does not prevent rule-based assistance.

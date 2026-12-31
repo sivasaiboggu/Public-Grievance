@@ -19,6 +19,7 @@ export interface ComplaintInput {
   area_name?: string | null;
 }
 export interface Complaint extends Omit<ComplaintInput, "client_request_id"> {
+  due_at?:string|null; priority_level?:string|null; priority_reason?:string|null;
   id: string; tracking_id: string; cluster_count?: number | null; jurisdiction_id: string; status: Status;
   version: number; received_at: string; updated_at: string; analysis_state: "disabled" | "inline" | "enabled";
   area_name?: string | null;
@@ -38,7 +39,6 @@ export interface AppealCase {
 }
 export interface Detail extends Complaint {
   allowed_transitions: Status[];
-  due_at?:string|null;
   appeal?:{outcome:"eligible"|"expired"|"pending"|"accepted"|"upheld";due_at?:string;decision?:string;reason?:string}|null;
   events: {id: string; status: Status; note: string; created_at: string}[];
   evidence: Evidence[];
@@ -264,6 +264,7 @@ export function createClient(baseUrl: string, token?: string) {
     appeal: (id:string,reason:string) => request<Detail["appeal"]>("/complaints/"+encodeURIComponent(id)+"/appeal",{method:"POST",body:json({reason})}),
     appeals: () => request<AppealCase[]>("/appeals"),
     decideAppeal: (id:string,outcome:"upheld"|"accepted",reason:string) => request<Detail["appeal"]>("/appeals/"+encodeURIComponent(id)+"/decision",{method:"POST",body:json({outcome,reason})}),
+    setPriority:(report:Detail,level:string,reason:string)=>request<Detail>("/complaints/"+encodeURIComponent(report.tracking_id)+"/priority",{method:"POST",body:json({level,reason,expected_version:report.version})}),
     get: (tracking: string) => request<Detail>(`/complaints/${encodeURIComponent(tracking)}`),
     submit: (data: ComplaintInput) => request<Detail>("/complaints", {method: "POST", body: json(data)}),
     update: (tracking: string, status: Status, note: string, version: number) => request<Detail>(

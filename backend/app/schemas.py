@@ -176,6 +176,9 @@ class ComplaintOut(Timestamped):
             get_settings().analysis_state if get_settings().ml_enabled else "disabled"
         )
     )
+    due_at: datetime | None = None
+    priority_level: str | None = None
+    priority_reason: str | None = None
     cluster_id: str | None = None
     cluster_count: int | None = None
 
@@ -183,7 +186,6 @@ class ComplaintOut(Timestamped):
 class ComplaintDetail(ComplaintOut):
     allowed_transitions: list[str]
     appeal: dict | None = None
-    due_at: datetime | None = None
     events: list[EventOut]
     evidence: list[EvidenceOut]
     assigned_worker_id: str | None = None

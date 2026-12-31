@@ -15,7 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.models import Complaint
+from app.models import Complaint, Evidence
 
 logger = logging.getLogger("grievancegrid.ml.matcher")
 
@@ -168,6 +168,21 @@ def find_possible_duplicates(
     candidates = list(db.scalars(query))
     ranked: list[dict[str, Any]] = []
 
+    from app.ml.photo_classifier import dhash_distance
+
+    photos = {}
+    for cid, digest in db.execute(
+        select(Evidence.complaint_id, Evidence.dhash)
+        .join(Complaint, Complaint.id == Evidence.complaint_id)
+        .where(
+            Complaint.jurisdiction_id == target.jurisdiction_id,
+            Complaint.received_at >= earliest_time,
+            Evidence.dhash.is_not(None),
+            Evidence.phase == "report",
+        )
+    ):
+        if digest and len(digest) == 16 and all(ch in "0123456789abcdefABCDEF" for ch in digest):
+            photos.setdefault(cid, []).append(digest)
     for c in candidates:
         c_time = (
             c.received_at.replace(tzinfo=UTC) if c.received_at.tzinfo is None else c.received_at
@@ -199,6 +214,13 @@ def find_possible_duplicates(
             days_apart=days_apart,
         )
 
+        similar = any(
+            dhash_distance(a, b) <= 6
+            for a in photos.get(target.id, [])
+            for b in photos.get(c.id, [])
+        )
+        if similar and same_cat and text_sim >= 0.35:
+            score = min(1.0, score + 0.05)
         if score >= th:
             ranked.append(
                 {
@@ -210,6 +232,7 @@ def find_possible_duplicates(
                     "status": c.status,
                     "distance_meters": round(dist_km * 1000) if dist_km is not None else None,
                     "days_apart": round(days_apart, 1),
+                    "similar_photo": similar,
                     "score": round(score, 4),
                     "text_similarity": round(text_sim, 4),
                     "received_at": c.received_at.isoformat(),

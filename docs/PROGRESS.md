@@ -27,3 +27,7 @@ Six additional Chromium tests passed on the six role landing pages at eleven wid
 ## Phase 5 · India research run
 
 [Dataset audit, sources, splits and per-class results](DATASETS.md). Of 3,108 labelled RDD India photos, 2,755 survived similarity filtering. Trained four heads on frozen EfficientNet features using 3,501 training images out of 3,993. ONNX replay reproduced four test confusion matrices across 236 images. Every website probe triggered road damage, including all three non-road examples. Keep predictions disabled. The eight-category Bengaluru text benchmark retained 15,075 complaints across disjoint wards. GPU comparisons including IndicBERT fine-tuning and a trained resolution verifier remain outstanding. No independently labelled resolution pairs were available.
+
+## Phase 6 · review tools
+
+Added explanations for nearby photo matches, officer priority changes with resident updates, period filters and help search. The first closing event anchors appeal eligibility. Browser translation depends on local support and retains the original text. Resolution evidence still needs human review.

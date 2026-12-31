@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import {Wordmark} from "../../components/Wordmark";
-import {portalMessages} from "../../lib/portal-messages";
+import {HelpSearch} from "../../components/HelpSearch";
 
 const pages:Record<string,string>={
  about:"GrievanceGrid is an academic demonstration of how a resident, field team and reviewing officers can follow a civic issue together. Reports stay in the demonstration.",
@@ -18,7 +18,7 @@ export default async function Info({params}:{params:Promise<{info:string}>}){
  if(!Object.hasOwn(pages,info))notFound();
  return <main className="public-sheet"><Wordmark href="/" size={32}/><h1>{info[0].toUpperCase()+info.slice(1)}</h1><p>{pages[info]}</p>
  {["contact","accessibility"].includes(info)&&<a href="https://github.com/sivasaiboggu/Public-Grievance/issues">Project issue tracker</a>}
- {info==="help"&&portalMessages.en.faq.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}
+ {info==="help"&&<HelpSearch/>}
  <nav>{["track","sign-in","sign-up","forgot-password","credits",...Object.keys(pages)].filter(k=>k!==info).map(k=><Link key={k} href={"/"+k}>{k.replaceAll("-"," ")}</Link>)}</nav>
  </main>
 }

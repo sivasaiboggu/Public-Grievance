@@ -118,7 +118,7 @@ export default function SeniorDashboardPage() {
   const fetchMetrics = async (days: number) => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/v1/metrics/overview?days=${days}`, {
+      const res = await fetch(`/api/v1/metrics/overview?period=${days}d`, {
         headers: {
           Authorization: `Bearer ${auth?.access_token}`,
         },
@@ -766,8 +766,9 @@ export default function SeniorDashboardPage() {
           >
             <div className={workspace.below}>
               <h3 style={{ fontSize: "0.95rem", fontWeight: 600, margin: 0, color: "var(--text-ink)" }}>
-                Where most open reports are
+                Exploratory · Open reports by ward
               </h3>
+              <p>Five largest groups, all open reports regardless of the selected period. Unassigned reports have no matched ward.</p>
             </div>
 
             <div className={workspace.flow}>

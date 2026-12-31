@@ -254,7 +254,7 @@ def get_metrics_overview(
     hotspots_raw = list(
         db.execute(
             select(
-                func.coalesce(Complaint.area_name, Complaint.location_text).label("area"),
+                func.coalesce(Complaint.area_name, "Unassigned").label("area"),
                 func.count().label("open_count"),
                 func.avg(Complaint.latitude).label("avg_lat"),
                 func.avg(Complaint.longitude).label("avg_lng"),
@@ -271,8 +271,8 @@ def get_metrics_overview(
 
     hotspots = [
         {
-            "location": row[0] or "Central Ward",
-            "area_name": row[0] or "Central Ward",
+            "location": row[0] or "Unassigned",
+            "area_name": row[0] or "Unassigned",
             "count": row[1],
             "latitude": round(row[2], 5) if row[2] else 0.0,
             "longitude": round(row[3], 5) if row[3] else 0.0,

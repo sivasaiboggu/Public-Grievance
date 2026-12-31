@@ -20,7 +20,7 @@ import { PhotoUploader } from "../../../../../components/PhotoUploader";
 import { StatusChip } from "../../../../../components/StatusChip";
 import { ReadingContainer } from "../../../../../components/Layout";
 import { getApiClient } from "../../../../../lib/api";
-import { formatFullDate, getCategorySLA } from "../../../../../lib/labels";
+import { formatFullDate } from "../../../../../lib/labels";
 
 const STEPS = [
   { id: "submitted", label: "Received" },
@@ -265,7 +265,7 @@ export default function CitizenReportDetailPage({
         {/* Standard SLA Service Charter and Cluster Notice */}
         <div style={{ padding: "14px 0", borderBottom: "1px solid var(--border)", fontSize: "0.8125rem", color: "var(--color-text-muted)" }}>
           <p style={{ margin: "0 0 4px 0" }}>
-            {getCategorySLA(detail.category).charterLine}
+            {detail.due_at ? "Resolution target · "+new Date(detail.due_at).toLocaleString() : "No resolution target recorded."}
           </p>
           {(detail.cluster_count ?? 1) > 1 && (
             <p style={{ margin: 0, color: "var(--primary, #0284c7)", fontWeight: 500 }}>
@@ -423,7 +423,7 @@ export default function CitizenReportDetailPage({
 
         {/* Reopen Option if Fixed and citizen disagrees */}
         <ResidentActions detail={detail}/>
-        {detail.due_at && <p>Resolution target · {new Date(detail.due_at).toLocaleString()}</p>}
+
         {detail.appeal && detail.appeal.outcome!=="eligible" && <section className="card">
           <h2>Appeal {detail.appeal.outcome}</h2><p>{detail.appeal.reason}</p><p>{detail.appeal.decision}</p>
         </section>}
