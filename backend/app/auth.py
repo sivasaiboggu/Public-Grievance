@@ -125,15 +125,35 @@ def register(data: Register, db: Database):
 @router.post("/login", response_model=TokenOut)
 def login(data: Login, request: Request, response: Response, db: Database):
     user = db.scalar(select(User).where(User.email == str(data.email).lower()))
-    valid = password_hasher.verify(data.password, user.password_hash if user else dummy_hash)
-    if (
-        user is None
-        or not valid
-        or not user.active
-        or getattr(user, "status", "active") == "disabled"
-    ):
+    now = datetime.now(UTC)
+    valid_user = user is not None and user.active and user.status == "active"
+    locked = False
+    if valid_user and user.failed_at:
+        last = user.failed_at if user.failed_at.tzinfo else user.failed_at.replace(tzinfo=UTC)
+        locked = user.login_failures >= 5 and now - last < timedelta(minutes=15)
+    valid = password_hasher.verify(
+        data.password, user.password_hash if valid_user and not locked else dummy_hash
+    )
+    if not valid_user or locked:
         raise HTTPException(401, "Email or password is incorrect")
+    if not valid:
+        from sqlalchemy import case
 
+        db.execute(
+            update(User)
+            .where(User.id == user.id)
+            .values(
+                login_failures=case(
+                    (User.failed_at > now - timedelta(minutes=15), User.login_failures + 1), else_=1
+                ),
+                failed_at=now,
+            )
+            .execution_options(synchronize_session=False)
+        )
+        db.commit()
+        raise HTTPException(401, "Email or password is incorrect")
+    user.login_failures = 0
+    user.failed_at = None
     # Update last active
     user.last_active_at = datetime.now(UTC)
     token, expires = new_session(db, user)
@@ -239,6 +259,8 @@ def change_password(
     if not password_hasher.verify(data.current_password, user.password_hash):
         raise HTTPException(400, "Current password does not match")
 
+    user.login_failures = 0
+    user.failed_at = None
     user.password_hash = password_hasher.hash(data.new_password)
     # Revoke all other refresh tokens for this user
     db.execute(update(RefreshToken).where(RefreshToken.user_id == user.id).values(revoked=True))
@@ -319,6 +341,8 @@ def reset_password(data: ResetPasswordRequest, db: Database):
     if not user:
         raise HTTPException(400, "User not found")
 
+    user.login_failures = 0
+    user.failed_at = None
     user.password_hash = password_hasher.hash(data.new_password)
     record.used_at = now
 
@@ -355,6 +379,8 @@ def accept_invite(data: AcceptInviteRequest, db: Database):
     if not user:
         raise HTTPException(400, "User not found")
 
+    user.login_failures = 0
+    user.failed_at = None
     user.password_hash = password_hasher.hash(data.new_password)
     user.active = True
     user.status = "active"

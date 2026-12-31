@@ -107,3 +107,51 @@ def test_reminder_scope(client, account):
             ).status_code
             == status
         )
+
+
+def test_priority_requires_reviewing_officer(client, account):
+    resident = account()
+    gro = account(Role.GRO)
+    c = submit(client, resident)
+    url = API + "/complaints/" + c["tracking_id"] + "/priority"
+    data = {"level": "high", "reason": "Immediate hazard at the school gate", "expected_version": 1}
+    for actor, status in [
+        (resident, 403),
+        (account(Role.GRO, "remote"), 404),
+        (gro, 200),
+        (gro, 409),
+    ]:
+        res = client.post(url, headers=actor, json=data)
+        assert res.status_code == status
+        if status == 200:
+            assert res.json()["priority_level"] == "high"
+
+
+def test_lockout_expires(client, account, db_factory):
+    from app.models import User
+
+    account()
+
+    def login(password):
+        return client.post(
+            API + "/auth/login", json={"email": "user1@example.com", "password": password}
+        )
+
+    for _ in range(5):
+        assert login("incorrect-password").status_code == 401
+    assert login("a-long-test-password").status_code == 401
+    with db_factory() as db:
+        db.execute(
+            update(User)
+            .where(User.email == "user1@example.com")
+            .values(failed_at=now_utc() - timedelta(minutes=16))
+        )
+        db.commit()
+    assert login("a-long-test-password").status_code == 200
+
+
+def test_admin_boundary(client, account):
+    account()
+    admin = account(Role.ADMIN, "another")
+    r = client.get(API + "/admin/users", headers=admin)
+    assert r.json()["total"] == 1

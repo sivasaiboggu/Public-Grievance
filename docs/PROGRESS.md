@@ -31,3 +31,7 @@ Six additional Chromium tests passed on the six role landing pages at eleven wid
 ## Phase 6 · review tools
 
 Added explanations for nearby photo matches, officer priority changes with resident updates, period filters and help search. The first closing event anchors appeal eligibility. Browser translation depends on local support and retains the original text. Resolution evidence still needs human review.
+
+## Phase 7 · release checks
+
+Added migration 0007, a 15-minute login guard after five failures, jurisdiction filters, response headers and an admin layout fix. Replaced mock sessions in browser scroll checks with seeded accounts. Local PostGIS passed 64 tests before the final overview and metrics edits. The web production build and Expo exports for Android and iOS completed. Manual accessibility, 4G device performance, native parity, clean Docker Compose startup, persistent hosting, SMTP delivery and independent field evaluation remain unverified.

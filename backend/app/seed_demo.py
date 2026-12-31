@@ -229,6 +229,14 @@ DEMO_USERS = [
         "team": None,
     },
     {
+        "email": "appeals@grievancegrid.test",
+        "name": "Appeals desk",
+        "role": Role.APPELLATE_OFFICER,
+        "password": "Appeals@12345",
+        "phone": None,
+        "team": None,
+    },
+    {
         "email": "admin@grievancegrid.test",
         "name": "System Administrator",
         "role": Role.ADMIN,

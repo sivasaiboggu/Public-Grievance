@@ -1,15 +1,11 @@
-import {test,expect} from "@playwright/test";
+import {test, expect} from "@playwright/test";
+import {login} from "./login";
 
 const widths=[320,360,375,390,412,430,768,1024,1366,1920,2560];
 for (const [role,url] of [["citizen","citizen"],["gro","officer"],["admin","admin"],["field_officer","field"],["appellate_officer","appeals"],["supervisor","senior"]]){
  test(role+" landing page fits supported widths",async({page})=>{
   test.setTimeout(90000);
-  await page.goto("/sign-in");
-  await page.getByLabel("Email address").fill(role+".service.e2e@example.com");
-  await page.getByLabel("Password",{exact:true}).fill("e2e-local-only-password");
-  await page.getByRole("button",{name:"Sign in",exact:true}).click();
-  await page.waitForURL("**/"+url);
-  await expect(page.locator("h1").first()).toBeVisible();
+  await login(page, role, url);
   for(const width of widths){
    for(const height of [844,360]){
     await page.setViewportSize({width,height});

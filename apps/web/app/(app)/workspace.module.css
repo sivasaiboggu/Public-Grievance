@@ -131,3 +131,17 @@
   .counters { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .pair { grid-template-columns: minmax(0,1fr); }
 }
+
+.adminGrid { display:grid; grid-template-columns:220px minmax(0,1fr); gap:24px; align-items:start; }
+.adminPanel, .cardHeader > div { min-width:0; overflow-wrap:anywhere; }
+@media(max-width: 900px){
+  .adminGrid { grid-template-columns:minmax(0,1fr); gap:16px; }
+  .adminGrid .menuItem { flex-flow:row wrap; border-block:1px solid var(--border); padding-block:4px; }
+  .adminGrid .menuItem button, .cardHeader button { min-height:44px; }
+  .adminGrid .cards { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .adminGrid .stat, .adminGrid .statDivider { padding:12px; }
+}
+@media(max-width: 480px){
+  .adminGrid .cardHeader { align-items:stretch; flex-direction:column; }
+  .adminGrid .cardHeader button { justify-content:center; }
+}

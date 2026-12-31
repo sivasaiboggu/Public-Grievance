@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export GG_ENVIRONMENT=production GG_MAIL_BACKEND=disabled GG_ANALYSIS_STATE=disabled
+export GG_ENVIRONMENT=production GG_MAIL_BACKEND=disabled GG_ANALYSIS_STATE=inline
 export GG_PHOTO_CHECK_ENABLED=false GG_CITIZEN_PHOTO_HINT_ENABLED=false
 export GG_CORS_ORIGINS='[]'
 export GG_FRONTEND_URL="${RENDER_EXTERNAL_URL:-http://localhost:10000}"

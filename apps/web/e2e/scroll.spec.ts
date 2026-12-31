@@ -1,4 +1,5 @@
-import { test, expect } from "@playwright/test";
+import {test, expect} from "@playwright/test";
+import {login} from "./login";
 
 const VIEWPORTS = [
   { name: "desktop-1440", width: 1440, height: 900 },
@@ -34,20 +35,9 @@ for (const vp of VIEWPORTS) {
     });
 
     test("citizen report stepper page scrolls smoothly down and up", async ({ page }) => {
-      // Mock citizen auth session in sessionStorage
-      await page.goto("/sign-in");
-      await page.evaluate(() => {
-        sessionStorage.setItem(
-          "gg_auth",
-          JSON.stringify({
-            access_token: "mock-token",
-            user: { id: "u-citizen", name: "Aarav", role: "citizen" },
-          })
-        );
-      });
-
+      await login(page, "citizen", "citizen");
       await page.goto("/citizen/report");
-      await page.waitForLoadState("domcontentloaded");
+      await expect(page.locator("h1").first()).toBeVisible();
 
       // Scroll test
       const initialScroll = await page.evaluate(() => window.scrollY);
@@ -69,19 +59,7 @@ for (const vp of VIEWPORTS) {
     });
 
     test("officer workspace panes collapse to normal document scrolling on narrow viewports", async ({ page }) => {
-      await page.goto("/sign-in");
-      await page.evaluate(() => {
-        sessionStorage.setItem(
-          "gg_auth",
-          JSON.stringify({
-            access_token: "mock-token",
-            user: { id: "u-officer", name: "Priya", role: "gro" },
-          })
-        );
-      });
-
-      await page.goto("/officer");
-      await page.waitForLoadState("domcontentloaded");
+      await login(page, "gro", "officer");
 
       const bodyOverflow = await page.evaluate(() => window.getComputedStyle(document.body).overflowY);
       expect(bodyOverflow).not.toBe("hidden");

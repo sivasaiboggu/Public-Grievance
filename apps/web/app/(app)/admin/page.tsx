@@ -174,6 +174,7 @@ export default function AdminControlCentre() {
   }, [activeTab, auth]);
 
   const handleOpenComplaintModal = async (link: string) => {
+    if(link==="/admin"){setActiveTab("people");return;}
     const match = link.match(/[?&]id=([^&]+)/) || link.match(/\/([A-Za-z0-9_-]+)$/);
     const tracking = match ? match[1] : null;
     if (!tracking) {
@@ -469,15 +470,7 @@ export default function AdminControlCentre() {
       </div>
 
       {/* Main Admin Shell with Left Rail Tabs */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "220px 1fr",
-          gap: "24px",
-          alignItems: "start",
-        }}
-        className="admin-layout-grid"
-      >
+      <div className={workspace.adminGrid}>
         {/* Left Rail Navigation: Plain text, no card border, active marked by 2px left bar */}
         <aside
           className={workspace.menuItem}
@@ -609,7 +602,7 @@ export default function AdminControlCentre() {
         </aside>
 
         {/* Tab Content Area */}
-        <main style={{ minWidth: 0 }}>
+        <section aria-label="Administration" className={workspace.adminPanel}>
           {/* TAB 1: OVERVIEW */}
           {activeTab === "overview" && (
             <div className={workspace.sections}>
@@ -1077,7 +1070,7 @@ export default function AdminControlCentre() {
               suggestionSummary={suggestionSummary}
             /></>
           )}
-        </main>
+        </section>
       </div>
 
       {/* Slide-out Sheet: Add Staff Member */}

@@ -1,13 +1,17 @@
 # GrievanceGrid
 
-GrievanceGrid helps residents report a damaged road, dumped waste, standing water or an open manhole. Residents can follow a report from submission to officer review, field work and closure. This is an academic demonstration. It does not send reports to a government office or emergency service.
+[Open the demo](https://grievancegrid-demo.onrender.com) · [Phone view](docs/screens/home390.webp) · [Test record](docs/PROGRESS.md) · [Datasets and model results](docs/DATASETS.md)
 
-## How a report moves through the system
+GrievanceGrid is a student project for reporting and following up on local civic problems. It has no connection to a government department. **Use fictional details and sample photos in the demo.** Its database and uploads can disappear on restart. Email is disabled.
 
-1. A resident describes the problem, marks a location and adds a photo if it is safe. The form can suggest categories from a description. English and Hindi guidance is available on the landing page. The resident chooses one issue per report and receives a tracking ID.
-2. An officer checks the evidence, reviews possible duplicates and assigns work. Two residents can report the same incident without losing either report.
-3. The field team records progress and submits evidence. The system checks for reused photos and flags visually similar before-and-after pairs.
-4. An officer reviews the result and updates the resident's timeline. A completed work order alone cannot establish that the problem is resolved.
+![GrievanceGrid public portal on desktop](docs/screens/home1366.webp)
+
+## Follow a report
+
+1. Choose English, Hindi or Telugu for home guidance. [Sign in](docs/screens/sign-in390.webp), describe the issue and mark its location. You can opt into saving a draft on your device. Attach photos again after a refresh.
+2. Keep the tracking number or scan the receipt QR code. [Public tracking](docs/screens/track390.webp) shows a limited status history. Sign in for case details, reminders and feedback.
+3. A grievance officer reviews potential duplicates, sets priority and assigns work. A field officer records progress and adds evidence. The reviewing officer decides whether to close the case.
+4. A resident can appeal an eligible decision. An appellate officer records the outcome. Supervisors review performance and export reports. Administrators maintain the service catalog and wards.
 
 ## Run locally
 
@@ -28,95 +32,35 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 In another terminal, run `pnpm web` from the repository root. Open [the public portal](http://127.0.0.1:3000), create a citizen account and try a report. Use a separate browser profile for the officer account. The [API documentation](http://127.0.0.1:8000/docs) lists the available operations.
 
-For a populated demonstration, run `python -m app.seed_demo` from `backend` after migration in a disposable development database. This creates sample accounts with public passwords, fictional reports and sample images. Use the development sign-in page to select an account.
+### Local demo accounts
 
-SQLite and local evidence storage are the development defaults. The web client forwards API requests to port 8000. For mobile development, configure `EXPO_PUBLIC_API_URL` using [the mobile example](apps/mobile/.env.example) and run `pnpm mobile`.
+For sample reports, run `python -m app.seed_demo` from `backend` after migration on a disposable development database. These passwords are public. Never seed a shared deployment.
 
-## Enable local models
+| Role | Email | Password |
+| --- | --- | --- |
+| Resident | citizen@grievancegrid.test | Citizen@12345 |
+| Grievance officer | officer@grievancegrid.test | Officer@12345 |
+| Field officer | field@grievancegrid.test | Field@12345 |
+| Supervisor | senior@grievancegrid.test | Senior@12345 |
+| Appellate officer | appeals@grievancegrid.test | Appeals@12345 |
+| Administrator | admin@grievancegrid.test | Admin@12345 |
 
-After a successful photo-model job, [GitHub Actions](https://github.com/sivasaiboggu/Public-Grievance/actions/workflows/ci.yml) provides a `civic-photo-model` artifact. Extract its two files into `ml_assets/models/` and install `python -m pip install -e './backend[vision,semantic]'` to use that export. Run `python ml/fetch.py` for the text encoder.
+SQLite and local evidence storage are the development defaults. For Expo, configure `EXPO_PUBLIC_API_URL` using the [mobile example](apps/mobile/.env.example) and run `pnpm mobile`.
 
-For a local build, start with the trained classification heads and compact Bengaluru text model included in the repository. The following commands download the pretrained backbone and multilingual encoder. Model inference runs locally. Use a compatible x86-64 CPU for the quantized MiniLM model.
+## What the software can recommend
 
-```sh
-# From the repository root with the Python environment active
-python -m pip install -r ml/requirements.txt -e './backend[vision,semantic]'
-python ml/train_images.py
-python ml/fetch.py
-cd backend
-GG_ANALYSIS_STATE=inline python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
+The default form uses keyword hints. Possible duplicate reports are ranked by text similarity, category, distance and time. Similar evidence can strengthen a nearby match. Local MiniLM embeddings are optional. Photo reuse and metadata checks can flag evidence for review. None of these checks establishes that a repair happened.
 
-Stop the earlier API process before restarting it. The export command rebuilds the ONNX model from saved weights without retraining. The default photo mode is disabled. Use `inline` for a local demo or `enabled` with Redis and a Celery worker for queued jobs. Run the worker from `backend` with `celery -A app.worker.celery_app:celery_app worker --loglevel=INFO`. Set `GG_ML_ASSETS_DIR` to the absolute assets directory when running outside the checkout.
+The [India research run](docs/DATASETS.md) used 3,993 photos and evaluated complaint categories on 15,075 Bengaluru records split by ward. The image classifier called all four website examples road damage, including three other defects. Resident photo recommendations stay off. The text benchmark also struggled with waterlogging and open drains. The demo does not load these research weights.
 
-| Feature | What the software actually does |
-| --- | --- |
-| Photo review | One frozen EfficientNet-B0 backbone feeds four independent binary classifiers. Several issues can be flagged in one image. Missing weights leave manual review available. |
-| Text suggestions | A compact classifier trained on Bengaluru reports and multilingual keywords suggest categories. See the [training and validation notes](docs/INDIA_DATA.md). The resident confirms the choice. |
-| Duplicate review | MiniLM compares descriptions. Ranking uses text similarity (50%), category (15%), distance (20%) and time (15%). The default threshold is 0.70. Without the encoder, the system uses hashed word and character features. |
-| Priority | A rules engine explains the category hazard and deadline pressure. It does not learn from officer ratings. |
-| Evidence | Metadata, visual similarity and changes in the selected defect across field photos provide review cues. Neither a hash nor a difference between two photos proves authenticity or successful repair. |
+To rebuild the research ONNX file, install `python -m pip install -r ml/requirements.txt` in a separate environment and run `python ml/export_india.py` from the root. This downloads the backbone and writes to `checkpoints/`. See the [data guide](docs/DATASETS.md#reproduce-locally) for training, licenses and evaluation. The [GPU notebook](ml/GrievanceGrid.ipynb) is an experiment plan. Updated IndicBERT training and a trained resolution verifier remain open.
 
-## Training results
+## Test and deploy
 
-The [image manifest](ml/manifest.csv) contains **5,971 usable images** from four collections, including a mix of Pune fieldwork and public images. Of these, 3,583 were used for fitting, 1,194 for validation and 1,194 for testing. Exact duplicates were removed and visually related files were kept together.
+Run `python -m pytest -q` inside `backend`. From the root run `pnpm -r typecheck`, `pnpm -r test` and `pnpm --filter @grievancegrid/web build --webpack`. The [CI workflow](.github/workflows/ci.yml) shows the PostGIS setup and browser test seed. Use a dedicated test database.
 
-| Photo classifier | Positive test images | Precision | Recall | F1 |
-| --- | ---: | ---: | ---: | ---: |
-| Road damage | 283 | 91.8% | 95.4% | 93.6% |
-| Waste | 261 | 97.3% | 95.4% | 96.3% |
-| Waterlogging · pilot | 19 | 93.8% | 78.9% | 85.7% |
-| Open manhole · experimental | 11 | 88.9% | 72.7% | 80.0% |
+For local Docker Compose, set a random URL-safe `GG_DB_PASSWORD` in an untracked root `.env` and run `docker compose up --build`. Database and evidence use named volumes. Check API readiness at `http://localhost:8000/ready`.
 
-**Field checks tell a different story.** None of the four website photos triggered its intended category. The garbage score decreased in three of five published cleanup pairs. Do not use these models to decide that a repair is complete. See the [model card](docs/MODEL_CARD.md) and [raw results](ml/field_results.json).
+The free Render demo uses [Dockerfile.render](Dockerfile.render) on main with health path `/api/v1/config`. It serves the Next.js portal and FastAPI on one origin. Deploy manually from Render after checking the commit. For a lasting deployment, configure a persistent PostGIS database, private evidence storage, a stable secret, backups and an SMTP provider. Verify restoration, permissions and delivery before accepting real reports.
 
-The text classifiers use 15,217 cleaned Bengaluru descriptions. The compact classifier ships with the API. It suggests roads and waste at its validated thresholds. Residents can still report all four categories, with keyword support in five languages. See [data sources and training instructions](docs/INDIA_DATA.md).
-
-### Optional IndicBERTv2 suggestions
-
-The [tuned parameters](backend/app/ml/indic.npz) cover the final normalization layer and the classification head. The API can use them alongside the compact model. Run the following from the repository root with the Python environment active. The checkpoint download is about 1.1 GB. Restart the API after changing the model directory.
-
-```sh
-python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
-python -m pip install -e './backend[indic,semantic]'
-python ml/fetch.py --indic
-export GG_INDIC_DIR="$PWD/datasets/indic"
-cd backend
-GG_ANALYSIS_STATE=inline python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
-
-Leave `GG_INDIC_DIR` unset to use the compact classifier alone. It was faster to train and achieved slightly higher F1 on both supported categories in the [Bengaluru comparison](docs/INDIA_DATA.md). The Hindi examples are smoke tests. We have no language-by-language accuracy estimates.
-
-## Checks
-
-```sh
-pnpm -r typecheck
-pnpm -r test
-pnpm --filter @grievancegrid/web build --webpack
-cd backend
-python -m pytest -q
-ruff check app tests migrations
-ruff format --check app tests migrations
-```
-
-For browser tests, use a separate migrated database whose name ends in `_test`. Run `python -m tests.seed_e2e` from `backend` against that database, start the API and web app, then run `pnpm e2e:web` from the root. Never seed sample users or fictional predictions into a live database.
-
-## Project layout
-
-| Directory | Responsibility |
-| --- | --- |
-| [apps/web](apps/web) | Next.js portal and staff workspaces |
-| [apps/mobile](apps/mobile) | Expo and React Native client |
-| [backend](backend) | FastAPI, SQLAlchemy, migrations and Celery tasks |
-| [packages/api-client](packages/api-client) | Shared TypeScript API types and requests |
-| [ml](ml) | Data preparation, model fitting, export and verification |
-
-For contributions, read [the engineering guidelines](AGENTS.md) and [contribution guide](CONTRIBUTING.md). Keep resident data, model downloads, credentials and private uploads out of Git.
-
-## Disposable Render demo
-
-Use one **free Docker web service** from the repository root on `main`. Select `Dockerfile.render`, build context `.`, Singapore for an India-based audience and `/api/v1/config` as the HTTP health check. Leave the start command empty. The container starts the API on loopback and exposes the web portal on Render's assigned port. The web server proxies API requests to the local API.
-
-Use fictional information and a unique test password. The demo uses temporary SQLite and local photo storage. Accounts, reports and uploads can disappear when the instance sleeps, restarts or redeploys. No sample staff credentials are created. Email and password recovery are disabled. The service generates a fresh secret at startup unless a private `GG_SECRET_KEY` is supplied.
-
-This small configuration uses the compact text classifier, keyword suggestions and fallback similarity. The larger encoders and photo model are excluded from the image. For a local demonstration with the full models, follow the setup instructions above. Do not accept real municipal complaints on the disposable service.
+See [progress and outstanding checks](docs/PROGRESS.md) and [design decisions](docs/decisions.md).

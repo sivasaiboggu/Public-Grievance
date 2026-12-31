@@ -12,6 +12,7 @@ from app.models import (
     Assignment,
     AuditLog,
     AuthSession,
+    CategoryRecord,
     Complaint,
     RefreshToken,
     Role,
@@ -137,56 +138,38 @@ def record_audit(
 def get_admin_overview(admin: AdminUser, db: Database) -> AdminOverviewOut:
     now = datetime.now(UTC)
 
-    open_reports = (
-        db.scalar(
-            select(func.count())
-            .select_from(Complaint)
-            .where(Complaint.status.in_(["submitted", "under_review", "in_progress"]))
-        )
-        or 0
+    open_query = select(Complaint).where(
+        Complaint.jurisdiction_id == admin.jurisdiction_id,
+        Complaint.status.in_(["submitted", "under_review", "in_progress"]),
     )
+    open_reports = db.scalar(select(func.count()).select_from(open_query.subquery()))
+    hours = dict(db.execute(select(CategoryRecord.code, CategoryRecord.target_hours)).all())
+    from sqlalchemy import and_
 
-    # Overdue reports: older than 7 days and still open
-    seven_days_ago = now - timedelta(days=7)
+    overdue_query = open_query.where(
+        or_(
+            *(
+                and_(
+                    Complaint.category == code,
+                    Complaint.received_at < now - timedelta(hours=duration),
+                )
+                for code, duration in hours.items()
+            )
+        )
+    )
     overdue_reports = (
-        db.scalar(
-            select(func.count())
-            .select_from(Complaint)
-            .where(
-                Complaint.status.in_(["submitted", "under_review", "in_progress"]),
-                Complaint.received_at < seven_days_ago,
-            )
-        )
-        or 0
+        db.scalar(select(func.count()).select_from(overdue_query.subquery())) if hours else 0
     )
-
-    active_staff = (
-        db.scalar(
-            select(func.count())
-            .select_from(User)
-            .where(User.role != Role.CITIZEN, User.active.is_(True), User.status == "active")
-        )
-        or 0
+    staff = (
+        select(func.count()).select_from(User).where(User.jurisdiction_id == admin.jurisdiction_id)
     )
-
-    invites_waiting = (
-        db.scalar(select(func.count()).select_from(User).where(User.status == "invited")) or 0
+    active_staff = db.scalar(
+        staff.where(User.role != Role.CITIZEN, User.active.is_(True), User.status == "active")
     )
-
-    # Needs attention list
+    invites_waiting = db.scalar(staff.where(User.status == "invited"))
     needs_attention = []
-
-    # 1. Oldest overdue complaints
-    overdue_complaints = list(
-        db.scalars(
-            select(Complaint)
-            .where(
-                Complaint.status.in_(["submitted", "under_review", "in_progress"]),
-                Complaint.received_at < seven_days_ago,
-            )
-            .order_by(Complaint.received_at.asc())
-            .limit(4)
-        )
+    overdue_complaints = (
+        db.scalars(overdue_query.order_by(Complaint.received_at.asc()).limit(4)) if hours else []
     )
     for c in overdue_complaints:
         days_old = (
@@ -199,7 +182,7 @@ def get_admin_overview(admin: AdminUser, db: Database) -> AdminOverviewOut:
                 "type": "overdue_report",
                 "title": f"Report {c.tracking_id} is overdue",
                 "subtitle": f"{c.title} ({days_old} days open)",
-                "link": "/officer",
+                "link": f"/officer?id={c.tracking_id}",
             }
         )
 
@@ -212,6 +195,7 @@ def get_admin_overview(admin: AdminUser, db: Database) -> AdminOverviewOut:
             select(Complaint)
             .where(
                 Complaint.status.in_(["submitted", "under_review"]),
+                Complaint.jurisdiction_id == admin.jurisdiction_id,
                 Complaint.id.not_in(assigned_ids),
             )
             .order_by(Complaint.received_at.asc())
@@ -224,7 +208,7 @@ def get_admin_overview(admin: AdminUser, db: Database) -> AdminOverviewOut:
                 "type": "unassigned_report",
                 "title": f"Report {c.tracking_id} has no field worker assigned",
                 "subtitle": f"{c.title}",
-                "link": "/officer",
+                "link": f"/officer?id={c.tracking_id}",
             }
         )
 
@@ -244,7 +228,7 @@ def get_admin_overview(admin: AdminUser, db: Database) -> AdminOverviewOut:
     )
     for tok in expiring_tokens:
         u = db.get(User, tok.user_id)
-        if u and u.status == "invited":
+        if u and u.jurisdiction_id == admin.jurisdiction_id and u.status == "invited":
             hours_left = max(
                 1,
                 int(
@@ -287,7 +271,7 @@ def list_staff_users(
     limit: int = Query(default=25, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
 ):
-    query = select(User)
+    query = select(User).where(User.jurisdiction_id == admin.jurisdiction_id)
     if search:
         s = f"%{search.strip().lower()}%"
         query = query.where(or_(func.lower(User.name).like(s), func.lower(User.email).like(s)))
@@ -364,7 +348,7 @@ def invite_staff_member(data: StaffInviteIn, admin: AdminUser, db: Database):
 
     if data.team_id:
         team = db.get(Team, data.team_id)
-        if not team:
+        if not team or team.jurisdiction_id != admin.jurisdiction_id:
             raise HTTPException(404, "Specified team not found")
 
     settings = get_settings()
@@ -386,7 +370,7 @@ def invite_staff_member(data: StaffInviteIn, admin: AdminUser, db: Database):
         status="invited",
         active=True,
         email_verified=False,
-        jurisdiction_id=settings.jurisdiction_id,
+        jurisdiction_id=admin.jurisdiction_id,
         password_hash=placeholder_hash,
         created_at=datetime.now(UTC),
     )
@@ -447,7 +431,7 @@ def invite_staff_member(data: StaffInviteIn, admin: AdminUser, db: Database):
 def reinvite_staff_member(user_id: str, admin: AdminUser, db: Database):
     """Re-issue a fresh 72-hour invite link for an invited user."""
     user = db.get(User, user_id)
-    if not user:
+    if not user or user.jurisdiction_id != admin.jurisdiction_id:
         raise HTTPException(404, "User not found")
     if user.status != "invited":
         raise HTTPException(400, "Can only resend invitations to users in 'invited' status")
@@ -511,7 +495,7 @@ def reinvite_staff_member(user_id: str, admin: AdminUser, db: Database):
 def update_staff_member(user_id: str, data: StaffUpdateIn, admin: AdminUser, db: Database):
     """Update profile details or team assignment."""
     user = db.get(User, user_id)
-    if not user:
+    if not user or user.jurisdiction_id != admin.jurisdiction_id:
         raise HTTPException(404, "User not found")
 
     changes = {}
@@ -526,7 +510,7 @@ def update_staff_member(user_id: str, data: StaffUpdateIn, admin: AdminUser, db:
             user.team_id = None
         else:
             team = db.get(Team, data.team_id)
-            if not team:
+            if not team or team.jurisdiction_id != admin.jurisdiction_id:
                 raise HTTPException(404, "Specified team not found")
             user.team_id = data.team_id
         changes["team_id"] = user.team_id
@@ -560,7 +544,7 @@ def update_staff_member(user_id: str, data: StaffUpdateIn, admin: AdminUser, db:
 def change_user_role(user_id: str, data: RoleChangeIn, admin: AdminUser, db: Database):
     """Change a staff member's role with self-demotion protection."""
     user = db.get(User, user_id)
-    if not user:
+    if not user or user.jurisdiction_id != admin.jurisdiction_id:
         raise HTTPException(404, "User not found")
 
     if user.id == admin.id and data.role != Role.ADMIN:
@@ -571,7 +555,12 @@ def change_user_role(user_id: str, data: RoleChangeIn, admin: AdminUser, db: Dat
             db.scalar(
                 select(func.count())
                 .select_from(User)
-                .where(User.role == Role.ADMIN, User.active.is_(True), User.status == "active")
+                .where(
+                    User.jurisdiction_id == admin.jurisdiction_id,
+                    User.role == Role.ADMIN,
+                    User.active.is_(True),
+                    User.status == "active",
+                )
             )
             or 0
         )
@@ -590,7 +579,7 @@ def change_user_role(user_id: str, data: RoleChangeIn, admin: AdminUser, db: Dat
 def change_user_status(user_id: str, data: StatusChangeIn, admin: AdminUser, db: Database):
     """Enable or disable a user account. Disabling signs them out everywhere immediately."""
     user = db.get(User, user_id)
-    if not user:
+    if not user or user.jurisdiction_id != admin.jurisdiction_id:
         raise HTTPException(404, "User not found")
 
     if user.id == admin.id and data.status == "disabled":
@@ -601,7 +590,12 @@ def change_user_status(user_id: str, data: StatusChangeIn, admin: AdminUser, db:
             db.scalar(
                 select(func.count())
                 .select_from(User)
-                .where(User.role == Role.ADMIN, User.active.is_(True), User.status == "active")
+                .where(
+                    User.jurisdiction_id == admin.jurisdiction_id,
+                    User.role == Role.ADMIN,
+                    User.active.is_(True),
+                    User.status == "active",
+                )
             )
             or 0
         )
@@ -626,7 +620,7 @@ def change_user_status(user_id: str, data: StatusChangeIn, admin: AdminUser, db:
 def create_reset_password_link(user_id: str, admin: AdminUser, db: Database):
     """Generate a single-use 30-minute password reset link for a staff member."""
     user = db.get(User, user_id)
-    if not user:
+    if not user or user.jurisdiction_id != admin.jurisdiction_id:
         raise HTTPException(404, "User not found")
 
     raw_token = secrets.token_urlsafe(32)
@@ -658,7 +652,7 @@ def create_reset_password_link(user_id: str, admin: AdminUser, db: Database):
 def sign_out_user_everywhere(user_id: str, admin: AdminUser, db: Database):
     """Revoke all active sessions and refresh tokens for this user."""
     user = db.get(User, user_id)
-    if not user:
+    if not user or user.jurisdiction_id != admin.jurisdiction_id:
         raise HTTPException(404, "User not found")
 
     db.query(AuthSession).filter(AuthSession.user_id == user.id).delete()
@@ -674,7 +668,13 @@ def sign_out_user_everywhere(user_id: str, admin: AdminUser, db: Database):
 
 @router.get("/teams")
 def list_teams(admin: AdminUser, db: Database) -> list[TeamOut]:
-    teams = list(db.scalars(select(Team).order_by(Team.name.asc())))
+    teams = list(
+        db.scalars(
+            select(Team)
+            .where(Team.jurisdiction_id == admin.jurisdiction_id)
+            .order_by(Team.name.asc())
+        )
+    )
     result = []
     for t in teams:
         count = db.scalar(select(func.count()).select_from(User).where(User.team_id == t.id)) or 0
@@ -693,7 +693,6 @@ def list_teams(admin: AdminUser, db: Database) -> list[TeamOut]:
 
 @router.post("/teams", status_code=201)
 def create_team(data: TeamCreateIn, admin: AdminUser, db: Database) -> TeamOut:
-    settings = get_settings()
     existing = db.scalar(select(Team).where(Team.name == data.name.strip()))
     if existing:
         raise HTTPException(400, "A team with this name already exists")
@@ -702,7 +701,7 @@ def create_team(data: TeamCreateIn, admin: AdminUser, db: Database) -> TeamOut:
         id=new_id(),
         name=data.name.strip(),
         description=data.description.strip() if data.description else None,
-        jurisdiction_id=settings.jurisdiction_id,
+        jurisdiction_id=admin.jurisdiction_id,
         created_at=datetime.now(UTC),
     )
     db.add(team)
@@ -730,8 +729,13 @@ def list_audit_logs(
     limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
 ):
-    query = select(AuditLog).order_by(AuditLog.created_at.desc())
-    total = db.scalar(select(func.count()).select_from(AuditLog)) or 0
+    query = (
+        select(AuditLog)
+        .join(User, AuditLog.actor_id == User.id)
+        .where(User.jurisdiction_id == admin.jurisdiction_id)
+        .order_by(AuditLog.created_at.desc())
+    )
+    total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
     logs = list(db.scalars(query.offset(offset).limit(limit)))
 
     items = [
