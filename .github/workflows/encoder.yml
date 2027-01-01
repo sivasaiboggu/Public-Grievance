@@ -1,0 +1,32 @@
+name: Encoder architecture and portability
+on:
+  push:
+    branches: [research/encoder-check]
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip -q install onnx==1.19.1 requests
+          python - <<'PY'
+          import requests,onnx,hashlib
+          name='onnxmodelzoo/efficientnet_b0_Opset17'
+          base='https://huggingface.co/'
+          meta=requests.get(base+'api/models/'+name).json()
+          print('REVISION',meta['sha'],meta.get('tags'),meta['siblings'])
+          filename=next(f['rfilename'] for f in meta['siblings'] if f['rfilename'].endswith('.onnx'))
+          raw=requests.get(base+name+'/resolve/'+meta['sha']+'/'+filename).content
+          print('ENCODER',len(raw),hashlib.sha256(raw).hexdigest())
+          model=onnx.load_from_string(raw)
+          print('INPUTS',str(model.graph.input)[:500].replace('\n',' '))
+          for node in model.graph.node[-7:]:print('LAYER',node.name,node.op_type,list(node.input),list(node.output))
+          PY
