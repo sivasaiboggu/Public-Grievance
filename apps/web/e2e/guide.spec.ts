@@ -13,6 +13,9 @@ test("local guide retrieves answers, declines unknown topics and clears history"
   await input.fill("How can I track my complaint?");
   await input.press("Enter");
   await expect(dialog.getByRole("link",{name:/Track status/})).toBeVisible();
+  await input.fill("water leakage");
+  await input.press("Enter");
+  await expect(dialog.getByText(/Possible service: Water supply/)).toBeVisible();
   await input.fill("Calculate tomorrow's cricket score");
   await input.press("Enter");
   await expect(dialog.getByText(/clear answer/)).toBeVisible();
@@ -31,6 +34,25 @@ test("contact details can be masked and a title suggested",async({page})=>{
   await page.getByText("Use opening words as title").click();
   await expect(page.getByLabel("Short title")).toHaveValue("Pothole beside the library");
   await expect(page.getByText(/Predicted category · Road damage/)).toBeVisible();
+  const next=page.getByRole("button",{name:"Next",exact:true});
+  await next.click();
+  await page.getByText("Enter coordinates manually").click();
+  await page.getByLabel("Latitude",{exact:true}).fill("9.98");
+  await page.getByLabel("Longitude",{exact:true}).fill("76.28");
+  await page.getByText("Apply coordinates").click();
+  await page.locator("#landmark-input").fill("College library");
+  await next.click();
+  const png=await page.evaluate(()=>{
+    const canvas=document.createElement("canvas");
+    canvas.width=160;canvas.height=140;
+    canvas.getContext("2d")!.fillRect(0,0,160,140);
+    return canvas.toDataURL().split(",")[1];
+  });
+  await page.locator('input[type=file]').first().setInputFiles({name:"dark.png",mimeType:"image/png",buffer:Buffer.from(png,"base64")});
+  await expect(page.getByText(/Very dark/)).toBeVisible({timeout:15000});
+  await next.click();
+  await page.getByRole("button",{name:"Back",exact:true}).click();
+  await expect(page.getByAltText("Selected preview")).toBeVisible();
 });
 
 for(const role of roles)test("isolated staff exercise "+role.id,async({page})=>{
