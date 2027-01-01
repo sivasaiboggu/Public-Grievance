@@ -5,7 +5,7 @@ from pathlib import Path
 
 import requests
 from app.config import get_settings
-from app.ml.scene import HEAD_SHA, VISION_SHA, load
+from app.ml.scene import HEAD_SHA, REVIEW_SHA, VISION_SHA, load, review_data
 from semantic_photo import REV
 
 
@@ -17,6 +17,7 @@ def install():
     dest.mkdir(parents=True, exist_ok=True)
     for name, digest in [
         ("clip_heads.npy", HEAD_SHA),
+        ("scene_review.npz", REVIEW_SHA),
         ("vision_model_quantized.onnx", VISION_SHA),
     ]:
         target = dest / name
@@ -26,13 +27,13 @@ def install():
             continue
         source = (
             Path("ml") / name
-            if name.endswith(".npy")
+            if name.endswith((".npy", ".npz"))
             else Path("checkpoints/clip") / name
         )
         if source.exists():
             data = source.read_bytes()
         else:
-            if name.endswith(".npy"):
+            if name.endswith((".npy", ".npz")):
                 raise FileNotFoundError(source)
             response = requests.get(
                 f"https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/{REV}/onnx/{name}",
@@ -45,6 +46,7 @@ def install():
         with target.open("xb") as out:
             out.write(data)
     load(dest)
+    review_data(dest)
     print("Verified scene bundle", dest)
 
 

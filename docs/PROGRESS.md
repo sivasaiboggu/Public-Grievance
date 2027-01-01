@@ -51,3 +51,7 @@ See [research notes](RESEARCH.md). The new development-only image path checks bo
 SQLite passed 67 tests with one PostGIS test skipped. Chromium initially found three reason inputs crossing the mobile edge after duplicate suggestions loaded. The cards now wrap. The test waits for these fields before measuring. The web build and all 29 local Chromium tests passed on rerun.
 
 WebKit passed all 29 local tests. The CPU IndicBERTv2 benchmark completed on all 15,075 records. Drainage improved and seven categories regressed. Keep the experiment offline. Full Colab training is outstanding.
+
+## January 2027 · municipal data and T4 training
+
+Audited 230,383 works and tender records and retained 859 distinct India pothole locations. Replayed 236 test images and four website examples. A separate local inspection cue covers the previously missed manhole example. The internal test decisions were unchanged. Finished staged IndicBERTv2 training on a Colab T4 and verified ONNX parity on the export sample. See [results and limitations](RESEARCH.md). The paired-photo attention code passed gradient and input integrity checks. No independently verified repair dataset was available for fitting. No public model promotion.

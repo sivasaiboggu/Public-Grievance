@@ -1,0 +1,28 @@
+{
+  "test": 236,
+  "review_only": [],
+  "diagnostic": {
+    "slide-1-road-damage.jpg": [
+      [
+        "road_damage"
+      ],
+      null
+    ],
+    "slide-2-garbage.jpg": [
+      [
+        "garbage"
+      ],
+      null
+    ],
+    "slide-3-waterlogging.jpg": [
+      [
+        "waterlogging"
+      ],
+      null
+    ],
+    "slide-4-manhole.jpg": [
+      [],
+      "open_drain"
+    ]
+  }
+}

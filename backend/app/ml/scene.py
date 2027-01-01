@@ -23,7 +23,6 @@ def pixels(im):
 
 @lru_cache(maxsize=1)
 def load(folder: Path):
-    import onnxruntime as ort
 
     model = folder / "vision_model_quantized.onnx"
     heads = folder / "clip_heads.npy"
@@ -31,6 +30,8 @@ def load(folder: Path):
         with file.open("rb") as stream:
             if hashlib.file_digest(stream, "sha256").hexdigest() != digest:
                 raise ValueError("Scene model checksum mismatch")
+    import onnxruntime as ort
+
     ort.disable_telemetry_events()
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = 2
@@ -39,10 +40,40 @@ def load(folder: Path):
     )
 
 
+REVIEW_SHA = "539b81a6495cf90f322be3e26766fc8d8cd017b82ebe6450e7f15f021f3803b9"
+
+
+@lru_cache(maxsize=1)
+def review_data(folder):
+    path = folder / "scene_review.npz"
+    if not path.exists():
+        return None
+    with path.open("rb") as f:
+        if hashlib.file_digest(f, "sha256").hexdigest() != REVIEW_SHA:
+            raise ValueError("Review checksum mismatch")
+        f.seek(0)
+        with np.load(f, allow_pickle=False) as bundle:
+            return bundle["vectors"], bundle["limits"]
+
+
+def review_index(values, similarities, limits):
+    if np.any(values >= 0.5) or not np.isfinite(similarities).all():
+        return None
+    i = int(similarities.argmax())
+    if i >= len(limits) or similarities[i] - np.delete(similarities, i).max() < limits[i]:
+        return None
+    return i
+
+
 def scores(folder, inputs):
     session, heads = load(folder)
     x = session.run(None, {"pixel_values": inputs})[0][0]
     if x.shape != (512,) or not np.isfinite(x).all() or np.linalg.norm(x) < 1e-9:
         raise ValueError("Invalid scene features")
     logits = heads[:, :-1] @ (x / np.linalg.norm(x)) + heads[:, -1]
-    return 1 / (1 + np.exp(-np.clip(logits, -40, 40)))
+    values = 1 / (1 + np.exp(-np.clip(logits, -40, 40)))
+    data = review_data(folder)
+    if data is None:
+        return values, None
+    vectors, limits = data
+    return values, review_index(values, vectors @ (x / np.linalg.norm(x)), limits)

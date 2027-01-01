@@ -1,0 +1,149 @@
+{
+  "name": "ai4bharat/IndicBERTv2-MLM-only",
+  "sha256": "c0d056f2bd594a1fa4262d0edf2596f660c6c01f2829d76e4184863ab0535e08",
+  "output": "logits",
+  "classes": [
+    "road_damage",
+    "garbage",
+    "waterlogging",
+    "open_drain",
+    "street_light",
+    "water_supply",
+    "drainage",
+    "damaged_property"
+  ],
+  "thresholds": [
+    0.725,
+    0.7,
+    0.9,
+    0.675,
+    0.925,
+    0.975,
+    0.95,
+    0.75
+  ],
+  "test": {
+    "road_damage": {
+      "precision": 0.7137,
+      "recall": 0.8204,
+      "f1": 0.7634,
+      "confusion": [
+        [
+          2302,
+          229
+        ],
+        [
+          125,
+          571
+        ]
+      ]
+    },
+    "garbage": {
+      "precision": 0.8707,
+      "recall": 0.8728,
+      "f1": 0.8718,
+      "confusion": [
+        [
+          2312,
+          105
+        ],
+        [
+          103,
+          707
+        ]
+      ]
+    },
+    "waterlogging": {
+      "precision": 0.2031,
+      "recall": 0.2766,
+      "f1": 0.2342,
+      "confusion": [
+        [
+          3129,
+          51
+        ],
+        [
+          34,
+          13
+        ]
+      ]
+    },
+    "open_drain": {
+      "precision": 0.1852,
+      "recall": 0.5882,
+      "f1": 0.2817,
+      "confusion": [
+        [
+          3166,
+          44
+        ],
+        [
+          7,
+          10
+        ]
+      ]
+    },
+    "street_light": {
+      "precision": 0.8672,
+      "recall": 0.7845,
+      "f1": 0.8237,
+      "confusion": [
+        [
+          2910,
+          34
+        ],
+        [
+          61,
+          222
+        ]
+      ]
+    },
+    "water_supply": {
+      "precision": 0.7379,
+      "recall": 0.8941,
+      "f1": 0.8085,
+      "confusion": [
+        [
+          3115,
+          27
+        ],
+        [
+          9,
+          76
+        ]
+      ]
+    },
+    "drainage": {
+      "precision": 0.4848,
+      "recall": 0.5455,
+      "f1": 0.5134,
+      "confusion": [
+        [
+          3088,
+          51
+        ],
+        [
+          40,
+          48
+        ]
+      ]
+    },
+    "damaged_property": {
+      "precision": 0.4359,
+      "recall": 0.4474,
+      "f1": 0.4416,
+      "confusion": [
+        [
+          3167,
+          22
+        ],
+        [
+          21,
+          17
+        ]
+      ]
+    }
+  },
+  "field": "NOT RUN",
+  "publish": false
+}

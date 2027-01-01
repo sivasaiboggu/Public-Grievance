@@ -51,9 +51,9 @@ SQLite and local evidence storage are the development defaults. For Expo, config
 
 The default form uses keyword hints. Possible duplicate reports are ranked by text similarity, category, distance and time. Similar evidence can strengthen a nearby match. Local MiniLM embeddings are optional. Photo reuse and metadata checks can flag evidence for review. None of these checks establishes that a repair happened.
 
-The [latest research report](docs/RESEARCH.md) covers the new scene classifier, 4,598 additional Indian street photos and 1,316,505 Bengaluru municipal records. The trained scene model recognized three website examples and withheld a suggestion on the fourth. [Local setup](docs/RESEARCH.md#local-review) keeps the experiment separate from public reporting. The previous [EfficientNet and text benchmarks](docs/DATASETS.md) remain reproducible.
+The [latest research report](docs/RESEARCH.md) covers the new scene classifier, 4,598 additional Indian street photos and 1,316,505 Bengaluru municipal records. The trained scene model recognized three website examples. A separate review cue flagged the fourth, an open manhole, for inspection. We also [audited 230,383 Bengaluru works bills and tenders](docs/RESEARCH.md#municipal-works-and-pothole-locations) without treating payments as proof of repair. [Local setup](docs/RESEARCH.md#local-review) keeps the experiment separate from public reporting. The previous [EfficientNet and text benchmarks](docs/DATASETS.md) remain reproducible.
 
-The [Colab notebook](https://colab.research.google.com/github/sivasaiboggu/Public-Grievance/blob/main/ml/GrievanceGrid.ipynb) targets IndicBERTv2 fine-tuning. A separate training path requires independently reviewed before-and-after photos. A resident rating alone cannot verify a repair.
+The [Colab notebook](https://colab.research.google.com/github/sivasaiboggu/Public-Grievance/blob/main/ml/GrievanceGrid.ipynb) ran on a free Tesla T4. [Fine-tuned IndicBERTv2](docs/RESEARCH.md#held-out-ward-results) achieved 59.23% macro F1 on 3,227 held-out complaints. Waterlogging and open drains remain weak, so the model stays offline. A separate training path requires independently reviewed before-and-after photos. A resident rating alone cannot verify a repair.
 
 ## Test and deploy
 

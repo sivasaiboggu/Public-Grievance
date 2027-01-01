@@ -125,7 +125,7 @@ def indic_tokenizer(path):
     )
 
 
-def run(key, epochs):
+def run(key, epochs, evaluate_only=False):
     import timm
     from transformers import AutoTokenizer
 
@@ -134,6 +134,14 @@ def run(key, epochs):
     random.seed(42)
     out = Path("checkpoints") / key
     out.mkdir(parents=True, exist_ok=True)
+    if not evaluate_only and any(
+        (out / name).exists() for name in ("best.pt", "metrics.json", "evaluation.json")
+    ):
+        raise FileExistsError(
+            f"Archive {out} before a fresh run, or use --evaluate-only"
+        )
+    if evaluate_only and (out / "metrics.json").exists():
+        raise FileExistsError("Archive the completed export before re-evaluating")
     text = key in ("indic", "muril")
     labels = list(classes) if text else CODES
     tokenizer = None
@@ -162,6 +170,11 @@ def run(key, epochs):
                 (CACHE / (r["sha256"] + ".png"), r["label"], r["split"])
                 for r in csv.DictReader(f)
             ]
+    checkpoint = out / "best.pt"
+    if evaluate_only:
+        model.load_state_dict(
+            torch.load(checkpoint, map_location="cpu", weights_only=True)
+        )
     model.cuda()
     loaders = {}
     for fold in ["train", "validation", "test"]:
@@ -219,7 +232,7 @@ def run(key, epochs):
         )
 
     best = float("inf")
-    for stage, lr in enumerate([1e-3, 5e-5, 1e-5]):
+    for stage, lr in enumerate([] if evaluate_only else [1e-3, 5e-5, 1e-5]):
         model.requires_grad_(stage == 2)
         head.requires_grad_(True)
         if stage:
@@ -234,13 +247,17 @@ def run(key, epochs):
             print(key, stage, i, score, flush=True)
             if score < best:
                 best = score
-                torch.save(model.state_dict(), out / "best.pt")
+                temporary = out / "best.partial"
+                torch.save(model.state_dict(), temporary)
+                temporary.replace(checkpoint)
                 patience = 0
             else:
                 patience += 1
                 if patience >= 2:
                     break
-        model.load_state_dict(torch.load(out / "best.pt", weights_only=True))
+        model.load_state_dict(
+            torch.load(checkpoint, weights_only=True, map_location="cpu")
+        )
     _, scores, y = epoch("validation")
     thresholds = []
     for i in range(len(labels)):
@@ -259,6 +276,16 @@ def run(key, epochs):
         c: evaluate(y[:, i], scores[:, i] >= thresholds[i])
         for i, c in enumerate(labels)
     }
+    # Preserve evaluation even if ONNX export runs out of host RAM.
+    evaluation = {
+        "name": MODELS[key],
+        "classes": labels,
+        "thresholds": thresholds,
+        "test": metrics,
+        "publish": False,
+        "field": "NOT RUN",
+    }
+    (out / "evaluation.json").write_text(json.dumps(evaluation, indent=2))
     model.cpu().eval()
     sample = tuple(t[:2] for t in next(iter(loaders["test"]))[0])
     names = ["ids", "mask"] if text else ["image"]
@@ -275,6 +302,7 @@ def run(key, epochs):
     )
     import onnxruntime as ort
 
+    ort.disable_telemetry_events()
     actual = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"]).run(
         None, {n: x.numpy() for n, x in zip(names, sample, strict=True)}
     )[0]
@@ -284,14 +312,9 @@ def run(key, epochs):
     with path.open("rb") as source:
         digest = hashlib.file_digest(source, "sha256").hexdigest()
     report = {
-        "name": MODELS[key],
+        **evaluation,
         "sha256": digest,
         "output": "logits",
-        "classes": labels,
-        "thresholds": thresholds,
-        "test": metrics,
-        "field": "NOT RUN",
-        "publish": False,
     }
     (out / "metrics.json").write_text(json.dumps(report, indent=2))
 
@@ -300,7 +323,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("model", choices=list(MODELS))
     parser.add_argument("--epochs", type=int, default=4)
+    parser.add_argument(
+        "--evaluate-only",
+        action="store_true",
+        help="Recover a local best.pt after a failed evaluation or export",
+    )
     args = parser.parse_args()
+    if args.epochs < 1:
+        parser.error("epochs must be positive")
     if not torch.cuda.is_available():
         raise SystemExit("NOT RUN. Select a GPU runtime.")
-    run(args.model, args.epochs)
+    run(args.model, args.epochs, args.evaluate_only)

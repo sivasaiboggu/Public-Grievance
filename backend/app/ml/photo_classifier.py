@@ -175,9 +175,10 @@ def run_photo_classification(
     if target_category == "manhole":
         target_category = "open_drain"
     combined = None if research or fake_scores is not None else get_onnx_session("civic")
+    review = None
     if research:
         try:
-            values = scene.scores(Path(settings.ml_assets_dir) / "scene", input_tensor)
+            values, review = scene.scores(Path(settings.ml_assets_dir) / "scene", input_tensor)
             scores = dict(zip(active_models, values.tolist(), strict=True))
             thresholds_config = {
                 name: {"threshold": 0.5, "version": "gg-scene-research-1"} for name in active_models
@@ -236,6 +237,11 @@ def run_photo_classification(
                 decision = "none"
                 flagged = False
                 display = "The photo check did not recognise this. Please look at the photo."
+
+            if review is not None and m == active_models[review]:
+                decision = "review_only"
+                display = f"Check for {cat_plain} manually. Only the text–image comparison matched."
+                results["review_category"] = cat
 
             results["predictions"][m] = {
                 "category": cat,

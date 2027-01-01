@@ -1,0 +1,42 @@
+{
+  "bills": {
+    "audit": {
+      "rows": 96165,
+      "retained": 90140,
+      "any_topic": 55746,
+      "invalid_date": 6025
+    },
+    "topic_mentions": {
+      "road": 38209,
+      "drainage": 30302,
+      "lighting": 6556,
+      "water": 2577,
+      "waste": 763,
+      "manhole": 71
+    }
+  },
+  "tenders": {
+    "audit": {
+      "rows": 134218,
+      "retained": 134218,
+      "any_topic": 63027
+    },
+    "topic_mentions": {
+      "road": 46133,
+      "water": 4269,
+      "drainage": 31581,
+      "lighting": 2906,
+      "waste": 1543,
+      "manhole": 821
+    }
+  },
+  "edk": {
+    "audit": {
+      "rows": 29261,
+      "india": 863,
+      "retained": 859,
+      "repeat_key": 4
+    },
+    "topic_mentions": {}
+  }
+}

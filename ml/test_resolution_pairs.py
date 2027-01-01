@@ -54,3 +54,18 @@ def test_rejects_invalid_pair(tmp_path, change):
 def test_grouped_folds(tmp_path):
     write(tmp_path, None)
     assert [len(rows) for rows in load_pairs(tmp_path).values()] == [2, 2, 2]
+
+
+def test_cross_encoder_uses_both_visits():
+    import torch
+    from resolution_pairs import PairEncoder, predict
+
+    torch.manual_seed(5)
+    model = PairEncoder(channels=8).eval()
+    x = torch.randn(3, 2, 16, 8, requires_grad=True)
+    scores = predict(model, x, "cpu")
+    assert scores.shape == (3,)
+    assert not torch.allclose(scores, predict(model, x.flip(1), "cpu"))
+    scores.sum().backward()
+    assert torch.isfinite(x.grad).all()
+    assert (x.grad.abs().sum((2, 3)) > 0).all()
