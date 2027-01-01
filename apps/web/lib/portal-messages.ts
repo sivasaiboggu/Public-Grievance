@@ -11,7 +11,7 @@ export const portalMessages = {
     notice: "Before you submit", warning: "Reports do not reach a municipal office. Use sample details and keep personal information out of photos.",
     help: "Help with a report", faq: [
       ["Where can I see updates?", "Sign in with the account you used to file the report. Open the report in your list to see its tracking ID, status and timeline."],
-      ["What if the suggested category is wrong?", "Use Correct this match under the description. If the suggestion is missing, add details or open Browse services."],
+      ["Can I change the service?", "Choose another service under the description. You can change it before submitting."],
       ["Who decides whether work is complete?", "The field team submits evidence. An officer checks the result before closing the report."],
     ], credits: "Photo credits",
   },

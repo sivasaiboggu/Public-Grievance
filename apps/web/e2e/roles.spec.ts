@@ -31,6 +31,10 @@ for (const width of [390,1366]){
   test("appellate officer hears a case and reopens it",async({page})=>{
    await login(page,"appellate_officer","appeals");
    const hearing=page.locator("article").filter({hasText:"Appeal review "+width});
+   const search=page.getByRole("searchbox");
+   await search.fill("Missing appeal record 000000");
+   await expect(page.getByText("No matching appeals.")).toBeVisible();
+   await search.fill("Checked at the site");
    await hearing.locator("summary").click();
    await expect(hearing.getByText(/Checked at the site/)).toBeVisible();
    await hearing.locator("select").selectOption("accepted");

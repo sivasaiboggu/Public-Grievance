@@ -69,3 +69,9 @@ The main run for ef09740 passed 80 API, 14 client and 31 browser tests. Public t
 ## Civic portal usability
 
 Added an original civic illustration, motion preferences, a separate workflow guide, a direct service-directory skip target, and a tracking timeline. Added browser coverage for six viewport widths and reduced motion. See [demo instructions](DEMO.md) for the separation between public resident features, local staff flows and research.
+
+## Role workspaces and location selection
+
+The free demo has one temporary citizen account and five staff exercises. The exercises share fictional cases in one browser tab. Provisioned accounts continue to use the API with separate roles and permissions. Reopened appeals return to the grievance officer. Case history is searchable in the authenticated appeals queue.
+
+The web report form fills the service when detection is unambiguous and preserves a manual choice. A single location request replaces continuous tracking. Search, map selection, dragging, coordinate entry and cancellation invalidate earlier requests. The landmark remains editable without an external lookup.

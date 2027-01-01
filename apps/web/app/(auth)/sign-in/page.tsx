@@ -24,7 +24,6 @@ const publicDemo = process.env.NEXT_PUBLIC_DISPOSABLE_DEMO === "1";
 // Public aliases create isolated sessions. Never map these to staff or shared records.
 const samples = [
   { email: "citizen@grievancegrid.test", pass: "Citizen@12345", name: "Demo Citizen" },
-  { email: "resident@grievancegrid.test", pass: "Resident@12345", name: "Demo Resident" },
 ];
 
 const DEMO_ACCOUNTS = [

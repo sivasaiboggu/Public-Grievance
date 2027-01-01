@@ -57,12 +57,12 @@ export default function ReportStepperPage() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const draft = mask(title + " " + description);
-  const [service, setService] = useState("");
+
   const [override, setOverride] = useState("");
   const [match, setMatch] = useState<{draft:string; codes:Category[]; unavailable:boolean}>();
   const ready = title.trim().length >= 5 && description.trim().length >= 20;
   useEffect(() => {
-    if (!ready || !categoriesList.length || override) return;
+    if (!ready || !categoriesList.length || override || currentStep!==1) return;
     let active = true;
     const timer = window.setTimeout(async () => {
       try {
@@ -74,10 +74,10 @@ export default function ReportStepperPage() {
       }
     }, 450);
     return () => {active = false; window.clearTimeout(timer);};
-  }, [ready, draft, categoriesList, override]);
+  }, [ready, draft, categoriesList, override,currentStep]);
   const result = match?.draft === draft ? match : undefined;
   const predicted = result && !result.unavailable && result.codes.length === 1 ? result.codes[0] : "";
-  const category = override || predicted || (result && categoriesList.some(c => c.code === service) ? service : "");
+  const category = override || predicted;
   const checking = ready && !result && !override && !!categoriesList.length;
   const [landmark, setLandmark] = useState("");
   const [latitude, setLatitude] = useState<number | null>(null);
@@ -94,14 +94,14 @@ export default function ReportStepperPage() {
   useEffect(()=>{
     setRequestId(crypto.randomUUID());
     const selected=new URLSearchParams(window.location.hash.slice(1)).get("service");
-    if(selected && /^[a-z0-9_-]{1,32}$/i.test(selected))setService(selected);
+    if(selected && /^[a-z0-9_-]{1,32}$/i.test(selected))setOverride(selected);
     try{
       const raw=localStorage.getItem(key());
       if(!raw)return;
       const saved=JSON.parse(raw);
       if(!saved.requestId||Date.now()-saved.time>86400000){localStorage.removeItem(key());return}
       setRequestId(saved.requestId);
-      setTitle(saved.title);setDescription(saved.description);setService("");
+      setTitle(saved.title);setDescription(saved.description);setOverride(saved.category??"");
       setLatitude(saved.latitude);setLongitude(saved.longitude);setLocationSource(saved.locationSource);
       setLandmark(saved.landmark);setSafetyReason(saved.safetyReason);setCannotTakeSafely(saved.cannotTakeSafely);
       setRemember(true);
@@ -110,9 +110,9 @@ export default function ReportStepperPage() {
   },[]);
   useEffect(()=>{
     if(!requestId || !remember)return;
-    try{localStorage.setItem(key(),JSON.stringify({time:Date.now(),requestId,title,description,landmark,latitude,longitude,locationSource,safetyReason,cannotTakeSafely}))}
+    try{localStorage.setItem(key(),JSON.stringify({time:Date.now(),requestId,title,description,category:override,landmark,latitude,longitude,locationSource,safetyReason,cannotTakeSafely}))}
     catch{setRemember(false);toast.error("Storage unavailable. Keep this page open.")}
-  },[requestId,remember,title,description,landmark,latitude,longitude,locationSource,safetyReason,cannotTakeSafely]);
+  },[requestId,remember,title,description,override,landmark,latitude,longitude,locationSource,safetyReason,cannotTakeSafely]);
   const progressPercent = (currentStep / STEPS.length) * 100;
   const stepMeta = STEPS[currentStep - 1];
 
@@ -260,7 +260,7 @@ export default function ReportStepperPage() {
                   required
                   placeholder="e.g. Deep pothole near main bus stop curb"
                   value={title}
-                  onChange={(e) => {setTitle(e.target.value);setOverride("")}}
+                  onChange={(e) => {setTitle(e.target.value)}}
                   maxLength={160}
                 />
                 <span className="text-muted" style={{ fontSize: "0.75rem", alignSelf: "flex-end" }}>
@@ -276,42 +276,26 @@ export default function ReportStepperPage() {
                   rows={4}
                   placeholder="Describe the size, depth, how long it has been there, or any safety hazard observed..."
                   value={description}
-                  onChange={(e) => {setDescription(e.target.value);setOverride("")}}
+                  onChange={(e) => {setDescription(e.target.value)}}
                   maxLength={2000}
                 />
                 <span className="text-muted" style={{ fontSize: "0.75rem", alignSelf: "flex-end" }}>
                   Min 20 characters ({description.length}/2000)
                 </span>
-                <Dictate append={words=>{setOverride("");setDescription(previous=>(previous+" "+words).trim().slice(0,2000))}}/>
-                {!title.trim()&&description.trim().length>=20&&<button type="button" className="btn-secondary"
-                  onClick={()=>{setTitle(mask(description.trim()).split(/[.!?।\n]/)[0].split(/\s+/).slice(0,10).join(" ").slice(0,120));setOverride("")}}>Use opening words as title</button>}
+                <Dictate append={words=>{setDescription(previous=>(previous+" "+words).trim().slice(0,2000))}}/>
                 {(mask(title)!==title||mask(description)!==description)&&<aside className="privacy-check" role="status">
                   <strong>Possible contact information</strong>
                   <p>Check for email addresses or long numbers before sharing. You can edit the text or mask the matches.</p>
-                  <button className="btn-secondary" type="button" onClick={()=>{setTitle(mask(title));setDescription(mask(description));setOverride("")}}>Mask contact details</button>
+                  <button className="btn-secondary" type="button" onClick={()=>{setTitle(mask(title));setDescription(mask(description))}}>Mask contact details</button>
                 </aside>}
-                <section className="topic-result">
-                  <div role="status">
-                    {catalogError ? "Services could not load." : !categoriesList.length ? "Loading services…" :
-                      !ready ? "We’ll identify the service from your title and description." :
-                      checking ? "Checking your description…" :
-                      selectedCategoryMeta ? <strong>{override ? "Your correction" : predicted ? "Predicted category" : "From the directory"} · {selectedCategoryMeta.label}</strong> :
-                      result?.unavailable ? "Automatic matching is unavailable. Retry or use the service list." :
-                      result?.codes.length ? "Several issues found. Describe one issue per report." :
-                      "No clear match yet. Add a specific detail, such as a pothole or a blocked drain."}
-                  </div>
-                  {catalogError && <button type="button" className="btn-secondary" onClick={loadCategories}>Retry</button>}
-                  {ready && !checking && categoriesList.length > 0 && <>
-                    {result?.unavailable && !override && <button type="button" className="btn-secondary" onClick={loadCategories}>Retry</button>}
-                    <details>
-                      <summary>{selectedCategoryMeta ? "Correct this match" : "Browse services"}</summary>
-                      <select aria-label="Service correction" value={override} onChange={e=>setOverride(e.target.value)}>
-                        <option value="">Automatic match</option>
-                        {categoriesList.map(item=><option key={item.code} value={item.code}>{item.label}</option>)}
-                      </select>
-                    </details>
-                  </>}
-                </section>
+                {catalogError ? <button type="button" className="btn-secondary" onClick={loadCategories}>Retry loading services</button> :
+                 <label>Service
+                  <select className="field-input" aria-label="Service" value={selectedCategoryMeta?.code??""} onChange={e=>setOverride(e.target.value)}>
+                    <option value="" disabled>{checking ? "Checking service…" : "Choose a service"}</option>
+                    {categoriesList.map(item=><option key={item.code} value={item.code}>{item.label}</option>)}
+                  </select>
+                 </label>}
+                {ready&&!checking&&!selectedCategoryMeta&&!catalogError&&<small role="status">Choose one service for this report.</small>}
               </div>
             </div>
           </div>
@@ -566,7 +550,7 @@ export default function ReportStepperPage() {
                       className="text-muted tabular"
                       style={{ fontSize: "0.8125rem", display: "block", marginTop: "2px" }}
                     >
-                      {latitude.toFixed(4)}° N, {longitude.toFixed(4)}° E
+                      {Math.abs(latitude).toFixed(4)}° {latitude<0?"S":"N"}, {Math.abs(longitude).toFixed(4)}° {longitude<0?"W":"E"}
                       {accuracy ? ` · accurate to about ${Math.round(accuracy)} m` : ""}
                       {` · from ${locationSource}`}
                     </span>

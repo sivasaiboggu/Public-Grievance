@@ -828,14 +828,14 @@ input:where([type=checkbox], [type=radio]) {
 }
 
 /* Portal help and practice workspaces */
-.guide-launch,.guide header,.practice-head {background:linear-gradient(115deg,var(--primary),var(--primary-hover));color:var(--text-inverse)}
+.guide-launch,.guide header{background:linear-gradient(115deg,var(--primary),var(--primary-hover));color:var(--text-inverse)}
 .guide-launch {position:fixed;z-index:900;inset:auto max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) auto;display:flex;align-items:center;gap:9px;padding:0 18px;min-height:50px;border:2px solid var(--bg-surface);border-radius:32px;box-shadow:0 5px 22px #05264635;font-weight:650}
 .guide {position:fixed;inset:auto 16px 16px auto;margin:0;width:min(400px,calc(100vw - 32px));height:min(580px,calc(100dvh - 32px));max-height:none;max-width:none;padding:0;border:0;border-radius:20px;box-shadow:0 16px 72px #03234340;background:var(--bg-surface);color:var(--text-ink);overflow:hidden}
 .guide[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto}
 .guide::backdrop{background:#06193155}
-.guide header,.guide form,.practice header {display:flex;align-items:center;gap:8px;padding:10px 16px}
+.guide header,.guide form{display:flex;align-items:center;gap:8px;padding:10px 16px}
 .guide header strong{flex:1}
-.guide button,.practice button,.sample-access button,.privacy-check button {cursor:pointer;min-height:44px;border-radius:10px;font:inherit}
+.guide button,.sample-access button,.privacy-check button {cursor:pointer;min-height:44px;border-radius:10px;font:inherit}
 .guide button {display:grid;place-items:center;min-width:44px;color:inherit;background:transparent;border:0}
 .guide button:hover{background:#ffffff22}
 .guide-log {overflow:auto;overscroll-behavior:contain;padding:16px;background:var(--bg-page);overflow-wrap:anywhere;font-size:.94rem;line-height:1.6}
@@ -853,30 +853,16 @@ body:has(.guide[open]) .guide-launch {visibility:hidden}
 .guide form {border-top:1px solid var(--border);padding:12px}
 .guide form input{min-width:0;flex:1;min-height:46px;border:1px solid var(--border);border-radius:12px;padding-inline:12px;font-size:1rem}
 .guide form button,.guide form button:hover{background:var(--primary);color:var(--text-inverse)}
-.guide button:disabled,.practice button:disabled{opacity:.55;cursor:default}
+.guide button:disabled{opacity:.55;cursor:default}
 .sample-access button {display:grid;width:100%;background:var(--bg-surface);text-align:left;padding:10px 12px;border:1px solid var(--border);margin:8px 0;color:inherit;overflow-wrap:anywhere;font-size:.84rem}
 .sample-access button code {color:var(--primary)}
 .privacy-check {background:var(--priority-medium-bg);padding:14px;border-radius:10px}
-.privacy-check button,.practice .btn-secondary{border:1px solid var(--border);padding:8px 12px}
-.practice{width:min(94%,1040px);margin:auto;padding-bottom:84px;overflow-wrap:anywhere}
-.practice header{justify-content:space-between;padding:18px 0;flex-wrap:wrap}
-.practice-head,.practice article,.practice nav{padding:clamp(16px,3vw,32px);border-radius:18px}
-.practice-head h1 {color:inherit;margin:8px 0;font-size:clamp(1.6rem,4vw,2.4rem)}
-.practice-head progress{width:min(50%,260px);accent-color:var(--gg-saffron);margin-right:12px}
-.practice-grid{display:grid;grid-template-columns:2fr 3fr;gap:16px;margin:18px 0;align-items:start}
-.practice article,.practice nav{min-width:0;background:var(--bg-surface);border:1px solid var(--border)}
-.practice h2{font-size:1.2rem;margin:6px 0 16px}
-.practice nav button{display:flex;align-items:center;text-align:left;gap:10px;width:100%;padding:14px 12px;background:transparent;color:var(--primary-text);border:1px solid var(--border);margin-top:10px}
-.practice nav button[aria-pressed=true]{background:var(--primary-tint);border-color:var(--primary)}
-.practice nav small {display:block;margin-top:4px}
-.practice label{display:grid;gap:6px;margin:16px 0;font-weight:600}
-.practice :is(select,textarea){width:100%;min-width:0;min-height:46px;font:inherit;font-weight:400;padding:10px;border:1px solid var(--border);border-radius:10px}
-@media(max-width:760px){.practice-grid{grid-template-columns:minmax(0,1fr)}}
+.privacy-check button{border:1px solid var(--border);padding:8px 12px}
 @media(max-width:1160px){.guide-launch span{display:none}.guide-launch{width:48px;min-height:48px;justify-content:center;padding:0;right:10px;bottom:10px}}
 @media(max-height:440px){.guide-topics{display:none}}
 @media(prefers-reduced-motion:no-preference){
- .guide[open],.guide-turn,.practice-head,.practice nav,.privacy-check {animation:gg-entry .24s ease-out both}
- .guide-launch,.sample-access button,.practice nav button {transition:transform .2s ease,background-color .2s ease,box-shadow .2s ease}
+ .guide[open],.guide-turn,.privacy-check {animation:gg-entry .24s ease-out both}
+ .guide-launch,.sample-access button{transition:transform .2s ease,background-color .2s ease,box-shadow .2s ease}
  .guide-launch:hover {transform:translateY(-3px);box-shadow:0 8px 28px #05264650}
- .practice nav button:hover,.sample-access button:hover {transform:translateX(2px)}
+ .sample-access button:hover {transform:translateX(2px)}
 }

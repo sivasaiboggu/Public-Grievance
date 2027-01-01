@@ -169,3 +169,10 @@
 }
 .subcard .cardTop input { flex:1 1 14rem; width:100%; min-width:0; max-width:100%; min-height:44px; box-sizing:border-box; }
 .subcard .cardTop button { min-height:44px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .filterPopup, .detailPanel { animation: revealPanel .18s ease-out }
+  .inlineActions button { transition: background-color .16s, transform .16s }
+  .inlineActions button:active:not(:disabled) { transform: scale(.98) }
+}
+@keyframes revealPanel { from { opacity:.6; transform:translateY(5px) } to { opacity:1; transform:none } }

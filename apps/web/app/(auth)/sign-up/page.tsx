@@ -90,7 +90,7 @@ export default function SignUpPage() {
           <div style={{ marginBottom: "24px" }}>
             <h2 style={{ fontSize: "1.5rem", fontWeight: 600, margin: "0 0 6px" }}>Create an account</h2>
             <p className="text-muted" style={{ margin: 0, fontSize: "0.875rem" }}>
-              Sign up as a resident to submit and track local reports
+              Sign up as a citizen to submit and track local reports
             </p>
           </div>
 

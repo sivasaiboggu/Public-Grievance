@@ -14,7 +14,7 @@ test("citizen submits a report, officer reviews it and citizen sees the update",
   await expect(page.getByText('Select category')).toHaveCount(0);
   await page.getByLabel("Short title").fill("Pothole outside college gate");
   await page.getByLabel("Detailed description").fill("There is a visible pothole beside the public road outside the college gate.");
-  await expect(page.getByText(/Predicted category · Road damage/)).toBeVisible();
+  await expect(page.getByLabel("Service",{exact:true})).toHaveValue("road_damage");
   await next.click();
   await page.getByText("Enter coordinates manually").click();
   await page.getByLabel("Latitude",{exact:true}).fill("9.98");

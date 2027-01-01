@@ -1,0 +1,58 @@
+.docket {
+  width: min(94%, 850px);
+  margin: 24px auto 88px;
+  overflow-wrap: anywhere;
+}
+.docket header {
+  padding: clamp(16px, 3vw, 32px);
+  background: var(--primary);
+  border-top: 4px solid var(--gg-saffron);
+  color: white;
+}
+.docket header :is(p, h1) {
+  color: inherit;
+  margin: 8px 0;
+}
+.docket label {
+  display: grid;
+  gap: 6px;
+  margin: 16px 0;
+  font-weight: 600;
+}
+.docket article {
+  padding: clamp(16px, 3vw, 28px);
+  margin-top: 20px;
+  border-left: 4px solid var(--gg-green);
+}
+.docket details {
+  padding: 12px;
+  background: var(--bg-subtle);
+}
+.docket summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.docket :is(input, textarea, select) {
+  width: 100%;
+  min-width: 0;
+  font-weight: 400;
+}
+.docket textarea {
+  min-height: 110px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .docket article,
+  .docket details[open] ol {
+    animation: entry 0.22s ease-out;
+  }
+}
+@keyframes entry {
+  from {
+    opacity: 0.5;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

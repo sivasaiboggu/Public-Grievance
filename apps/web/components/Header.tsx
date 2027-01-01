@@ -102,6 +102,14 @@ export function Header({ auth }: HeaderProps) {
             </nav>
           )}
 
+          {role === "appellate_officer" && (
+            <nav aria-label="Appellate officer navigation" className="header-nav">
+              <Link href="/appeals" className={`nav-link ${pathname === "/appeals" ? "active" : ""}`}>
+                Appeals
+              </Link>
+            </nav>
+          )}
+
           {role === "admin" && (
             <nav aria-label="Admin navigation" className="header-nav">
               <Link

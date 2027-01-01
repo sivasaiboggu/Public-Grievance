@@ -44,15 +44,15 @@ In another terminal, run `pnpm web` from the repository root. Open [the public p
 
 ### Public citizen demo
 
-Use [sign-in](https://grievancegrid-demo.onrender.com/sign-in) with citizen@grievancegrid.test / Citizen@12345 or resident@grievancegrid.test / Resident@12345. These public aliases start isolated temporary citizen sessions. Register separately to return to reports while the database lasts. Staff credentials below are local only.
+Use [sign-in](https://grievancegrid-demo.onrender.com/sign-in) with citizen@grievancegrid.test / Citizen@12345. This opens an isolated temporary citizen session. Register separately to return to reports while the database lasts. Staff credentials below are local only.
 
-Start with a title and description. A single active keyword match fills the category. If unclear, refine the description or use the optional service list. A directory link supplies a fallback. Photo rules still apply.
+Start with a title and description. A single active keyword match fills the category. Choose a service manually to override detection. On the location step, previously granted GPS access places one pin. Otherwise use the location button, tap the map or enter coordinates. Address lookup is optional and sends the selected place or coordinates to OpenStreetMap. A directory link supplies a fallback. Photo rules still apply.
 
 ### Portal guide and staff practice
 
-Open Ask Grid Guide to search portal guidance conversationally. The browser scores terms using TF-IDF similarity, with an unknown-question fallback. No provider key or external chat service is used. The report editor can derive a title from your first sentence, mask possible contact details, and check image size, brightness and contrast. Inspect the result yourself before submitting.
+Open Ask Grid Guide to search portal guidance conversationally. The browser scores terms using TF-IDF similarity, with an unknown-question fallback. No provider key or external chat service is used. The report editor can mask possible contact details and check image size, brightness and contrast. Inspect the result yourself before submitting.
 
-On the Render sign-in screen, choose Sample sign-in details. The officer, field, senior, appeals and admin combinations below open local practice exercises with three fictional cases. Practice decisions disappear on refresh. These aliases never issue staff tokens and cannot access citizen records. Real staff workflows require provisioned accounts.
+On the Render sign-in screen, choose Sample sign-in details. The officer, field, senior, appeals and admin combinations below open five different workspaces with a shared set of fictional cases. Assign a case, switch to Field officer to record a visit, then return to Grievance officer to review it. Supervisors follow up on overdue cases, appellate officers review objections and administrators configure routing and deadlines. Changes survive refresh in the same tab until practice sign-out. These aliases never issue staff tokens and cannot access citizen records. Real staff workflows require provisioned accounts.
 
 ### Local demo accounts
 

@@ -7,7 +7,7 @@ function topic(terms:string,answer:string,href="/help",label="Read portal help")
 }
 const faq=portalMessages.en.faq;
 topic("track tracking status progress update updates timeline number receipt reference acknowledgement id",faq[0][1]+" For public status, enter your tracking ID on the tracking page.","/track","Track status");
-topic("wrong incorrect change prediction category service correct classification match predicted","Write a title and a description first. Use Correct this match to change a suggestion. If nothing matches, open Browse services.");
+topic("wrong incorrect change prediction category service correct classification match predicted","Write a title and a description first. Change the Service field before continuing. Choose one service per report.");
 topic("close closed closure complete completed resolved decides decision review officer evidence",faq[2][1]);
 topic("appeal appeals rejected rejection dispute dissatisfied challenge reopen resolution","Open the resolved or rejected report and choose File an appeal. Explain the problem within 15 days. Only one appeal is allowed per report.","/citizen","My reports");
 topic("draft drafts save later resume restore offline","Turn on Save a draft on a personal device. Return within 24 hours in the same browser and account. Reattach the photo before submitting.");

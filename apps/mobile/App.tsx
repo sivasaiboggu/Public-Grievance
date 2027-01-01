@@ -269,9 +269,7 @@ function AppContent() {
   const [reportCategory, setReportCategory] = useState<Category>("road_damage");
   const [reportTitle, setReportTitle] = useState("");
   const [reportDesc, setReportDesc] = useState("");
-  const [checkingTopics, setCheckingTopics] = useState(false);
-  const [suggestion, setSuggestion] = useState<{draft: string; codes: Category[]} | null>(null);
-  const draft = reportTitle + " " + reportDesc;
+
   const [reportLandmark, setReportLandmark] = useState("");
   const [reportLat, setReportLat] = useState("");
   const [reportLng, setReportLng] = useState("");
@@ -291,7 +289,7 @@ function AppContent() {
     setReportTitle(""); setReportDesc(""); setReportLandmark("");
     setReportLat(""); setReportLng(""); setReportPhoto(null);
     setLocationAccuracy(null); setLocationSource("manual"); setLocateStatus("");
-    setStep(1); setSuggestion(null); retryId.current = "";
+    setStep(1); retryId.current = "";
   }, [draftKey]);
 
   async function manageDraft(action: "Save" | "Restore" | "Delete") {
@@ -325,7 +323,7 @@ function AppContent() {
         setReportTitle(d.title); setReportDesc(d.description); setReportLandmark(d.landmark);
         setReportLat(d.lat); setReportLng(d.lng); setReportCategory(d.category);
         setLocationAccuracy(null); setLocationSource(d.source); setReportPhoto(null);
-        setStep(1); setSuggestion(null);
+        setStep(1);
         setSuccessBanner("Draft restored. Check the category and location, then reattach any photo.");
       }
     } catch {
@@ -674,20 +672,6 @@ function AppContent() {
       setReportPhoto(asset);
     } catch {
       setErrorBanner("Could not select photo.");
-    }
-  };
-
-  const checkTopics = async () => {
-    setErrorBanner("");
-    setCheckingTopics(true);
-    try {
-      const result = await client.topics(draft);
-      if (result.enabled) setSuggestion({draft, codes:result.categories});
-      else setErrorBanner("Suggestions are off. Choose a category manually.");
-    } catch {
-      setErrorBanner("Suggestions unavailable. You can still submit your report.");
-    } finally {
-      setCheckingTopics(false);
     }
   };
 
@@ -1476,24 +1460,6 @@ function AppContent() {
                         style={[styles.textInput, { height: 90, textAlignVertical: "top" }]}
                       />
                     </View>
-                    <Pressable accessibilityRole="button" onPress={checkTopics}
-                      disabled={checkingTopics || draft.trim().length < 5}
-                      style={[styles.secondaryButton, (checkingTopics || draft.trim().length < 5) && styles.disabledButton]}>
-                      <Text style={styles.secondaryButtonText}>{checkingTopics ? "Checking…" : "Suggest categories"}</Text>
-                    </Pressable>
-                    {suggestion?.draft === draft && (
-                      <View style={{ gap: 8 }}>
-                        <Text accessibilityLiveRegion="polite" style={styles.inputLabel}>
-                          {suggestion.codes.length ? "Choose one category per report" : "No clear match. Keep your current category or go back."}
-                        </Text>
-                        {categories.filter(c => suggestion.codes.includes(c.id)).map(c =>
-                          <Pressable key={c.id} accessibilityRole="button" accessibilityState={{selected: c.id === reportCategory}}
-                            style={styles.secondaryButton} onPress={() => setReportCategory(c.id)}>
-                            <Text style={styles.secondaryButtonText}>{c.id === reportCategory ? "Selected · " : "Use "}{c.label}</Text>
-                          </Pressable>
-                        )}
-                      </View>
-                    )}
                     <View style={styles.stepperActions}>
                       <Pressable onPress={() => setStep(1)} style={styles.secondaryButton}>
                         <Text style={styles.secondaryButtonText}>Back</Text>
