@@ -1,5 +1,7 @@
 "use client";
 import {getStoredAuth} from "../../../../lib/auth";
+import {SceneReview} from "../../../../components/SceneReview";
+import {combine,useScene} from "../../../../lib/scene";
 import {EvidenceCheck} from "../../../../components/EvidenceCheck";
 import {Dictate} from "./Dictate";
 
@@ -62,7 +64,7 @@ export default function ReportStepperPage() {
   const [match, setMatch] = useState<{draft:string; codes:Category[]; unavailable:boolean}>();
   const ready = title.trim().length >= 5 && description.trim().length >= 20;
   useEffect(() => {
-    if (!ready || !categoriesList.length || override) return;
+    if (!ready || !categoriesList.length) return;
     let active = true;
     const timer = window.setTimeout(async () => {
       try {
@@ -74,17 +76,24 @@ export default function ReportStepperPage() {
       }
     }, 450);
     return () => {active = false; window.clearTimeout(timer);};
-  }, [ready, draft, categoriesList, override]);
+  }, [ready, draft, categoriesList]);
   const result = match?.draft === draft ? match : undefined;
-  const predicted = result && !result.unavailable && result.codes.length === 1 ? result.codes[0] : "";
-  const category = override || predicted || (result && categoriesList.some(c => c.code === service) ? service : "");
-  const checking = ready && !result && !override && !!categoriesList.length;
+  const [photo,setPhoto]=useState<File|null>(null);
+  const [processing,setProcessing]=useState(false);
+  const scene=useScene(photo);
+  const visual=scene.result?.state==="match"?scene.result.code:"";
+  const photoCode=categoriesList.some(c=>c.code===visual)?visual:"";
+  const codes=result&&!result.unavailable?result.codes:[];
+  const combined=combine(codes,photoCode);
+  const predicted=combined.code;
+  const conflict=combined.mode==="conflict"&&!override;
+  const category=override||predicted||(result&&categoriesList.some(c=>c.code===service)?service:"");
+  const checking=processing||scene.result?.state==="pending"||(ready&&!result&&!!categoriesList.length);
   const [landmark, setLandmark] = useState("");
   const [latitude, setLatitude] = useState<number | null>(null);
   const [longitude, setLongitude] = useState<number | null>(null);
   const [accuracy, setAccuracy] = useState<number | null>(null);
   const [locationSource, setLocationSource] = useState<"manual" | "device">("manual");
-  const [photo, setPhoto] = useState<File | null>(null);
   const [cannotTakeSafely, setCannotTakeSafely] = useState(false);
   const [safetyReason, setSafetyReason] = useState("");
 
@@ -117,6 +126,16 @@ export default function ReportStepperPage() {
   const stepMeta = STEPS[currentStep - 1];
 
   const handleNext = () => {
+    if(checking)return;
+    if(conflict){
+      toast.info("Choose the service that matches the issue in the category check.");
+      return;
+    }
+    if(currentStep===3&&!selectedCategoryMeta){
+      toast.info("Please update the description or use Browse services.");
+      setCurrentStep(1);
+      return;
+    }
     if (currentStep === 1) {
       if (title.trim().length < 5) {
         toast.error("Please enter a title of at least 5 characters.");
@@ -127,7 +146,7 @@ export default function ReportStepperPage() {
         return;
       }
       if (!selectedCategoryMeta) {
-        toast.error(checking ? "Checking your description…" : "Add more detail or use the service list below.");
+        toast.error("Add more detail or use the service list below.");
         return;
       }
     }
@@ -160,6 +179,7 @@ export default function ReportStepperPage() {
   };
 
   const handleSubmit = async () => {
+    if(!selectedCategoryMeta||checking||conflict||busy)return;
     if (latitude === null || longitude === null) {
       toast.error("Location is missing. Please go back to step 2.");
       return;
@@ -205,6 +225,22 @@ export default function ReportStepperPage() {
   };
 
   const selectedCategoryMeta = categoriesList.find((c) => c.code === category);
+  const photoTools=<div className="photo-tools">
+    <p>A small preview goes to this portal for an AI suggestion. It is not saved by the prediction service. The attached photo is uploaded with your report.</p>
+    <PhotoUploader photo={photo} disabled={busy} onProcessing={setProcessing}
+      onPhotoSelected={file=>{
+        if(photoCode&&override===photoCode)setOverride("");
+        setPhoto(file);
+        if(file){setCannotTakeSafely(false);setSafetyReason("")}
+      }}/>
+    {photo&&<>
+      <EvidenceCheck photo={photo}/>
+      <SceneReview scene={scene} codes={codes} photoCode={photoCode} mode={combined.mode}
+        label={code=>categoriesList.find(c=>c.code===code)?.label??code}
+        selected={conflict?"":category} choose={setOverride}/>
+    </>}
+    {!selectedCategoryMeta&&currentStep===3&&!checking&&<button type="button" className="btn btn-secondary" onClick={()=>setCurrentStep(1)}>Edit the description or browse services</button>}
+  </div>;
 
   return (
     <ReadingContainer>
@@ -290,11 +326,15 @@ export default function ReportStepperPage() {
                   <p>Check for email addresses or long numbers before sharing. You can edit the text or mask the matches.</p>
                   <button className="btn-secondary" type="button" onClick={()=>{setTitle(mask(title));setDescription(mask(description));setOverride("")}}>Mask contact details</button>
                 </aside>}
+                <details className="early-photo" open={photo?true:undefined}>
+                  <summary>Compare with a photo · Optional</summary>
+                  {photoTools}
+                </details>
                 <section className="topic-result">
                   <div role="status">
                     {catalogError ? "Services could not load." : !categoriesList.length ? "Loading services…" :
                       !ready ? "We’ll identify the service from your title and description." :
-                      checking ? "Checking your description…" :
+                      checking ? "Checking evidence…" : conflict ? "Review the two suggestions above." :
                       selectedCategoryMeta ? <strong>{override ? "Your correction" : predicted ? "Predicted category" : "From the directory"} · {selectedCategoryMeta.label}</strong> :
                       result?.unavailable ? "Automatic matching is unavailable. Retry or use the service list." :
                       result?.codes.length ? "Several issues found. Describe one issue per report." :
@@ -378,19 +418,7 @@ export default function ReportStepperPage() {
                 : "A photo helps field workers identify the scale of work needed."}
             </p>
 
-            <PhotoUploader
-              photo={photo}
-              onPhotoSelected={(f) => {
-                setPhoto(f);
-                if (f) {
-                  setCannotTakeSafely(false);
-                  setSafetyReason("");
-                }
-              }}
-              disabled={busy}
-            />
-
-            {photo && <EvidenceCheck photo={photo}/>}
+            {photoTools}
             {photo && (
               <div
                 style={{
@@ -484,6 +512,7 @@ export default function ReportStepperPage() {
             <h2 style={{ fontSize: "1.25rem", marginBottom: "6px" }}>Review your report</h2>
             <p className="text-muted" style={{ marginBottom: "24px" }}>
               Confirm the details below before submitting.
+              {photo&&<span className="review-source">{override?"You chose the category.":combined.mode==="agree"?"Both your description and photo suggest this service.":combined.mode==="overlap"?"The photo narrowed down the services in your description.":combined.mode==="image"?"This suggestion comes from the photo.":"The photo did not determine your category."}</span>}
             </p>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
@@ -616,7 +645,7 @@ export default function ReportStepperPage() {
           }}
         >
           {currentStep > 1 ? (
-            <button type="button" className="btn btn-secondary" onClick={handleBack} disabled={busy}>
+            <button type="button" className="btn btn-secondary" onClick={handleBack} disabled={busy||processing}>
               <ArrowLeft size={16} />
               <span>Back</span>
             </button>

@@ -8,9 +8,10 @@ interface PhotoUploaderProps {
   photo: File | null;
   onPhotoSelected: (file: File | null) => void;
   disabled?: boolean;
+  onProcessing?: (pending:boolean)=>void;
 }
 
-export function PhotoUploader({ photo, onPhotoSelected, disabled = false }: PhotoUploaderProps) {
+export function PhotoUploader({ photo, onPhotoSelected, onProcessing, disabled = false }: PhotoUploaderProps) {
   const [compressing, setCompressing] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -38,6 +39,7 @@ export function PhotoUploader({ photo, onPhotoSelected, disabled = false }: Phot
       return;
     }
 
+    onProcessing?.(true);
     setCompressing(true);
 
     try {
@@ -60,6 +62,7 @@ export function PhotoUploader({ photo, onPhotoSelected, disabled = false }: Phot
       onPhotoSelected(rawFile);
     } finally {
       setCompressing(false);
+      onProcessing?.(false);
     }
   };
 
@@ -84,7 +87,7 @@ export function PhotoUploader({ photo, onPhotoSelected, disabled = false }: Phot
     e.preventDefault();
     setIsDragOver(false);
     const droppedFile = e.dataTransfer.files?.[0];
-    if (droppedFile) {
+    if (droppedFile && !disabled && !compressing && !photo) {
       await processFile(droppedFile);
     }
   };

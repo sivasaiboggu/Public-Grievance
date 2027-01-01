@@ -3,6 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export GG_ENVIRONMENT=production GG_MAIL_BACKEND=disabled GG_ANALYSIS_STATE=inline
 export GG_PHOTO_CHECK_ENABLED=false GG_CITIZEN_PHOTO_HINT_ENABLED=false
+export GG_SCENE_PREVIEW_ENABLED="${GG_SCENE_PREVIEW_ENABLED:-true}"
 export GG_CORS_ORIGINS='[]'
 export GG_FRONTEND_URL="${RENDER_EXTERNAL_URL:-http://localhost:10000}"
 GG_SECRET_KEY="${GG_SECRET_KEY:-$(python -c 'import secrets; print(secrets.token_hex(32))')}"

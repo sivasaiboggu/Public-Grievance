@@ -880,3 +880,24 @@ body:has(.guide[open]) .guide-launch {visibility:hidden}
  .guide-launch:hover {transform:translateY(-3px);box-shadow:0 8px 28px #05264650}
  .practice nav button:hover,.sample-access button:hover {transform:translateX(2px)}
 }
+
+.early-photo,.scene-review{border-radius:14px;border:1px solid var(--border);background:var(--bg-surface);overflow-wrap:anywhere}
+.early-photo summary{padding:14px;min-height:48px;color:var(--primary);font-weight:650;cursor:pointer}
+.early-photo .photo-tools{padding:0 14px 14px}
+.photo-tools{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.photo-tools>p,.scene-review p,.scene-review>small,.review-source{font-size:.875rem;line-height:1.55;display:block;margin:0;color:var(--text-muted)}
+.scene-review{padding:16px;background:var(--bg-page);display:grid;gap:12px}
+.scene-review strong,.scene-pair small,.scene-choices{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.scene-review strong,.scene-verdict{color:var(--primary);font-weight:700}
+.scene-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:10px}
+.scene-pair div{padding:12px;background:var(--bg-surface);border-radius:10px;border:1px solid var(--border);font-weight:600}
+.scene-pair small{margin-bottom:6px;font-weight:500;color:var(--text-muted)}
+.scene-choices .btn {white-space:normal;min-height:44px}
+.scene-choices button[aria-pressed=true]{background:var(--primary);color:white}
+.scene-verdict,.review-source{border-left:3px solid var(--gg-green);padding-left:12px}
+.review-source{margin-top:10px}
+@media(prefers-reduced-motion:no-preference){
+ .scene-review,.early-photo[open] .photo-tools,.scene-verdict{animation:gg-entry .25s ease-out both}
+ .scene-review[data-state=pending] strong svg{animation:scenePulse .85s ease-in-out alternate infinite}
+}
+@keyframes scenePulse{to{opacity:.35;transform:scale(.88)}}

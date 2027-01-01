@@ -34,6 +34,7 @@ class Settings(BaseSettings):
 
     # Pass 8: Machine Learning & Suggestions
     ml_enabled: bool = True
+    scene_preview_enabled: bool = False
     indic_dir: str = ""
     ml_assets_dir: str = str(Path(__file__).resolve().parents[2] / "ml_assets")
     photo_check_enabled: bool = True

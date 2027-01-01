@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, or_, select
 
 from app.config import get_settings
+from app.ml import hazards
 from app.ml.incident_matcher import (
     compute_text_embedding,
     find_possible_duplicates,
@@ -52,6 +53,34 @@ def require_staff_user(user: StaffUser) -> User:
             detail="Suggestions are reserved for city officers and authorities.",
         )
     return user
+
+
+@router.post("/topics/photo")
+def photo_topic(user: CurrentUser, db: Database, file: UploadFile = File(...)):
+    settings = get_settings()
+    if user.role != Role.CITIZEN:
+        raise HTTPException(403, "Only residents can preview report photos")
+    if not settings.ml_enabled or not settings.scene_preview_enabled:
+        return {"state": "disabled"}
+    raw = file.file.read(256 * 1024 + 1)
+    if len(raw) > 256 * 1024:
+        raise HTTPException(413, "Preview exceeds 256 KiB")
+    if not hazards.SLOT.acquire(blocking=False):
+        raise HTTPException(429, "Image check busy. Try again shortly.")
+    try:
+        try:
+            x = hazards.pixels(raw)
+        except ValueError as exc:
+            raise HTTPException(422, "Invalid photo preview") from exc
+        if x is None:
+            return {"state": "low_contrast"}
+        active = set(db.scalars(select(CategoryRecord.code).where(CategoryRecord.active.is_(True))))
+        try:
+            return {**hazards.classify(x, active), "model": hazards.VERSION}
+        except Exception as exc:
+            raise HTTPException(503, "Photo model unavailable") from exc
+    finally:
+        hazards.SLOT.release()
 
 
 class TopicRequest(BaseModel):

@@ -1,4 +1,10 @@
 # Disposable public demo. No private uploads, seed accounts or external database.
+FROM python:3.12-slim-bookworm AS encoder
+WORKDIR /build
+RUN pip install --no-cache-dir onnx==1.19.1
+COPY ml/build_encoder.py .
+RUN python build_encoder.py
+
 FROM node:24-bookworm-slim AS web
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -20,7 +26,9 @@ ENV NEXT_TELEMETRY_DISABLED=1 PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
 COPY --from=web /usr/local/bin/node /usr/local/bin/node
 COPY backend/pyproject.toml ./backend/
 COPY backend/app ./backend/app
-RUN node --version && python -m pip install --no-cache-dir ./backend
+RUN node --version && python -m pip install --no-cache-dir ./backend onnxruntime==1.32.0
+COPY --from=encoder /build/civic-encoder.onnx /app/backend/app/ml/civic-encoder.onnx
+RUN cd backend && python -c "from app.ml.hazards import load_model; load_model()"
 COPY backend/migrations ./backend/migrations
 COPY backend/alembic.ini ./backend/
 COPY --from=web /app/ /app/
