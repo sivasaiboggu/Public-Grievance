@@ -1,0 +1,26 @@
+{
+  "audit": {
+    "annotated": 3140,
+    "exact": 600,
+    "added": 2361,
+    "similar": 179
+  },
+  "total": 3599,
+  "test": 236,
+  "baseline": {
+    "train": 746,
+    "threshold": 0.9,
+    "precision": 1,
+    "recall": 0.9663865546218487,
+    "f1-score": 0.9829059829059829,
+    "support": 119
+  },
+  "expanded": {
+    "train": 3107,
+    "threshold": 0.5,
+    "precision": 1,
+    "recall": 1,
+    "f1-score": 1,
+    "support": 119
+  }
+}

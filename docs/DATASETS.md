@@ -71,3 +71,15 @@ The export can also run alone with the committed heads. See [version and checksu
 [Aggregate audit](../ml/accounts.json) of three Bengaluru IFMS archives from [Vonter](https://github.com/Vonter/blr-municipal-accounts) covers 1,919,122 receipts, 91,760 payments and 383,407 DC bills. One bill date failed validation. The 2,394,289 raw rows add zero complaint labels and zero verified repairs. The audit script pins checksums. Keep raw financial records private.
 
 Run `python ml/india_images.py --shared-scenes` after fetching the historical sources. It requires exactly 1,238 restored scenes and excludes the extra road-only training examples. Preserve the original splits. No additional field set was accepted in this release.
+
+## January 2027 waste-object comparison
+
+[Reproduction run](https://github.com/sivasaiboggu/Public-Grievance/actions/runs/53113317373) · [metrics](../ml/waste-results.json) · [script](../ml/waste_objects.py)
+
+Garbage Classification 3 by keremberke (CC BY 4.0, linked above). Both pinned valid and test archives yielded 3,140 annotated files. We excluded 600 exact matches and 179 perceptual matches including reflections against the shared scenes and accepted additions. All 2,361 remaining images joined the training partition. This subsumes the earlier single-archive candidate search. Do not add those counts together.
+
+We measured visible waste objects only. We used frozen EfficientNet-B0 features and fitted a balanced logistic classifier twice. The 746 original training scenes became 3,107. The 256 validation and 236 test scenes were unchanged. F1 increased from 98.29% to 100% on this internal test with 119 positives. The threshold was chosen separately on validation for each fit. Waste positives and negatives are from different collections, so source recognition may explain even perfect scores. The source archives were repurposed for a custom split and this is not a benchmark against the source publisher's test set. No model from this run is served. A municipal dumping model needs scene-level labels and independent field tests.
+
+Run `python ml/waste_objects.py` from the root after installing ml/requirements.txt in a clean research checkout. It rebuilds the local India manifest and rewrites ml/india_audit.json for the shared subset. Keep the original audit separate.
+
+Additional sources for review include [Waterlogging v2](https://universe.roboflow.com/yolo-and-car-accident-detection-xaltb/waterlogging/dataset/2) and [Open-Manholes](https://universe.roboflow.com/aibased-solution-for-realtime-detection-of-road-anomalies-d6eay/open-manholes). Check original photo provenance, class labels, and overlap before use. Neither is counted above.
