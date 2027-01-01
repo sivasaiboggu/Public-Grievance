@@ -42,6 +42,10 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 In another terminal, run `pnpm web` from the repository root. Open [the public portal](http://127.0.0.1:3000), create a citizen account and try a report. Use a separate browser profile for the officer account. The [API documentation](http://127.0.0.1:8000/docs) lists the available operations.
 
+### Public citizen demo
+
+Open [sign-in](https://grievancegrid-demo.onrender.com/sign-in) and choose **Try citizen demo**. Each click creates a new temporary citizen account. Keep the tab open for the walkthrough. Sign out to leave it. For repeat access, register separately and remember that demo storage can reset.
+
 ### Local demo accounts
 
 For sample reports, run `python -m app.seed_demo` from `backend` after migration on a disposable development database. These passwords are public. Never seed a shared deployment.

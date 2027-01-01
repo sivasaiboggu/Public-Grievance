@@ -18,6 +18,8 @@ function destination(role:string){
   return getRoleHomePath(role);
 }
 
+const publicDemo = process.env.NEXT_PUBLIC_DISPOSABLE_DEMO === "1";
+
 const DEMO_ACCOUNTS = [
   { label: "Citizen (Aarav Sharma)", email: "citizen@grievancegrid.test", pass: "Citizen@12345" },
   { label: "Officer (Priya Patel)", email: "officer@grievancegrid.test", pass: "Officer@12345" },
@@ -44,6 +46,26 @@ export default function SignInPage() {
     }
   }, [router]);
 
+  async function tryCitizen() {
+    if (!publicDemo || busy) return;
+    setBusy(true);
+    setFormError("");
+    setFieldErrors({});
+    try {
+      const client = getApiClient();
+      const address = "demo-" + crypto.randomUUID() + "@example.com";
+      const secret = crypto.randomUUID();
+      await client.register("Demo Citizen", address, secret);
+      const session = await client.login(address, secret);
+      saveStoredAuth(session);
+      router.push(destination(session.user.role));
+    } catch {
+      setFormError("Could not start the demo. Allow browser storage and try again in a minute.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError("");
@@ -51,6 +73,11 @@ export default function SignInPage() {
     const errors: { email?: string; password?: string } = {};
     const trimmedEmail = email.trim();
 
+    if (publicDemo && trimmedEmail.toLowerCase().endsWith("@grievancegrid.test")) {
+      setFieldErrors({});
+      setFormError("That address works only in the local demo. Choose Try citizen demo above or sign in with an account you created here.");
+      return;
+    }
     if (!trimmedEmail) {
       errors.email = "Please enter your email address.";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
@@ -119,6 +146,18 @@ export default function SignInPage() {
             </p>
           </div>
 
+          {publicDemo && (
+            <div style={{marginBottom: "20px", display: "grid", gap: "8px"}}>
+              <button type="button" className="btn btn-primary" disabled={busy} onClick={tryCitizen}>
+                Try citizen demo
+              </button>
+              <p className="text-muted" style={{margin:0,fontSize:"0.875rem"}}>
+                Start a fresh citizen session without a password. Use sample details only.
+                After signing out, you cannot reopen this demo account.
+              </p>
+              <strong>Already registered on this site?</strong>
+            </div>
+          )}
           {formError && (
             <div role="alert" className="banner banner-error" style={{ marginBottom: "20px" }}>
               <AlertCircle size={18} style={{ flexShrink: 0, marginTop: "2px" }} />
@@ -183,7 +222,7 @@ export default function SignInPage() {
                 </button>
               </div>
               <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "4px" }}>
-                <Link
+                {publicDemo ? <small>Demo accounts may reset. Email recovery is unavailable.</small> : <Link
                   href="/forgot-password"
                   style={{
                     fontSize: "0.8125rem",
@@ -192,7 +231,7 @@ export default function SignInPage() {
                   }}
                 >
                   Forgot password?
-                </Link>
+                </Link>}
               </div>
               {fieldErrors.password && <span className="field-error">{fieldErrors.password}</span>}
             </div>

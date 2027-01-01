@@ -64,3 +64,18 @@ test("civic illustration respects motion settings and directory navigation", asy
   await expect(page.locator("#services")).toBeFocused();
   await expect(page.getByRole("searchbox")).toBeInViewport();
 });
+
+test("local credentials stay separate from public demo sessions", async ({page})=>{
+  await page.goto("/sign-in");
+  await expect(page.getByLabel("Email address")).toBeVisible();
+  const demo = page.getByRole("button", {name:"Try citizen demo"});
+  if (process.env.NEXT_PUBLIC_DISPOSABLE_DEMO !== "1") {
+    await expect(demo).toHaveCount(0);
+    return;
+  }
+  await page.getByLabel("Email address").fill("citizen@grievancegrid.test");
+  await page.getByRole("button",{name:"Sign in",exact:true}).click();
+  await expect(page.getByRole("alert")).toContainText("only in the local demo");
+  await demo.click();
+  await expect(page).toHaveURL(/\/citizen$/);
+});
