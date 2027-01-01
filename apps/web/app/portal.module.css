@@ -161,3 +161,15 @@ section.wrap { padding-block:32px 48px }
  .portal .services li a {height:100%}
  .note .wrap {min-height:88px}
 }
+
+.portal[data-contrast=false] .hero {background:radial-gradient(ellipse at 80% 95%,var(--gg-green) -80%,transparent 70%),linear-gradient(115deg,var(--primary-hover),var(--navy))}
+.services li a {border-radius:16px}
+.services li svg {border-radius:12px}
+.portal footer {padding-bottom:64px}
+@media(prefers-reduced-motion:no-preference){
+ .portal[data-paused=false] .services li {animation:arrive .34s ease-out backwards}
+ .services li:nth-child(2n){animation-delay:.05s}
+ .services li:nth-child(3n){animation-delay:.1s}
+ .services li:nth-child(4n){animation-delay:.15s}
+ .portal[data-paused=false] .services a:hover svg {transform:rotate(-6deg) scale(1.08)}
+}

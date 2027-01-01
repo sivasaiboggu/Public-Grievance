@@ -48,6 +48,12 @@ Use [sign-in](https://grievancegrid-demo.onrender.com/sign-in) with citizen@grie
 
 Start with a title and description. A single active keyword match fills the category. If unclear, refine the description or use the optional service list. A directory link supplies a fallback. Photo rules still apply.
 
+### Portal guide and staff practice
+
+Open Ask Grid Guide to search portal guidance conversationally. The browser scores terms using TF-IDF similarity, with an unknown-question fallback. No provider key or external chat service is used. The report editor can derive a title from your first sentence, mask possible contact details, and check image size, brightness and contrast. Inspect the result yourself before submitting.
+
+On the Render sign-in screen, choose Sample sign-in details. The officer, field, senior, appeals and admin combinations below open local practice exercises with three fictional cases. Practice decisions disappear on refresh. These aliases never issue staff tokens and cannot access citizen records. Real staff workflows require provisioned accounts.
+
 ### Local demo accounts
 
 For sample reports, run `python -m app.seed_demo` from `backend` after migration on a disposable development database. These passwords are public. Never seed a shared deployment.

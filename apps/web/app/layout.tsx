@@ -1,3 +1,4 @@
+import {Guide} from "../components/Guide";
 import {OfflineSupport} from "../components/OfflineSupport";
 import palette from "../../../packages/api-client/src/palette.json";
 import "@fontsource-variable/noto-sans";
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </aside>
         )}
         {children}
+        <Guide/>
         <OfflineSupport/>
         <Toaster position="top-right" />
       </body>

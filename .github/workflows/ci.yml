@@ -23,6 +23,7 @@ jobs:
       GG_TEST_DATABASE_URL: postgresql+psycopg://grievancegrid:ci-disposable-password@localhost:5432/grievancegrid_test
       GG_LOCAL_STORAGE_PATH: /tmp/grievancegrid-e2e-evidence
       NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_DISPOSABLE_DEMO: "1"
       CI: "true"
     steps:
       - uses: actions/checkout@v4

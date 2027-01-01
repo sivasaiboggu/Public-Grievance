@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Eye, EyeOff, AlertCircle } from "lucide-react";
 import { ApiError } from "@grievancegrid/api-client";
 import { Wordmark } from "../../../components/Wordmark";
+import { roles } from "../../../lib/practice";
 import { AccountIntro } from "../../../components/AccountIntro";
 import { getApiClient } from "../../../lib/api";
 import { getRoleHomePath, getStoredAuth, saveStoredAuth } from "../../../lib/auth";
@@ -59,11 +60,19 @@ export default function SignInPage() {
     const errors: { email?: string; password?: string } = {};
     const trimmedEmail = email.trim();
 
+    const practice = publicDemo && roles.find(item=>item.email===trimmedEmail.toLowerCase());
+    if (practice && practice.pass===password) {
+      try {
+        sessionStorage.setItem("gg-practice",practice.id);
+        router.replace("/practice");
+      } catch { setFormError("Allow session storage to open a practice workspace."); }
+      return;
+    }
     const sample = publicDemo && samples.find(item => item.email === trimmedEmail.toLowerCase());
     if (publicDemo && trimmedEmail.toLowerCase().endsWith("@grievancegrid.test") &&
         (!sample || sample.pass !== password)) {
       setFieldErrors({});
-      setFormError("Check the sample email and password. Staff accounts are local only.");
+      setFormError("Check the sample email and password. Use the details shown above.");
       return;
     }
     if (!trimmedEmail) {
@@ -144,8 +153,11 @@ export default function SignInPage() {
           {publicDemo && (
             <details className="sample-access">
               <summary>Sample sign-in details</summary>
-              {samples.map(item => <p key={item.email}>{item.email}<br/><code>{item.pass}</code></p>)}
-              <small>Each sample sign-in opens a fresh workspace. To revisit reports, create your own account.</small>
+              <small>Choose a sample to fill both fields. Citizen sessions start fresh. Staff practice uses fictional cases only.</small>
+              {[...samples,...roles].map(item=><button key={item.email} type="button" disabled={busy}
+                onClick={e=>{e.currentTarget.closest("details")?.removeAttribute("open");setEmail(item.email);setPassword(item.pass);setFieldErrors({});setFormError("")}}>
+                <strong>{item.name}</strong><span>{item.email}</span><code>{item.pass}</code>
+              </button>)}
             </details>
           )}
           {formError && (

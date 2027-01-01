@@ -1,5 +1,6 @@
 "use client";
 import {getStoredAuth} from "../../../../lib/auth";
+import {EvidenceCheck} from "../../../../components/EvidenceCheck";
 import {Dictate} from "./Dictate";
 
 import React, { useState, useEffect } from "react";
@@ -16,6 +17,9 @@ import { getApiClient } from "../../../../lib/api";
 import { ReadingContainer } from "../../../../components/Layout";
 import { LocationPicker } from "../../../../components/LocationPicker";
 import { PhotoUploader } from "../../../../components/PhotoUploader";
+
+const privateInfo = /[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b(?:\d[ -]?){9,14}\d\b/gi;
+function mask(value:string){return value.replace(privateInfo,"[removed]")}
 
 const STEPS = [
   { step: 1, name: "Details" },
@@ -52,7 +56,7 @@ export default function ReportStepperPage() {
   // Form Fields
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const draft = title + " " + description;
+  const draft = mask(title + " " + description);
   const [service, setService] = useState("");
   const [override, setOverride] = useState("");
   const [match, setMatch] = useState<{draft:string; codes:Category[]; unavailable:boolean}>();
@@ -157,7 +161,7 @@ export default function ReportStepperPage() {
 
   const handleSubmit = async () => {
     if (latitude === null || longitude === null) {
-      toast.error("Location is missing. Please go back to step 3.");
+      toast.error("Location is missing. Please go back to step 2.");
       return;
     }
 
@@ -279,6 +283,13 @@ export default function ReportStepperPage() {
                   Min 20 characters ({description.length}/2000)
                 </span>
                 <Dictate append={words=>{setOverride("");setDescription(previous=>(previous+" "+words).trim().slice(0,2000))}}/>
+                {!title.trim()&&description.trim().length>=20&&<button type="button" className="btn-secondary"
+                  onClick={()=>{setTitle(mask(description.trim()).split(/[.!?।\n]/)[0].split(/\s+/).slice(0,10).join(" ").slice(0,120));setOverride("")}}>Use opening words as title</button>}
+                {(mask(title)!==title||mask(description)!==description)&&<aside className="privacy-check" role="status">
+                  <strong>Possible contact information</strong>
+                  <p>Check for email addresses or long numbers before sharing. You can edit the text or mask the matches.</p>
+                  <button className="btn-secondary" type="button" onClick={()=>{setTitle(mask(title));setDescription(mask(description));setOverride("")}}>Mask contact details</button>
+                </aside>}
                 <section className="topic-result">
                   <div role="status">
                     {catalogError ? "Services could not load." : !categoriesList.length ? "Loading services…" :
@@ -379,6 +390,7 @@ export default function ReportStepperPage() {
               disabled={busy}
             />
 
+            {photo && <EvidenceCheck photo={photo}/>}
             {photo && (
               <div
                 style={{

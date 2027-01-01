@@ -14,6 +14,12 @@ export function PhotoUploader({ photo, onPhotoSelected, disabled = false }: Phot
   const [compressing, setCompressing] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  React.useEffect(()=>{
+    if(!photo){setPreviewUrl(null);return}
+    const url=URL.createObjectURL(photo);
+    setPreviewUrl(url);
+    return ()=>URL.revokeObjectURL(url);
+  },[photo]);
   const [isDragOver, setIsDragOver] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -48,13 +54,9 @@ export function PhotoUploader({ photo, onPhotoSelected, disabled = false }: Phot
         lastModified: Date.now(),
       });
 
-      const url = URL.createObjectURL(compressedFile);
-      setPreviewUrl(url);
       onPhotoSelected(compressedFile);
     } catch {
       // If compression fails, fall back to original if under 8 MiB
-      const url = URL.createObjectURL(rawFile);
-      setPreviewUrl(url);
       onPhotoSelected(rawFile);
     } finally {
       setCompressing(false);
@@ -62,10 +64,6 @@ export function PhotoUploader({ photo, onPhotoSelected, disabled = false }: Phot
   };
 
   const handleRemove = () => {
-    if (previewUrl) {
-      URL.revokeObjectURL(previewUrl);
-    }
-    setPreviewUrl(null);
     onPhotoSelected(null);
     setErrorMessage("");
     if (fileInputRef.current) fileInputRef.current.value = "";
