@@ -1,0 +1,33 @@
+name: Public scene source inventory
+on:
+  push:
+    branches: [research/scene-inventory]
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip -q install requests
+          python - <<'PY'
+          import requests,concurrent.futures
+          def survey(q):
+           for url in ['https://www.kaggle.com/api/v1/datasets/list','https://huggingface.co/api/datasets']:
+            try:
+             r=requests.get(url,params={'search':q},timeout=20)
+             for x in r.json()[:28]:
+              print('SOURCE',q,x.get('ref',x.get('id')),x.get('licenseName',[t for t in x.get('tags',[]) if str(t).startswith('license:')]),x.get('totalBytes'))
+            except Exception as e:print('FAIL',url,str(e)[:80])
+          with concurrent.futures.ThreadPoolExecutor(5) as pool:
+           list(pool.map(survey,['open manhole','manhole','waterlogging','waterlogged','road flooding','flooded road','open drain','civic issues']))
+          for q in ['efficientnet_b0','mobilenetv2']:
+           for m in requests.get('https://huggingface.co/api/models',params={'search':q,'filter':'onnx','limit':15}).json():print('NETWORK',m['id'])
+          PY
