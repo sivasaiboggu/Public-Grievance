@@ -11,11 +11,10 @@ test("citizen submits a report, officer reviews it and citizen sees the update",
   await page.waitForURL("**/citizen");
   await page.locator('a[href="/citizen/report"]').first().click();
   const next = page.getByRole("button",{name:"Next", exact:true});
-  await next.click();
+  await expect(page.getByText('Select category')).toHaveCount(0);
   await page.getByLabel("Short title").fill("Pothole outside college gate");
   await page.getByLabel("Detailed description").fill("There is a visible pothole beside the public road outside the college gate.");
-  await page.getByRole("button",{name:/Suggest categories/}).click();
-  await expect(page.getByText(/Selected · Road damage/)).toBeVisible();
+  await expect(page.getByText(/Predicted category · Road damage/)).toBeVisible();
   await next.click();
   await page.getByText("Enter coordinates manually").click();
   await page.getByLabel("Latitude",{exact:true}).fill("9.98");

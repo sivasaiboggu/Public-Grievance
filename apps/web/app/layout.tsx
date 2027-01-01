@@ -36,8 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         {process.env.NEXT_PUBLIC_DISPOSABLE_DEMO === "1" && (
           <aside className="demo-notice" role="note">
-            Academic demonstration · Use fictional details and a unique test password. Accounts, reports and
-            photos can disappear after inactivity. Email delivery is off.
+            Demo · Use fictional details. Data may reset. Email is off.
           </aside>
         )}
         {children}

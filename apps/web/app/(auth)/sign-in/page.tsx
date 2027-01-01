@@ -20,6 +20,12 @@ function destination(role:string){
 
 const publicDemo = process.env.NEXT_PUBLIC_DISPOSABLE_DEMO === "1";
 
+// Public aliases create isolated sessions. Never map these to staff or shared records.
+const samples = [
+  { email: "citizen@grievancegrid.test", pass: "Citizen@12345", name: "Demo Citizen" },
+  { email: "resident@grievancegrid.test", pass: "Resident@12345", name: "Demo Resident" },
+];
+
 const DEMO_ACCOUNTS = [
   { label: "Citizen (Aarav Sharma)", email: "citizen@grievancegrid.test", pass: "Citizen@12345" },
   { label: "Officer (Priya Patel)", email: "officer@grievancegrid.test", pass: "Officer@12345" },
@@ -46,26 +52,6 @@ export default function SignInPage() {
     }
   }, [router]);
 
-  async function tryCitizen() {
-    if (!publicDemo || busy) return;
-    setBusy(true);
-    setFormError("");
-    setFieldErrors({});
-    try {
-      const client = getApiClient();
-      const address = "demo-" + crypto.randomUUID() + "@example.com";
-      const secret = crypto.randomUUID();
-      await client.register("Demo Citizen", address, secret);
-      const session = await client.login(address, secret);
-      saveStoredAuth(session);
-      router.push(destination(session.user.role));
-    } catch {
-      setFormError("Could not start the demo. Allow browser storage and try again in a minute.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError("");
@@ -73,9 +59,11 @@ export default function SignInPage() {
     const errors: { email?: string; password?: string } = {};
     const trimmedEmail = email.trim();
 
-    if (publicDemo && trimmedEmail.toLowerCase().endsWith("@grievancegrid.test")) {
+    const sample = publicDemo && samples.find(item => item.email === trimmedEmail.toLowerCase());
+    if (publicDemo && trimmedEmail.toLowerCase().endsWith("@grievancegrid.test") &&
+        (!sample || sample.pass !== password)) {
       setFieldErrors({});
-      setFormError("That address works only in the local demo. Choose Try citizen demo above or sign in with an account you created here.");
+      setFormError("Check the sample email and password. Staff accounts are local only.");
       return;
     }
     if (!trimmedEmail) {
@@ -99,7 +87,14 @@ export default function SignInPage() {
 
     try {
       const client = getApiClient();
-      const res = await client.login(trimmedEmail, password);
+      let address = trimmedEmail;
+      let secret = password;
+      if (sample) {
+        address = "demo-" + crypto.randomUUID() + "@example.com";
+        secret = crypto.randomUUID();
+        await client.register(sample.name, address, secret);
+      }
+      const res = await client.login(address, secret);
       saveStoredAuth(res);
       router.push(destination(res.user.role));
     } catch (err: unknown) {
@@ -142,21 +137,16 @@ export default function SignInPage() {
           <div style={{ marginBottom: "24px" }}>
             <h2 style={{ fontSize: "1.5rem", fontWeight: 600, margin: "0 0 6px" }}>Sign in</h2>
             <p className="text-muted" style={{ margin: 0, fontSize: "0.875rem" }}>
-              Welcome back.
+              Access your reports or file a new one.
             </p>
           </div>
 
           {publicDemo && (
-            <div style={{marginBottom: "20px", display: "grid", gap: "8px"}}>
-              <button type="button" className="btn btn-primary" disabled={busy} onClick={tryCitizen}>
-                Try citizen demo
-              </button>
-              <p className="text-muted" style={{margin:0,fontSize:"0.875rem"}}>
-                Start a fresh citizen session without a password. Use sample details only.
-                After signing out, you cannot reopen this demo account.
-              </p>
-              <strong>Already registered on this site?</strong>
-            </div>
+            <details className="sample-access">
+              <summary>Sample sign-in details</summary>
+              {samples.map(item => <p key={item.email}>{item.email}<br/><code>{item.pass}</code></p>)}
+              <small>Each sample sign-in opens a fresh workspace. To revisit reports, create your own account.</small>
+            </details>
           )}
           {formError && (
             <div role="alert" className="banner banner-error" style={{ marginBottom: "20px" }}>

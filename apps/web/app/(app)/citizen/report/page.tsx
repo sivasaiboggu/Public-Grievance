@@ -10,24 +10,18 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle,
-  AlertTriangle,
-  Trash2,
-  Droplets,
-  Disc,
 } from "lucide-react";
 import type { Category } from "@grievancegrid/api-client";
 import { getApiClient } from "../../../../lib/api";
 import { ReadingContainer } from "../../../../components/Layout";
 import { LocationPicker } from "../../../../components/LocationPicker";
 import { PhotoUploader } from "../../../../components/PhotoUploader";
-import { CATEGORY_METADATA } from "../../../../lib/labels";
 
 const STEPS = [
-  { step: 1, name: "Category" },
-  { step: 2, name: "Details" },
-  { step: 3, name: "Location" },
-  { step: 4, name: "Photo" },
-  { step: 5, name: "Review" },
+  { step: 1, name: "Details" },
+  { step: 2, name: "Location" },
+  { step: 3, name: "Photo" },
+  { step: 4, name: "Review" },
 ];
 
 interface DynamicCategory {
@@ -50,31 +44,37 @@ export default function ReportStepperPage() {
     setCatalogError(false);
     getApiClient().categories().then(rows=>{
       setCategoriesList(rows);
-      setCategory(prev=>rows.some(c=>c.code===prev)?prev:rows[0]?.code??"");
       setCatalogError(!rows.length);
     }).catch(()=>setCatalogError(true));
   }
   useEffect(loadCategories,[]);
 
   // Form Fields
-  const [category, setCategory] = useState<Category>("road_damage");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [hints, setHints] = useState<{ draft: string; codes: Category[] } | null>(null);
-  const [checking, setChecking] = useState(false);
   const draft = title + " " + description;
-  async function checkTopics() {
-    setChecking(true);
-    try {
-      const result = await getApiClient().topics(draft);
-      if (!result.enabled) toast.info("Suggestions are off. Select a category manually.");
-      else setHints({ draft, codes: result.categories.filter(code => categoriesList.some(c => c.code === code)) });
-    } catch {
-      toast.error("Suggestions unavailable. You can still submit your report.");
-    } finally {
-      setChecking(false);
-    }
-  }
+  const [service, setService] = useState("");
+  const [override, setOverride] = useState("");
+  const [match, setMatch] = useState<{draft:string; codes:Category[]; unavailable:boolean}>();
+  const ready = title.trim().length >= 5 && description.trim().length >= 20;
+  useEffect(() => {
+    if (!ready || !categoriesList.length || override) return;
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      try {
+        const result = await getApiClient().topics(draft);
+        const codes = result.categories.filter(code => categoriesList.some(c => c.code === code));
+        if (active) setMatch({draft, codes, unavailable: !result.enabled});
+      } catch {
+        if (active) setMatch({draft, codes: [], unavailable: true});
+      }
+    }, 450);
+    return () => {active = false; window.clearTimeout(timer);};
+  }, [ready, draft, categoriesList, override]);
+  const result = match?.draft === draft ? match : undefined;
+  const predicted = result && !result.unavailable && result.codes.length === 1 ? result.codes[0] : "";
+  const category = override || predicted || (result && categoriesList.some(c => c.code === service) ? service : "");
+  const checking = ready && !result && !override && !!categoriesList.length;
   const [landmark, setLandmark] = useState("");
   const [latitude, setLatitude] = useState<number | null>(null);
   const [longitude, setLongitude] = useState<number | null>(null);
@@ -90,14 +90,14 @@ export default function ReportStepperPage() {
   useEffect(()=>{
     setRequestId(crypto.randomUUID());
     const selected=new URLSearchParams(window.location.hash.slice(1)).get("service");
-    if(selected && /^[a-z0-9_-]{1,32}$/i.test(selected))setCategory(selected);
+    if(selected && /^[a-z0-9_-]{1,32}$/i.test(selected))setService(selected);
     try{
       const raw=localStorage.getItem(key());
       if(!raw)return;
       const saved=JSON.parse(raw);
       if(!saved.requestId||Date.now()-saved.time>86400000){localStorage.removeItem(key());return}
       setRequestId(saved.requestId);
-      setTitle(saved.title);setDescription(saved.description);setCategory(saved.category);
+      setTitle(saved.title);setDescription(saved.description);setService("");
       setLatitude(saved.latitude);setLongitude(saved.longitude);setLocationSource(saved.locationSource);
       setLandmark(saved.landmark);setSafetyReason(saved.safetyReason);setCannotTakeSafely(saved.cannotTakeSafely);
       setRemember(true);
@@ -106,15 +106,14 @@ export default function ReportStepperPage() {
   },[]);
   useEffect(()=>{
     if(!requestId || !remember)return;
-    try{localStorage.setItem(key(),JSON.stringify({time:Date.now(),requestId,title,description,category,landmark,latitude,longitude,locationSource,safetyReason,cannotTakeSafely}))}
+    try{localStorage.setItem(key(),JSON.stringify({time:Date.now(),requestId,title,description,landmark,latitude,longitude,locationSource,safetyReason,cannotTakeSafely}))}
     catch{setRemember(false);toast.error("Storage unavailable. Keep this page open.")}
-  },[requestId,remember,title,description,category,landmark,latitude,longitude,locationSource,safetyReason,cannotTakeSafely]);
+  },[requestId,remember,title,description,landmark,latitude,longitude,locationSource,safetyReason,cannotTakeSafely]);
   const progressPercent = (currentStep / STEPS.length) * 100;
   const stepMeta = STEPS[currentStep - 1];
 
   const handleNext = () => {
-    if(currentStep===1 && !selectedCategoryMeta){ toast.error("Choose an available category.");return; }
-    if (currentStep === 2) {
+    if (currentStep === 1) {
       if (title.trim().length < 5) {
         toast.error("Please enter a title of at least 5 characters.");
         return;
@@ -123,8 +122,12 @@ export default function ReportStepperPage() {
         toast.error("Please describe the problem in at least 20 characters.");
         return;
       }
+      if (!selectedCategoryMeta) {
+        toast.error(checking ? "Checking your description…" : "Add more detail or use the service list below.");
+        return;
+      }
     }
-    if (currentStep === 3) {
+    if (currentStep === 2) {
       if (latitude === null || longitude === null) {
         toast.error("Please choose a location on the map or tap 'Use my current location'.");
         return;
@@ -134,7 +137,7 @@ export default function ReportStepperPage() {
         return;
       }
     }
-    if (currentStep === 4) {
+    if (currentStep === 3) {
       const isRequired = selectedCategoryMeta?.photo_rule === "required";
       if (isRequired && !photo && !cannotTakeSafely) {
         toast.error("A photo is required for this category. If you cannot take one safely, select 'I can't take a photo safely'.");
@@ -235,62 +238,9 @@ export default function ReportStepperPage() {
         </div>
       </div>
 
-      <div className="card" style={{ padding: "clamp(20px, 3vw, 32px)" }}>
-        {/* STEP 1: CATEGORY */}
+      <div className="card report-step" key={currentStep} style={{ padding: "clamp(20px, 3vw, 32px)" }}>
+        {/* STEP 1: DETAILS */}
         {currentStep === 1 && (
-          <div>
-            <h2 style={{ fontSize: "1.25rem", marginBottom: "6px" }}>Select category</h2>
-            <p className="text-muted" style={{ marginBottom: "20px" }}>
-              Choose the category that best matches the issue.
-            </p>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-              {catalogError?<button type="button" className="btn-secondary" onClick={loadCategories}>Categories unavailable. Try again</button>:!categoriesList.length?<p role="status">Loading categories…</p>:null}
-              {categoriesList.map((item) => {
-                const isSelected = category === item.code;
-                return (
-                  <label
-                    key={item.id || item.code}
-                    style={{
-                      display: "flex",
-                      alignItems: "flex-start",
-                      gap: "14px",
-                      padding: "14px 16px",
-                      border: `1px solid ${isSelected ? "var(--primary)" : "var(--border)"}`,
-                      borderRadius: "var(--radius-sm)",
-                      backgroundColor: isSelected ? "var(--primary-tint)" : "var(--bg-surface)",
-                      cursor: "pointer",
-                      transition: "all 140ms ease",
-                    }}
-                  >
-                    <input
-                      type="radio"
-                      name="category"
-                      value={item.code}
-                      checked={isSelected}
-                      onChange={() => setCategory(item.code as Category)}
-                      style={{ marginTop: "4px", width: "auto", minHeight: "auto" }}
-                    />
-                    <div style={{ flex: 1 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                        <span style={{ fontWeight: 600, color: "var(--text-ink)" }}>{item.label}</span>
-                      </div>
-                      <p className="text-muted" style={{ fontSize: "0.8125rem", marginTop: "3px", margin: "3px 0 0" }}>
-                        {item.description}
-                      </p>
-                    </div>
-                  </label>
-                );
-              })}
-            </div>
-            <p className="text-muted" style={{ fontSize: "0.875rem", marginTop: "16px", lineHeight: 1.5 }}>
-              We can only take these four kinds of problems for now. For anything else, please contact your local office.
-            </p>
-          </div>
-        )}
-
-        {/* STEP 2: DETAILS */}
-        {currentStep === 2 && (
           <div>
             <h2 style={{ fontSize: "1.25rem", marginBottom: "6px" }}>Describe the problem</h2>
             <p className="text-muted" style={{ marginBottom: "20px" }}>
@@ -306,7 +256,7 @@ export default function ReportStepperPage() {
                   required
                   placeholder="e.g. Deep pothole near main bus stop curb"
                   value={title}
-                  onChange={(e) => setTitle(e.target.value)}
+                  onChange={(e) => {setTitle(e.target.value);setOverride("")}}
                   maxLength={160}
                 />
                 <span className="text-muted" style={{ fontSize: "0.75rem", alignSelf: "flex-end" }}>
@@ -322,31 +272,42 @@ export default function ReportStepperPage() {
                   rows={4}
                   placeholder="Describe the size, depth, how long it has been there, or any safety hazard observed..."
                   value={description}
-                  onChange={(e) => setDescription(e.target.value)}
+                  onChange={(e) => {setDescription(e.target.value);setOverride("")}}
                   maxLength={2000}
                 />
                 <span className="text-muted" style={{ fontSize: "0.75rem", alignSelf: "flex-end" }}>
                   Min 20 characters ({description.length}/2000)
                 </span>
-                <Dictate append={words=>setDescription(previous=>(previous+" "+words).trim().slice(0,2000))}/>
-                <button type="button" className="btn-secondary" disabled={checking || draft.trim().length < 5} onClick={checkTopics}>
-                  {checking ? "Checking…" : "Suggest categories from my description"}
-                </button>
-                <div aria-live="polite">
-                  {hints?.draft === draft && <>
-                    <p>{hints.codes.length > 1 ? "Several issues may be present. Choose one for this report and file the others separately." : hints.codes.length ? "Suggested category for your review" : "No clear match. Keep your selection or return to Category."}</p>
-                    {hints.codes.map(code => <button key={code} type="button" className="btn-secondary" aria-pressed={category === code} onClick={() => setCategory(code)}>
-                      {category === code ? "Selected · " : "Use "}{categoriesList.find(c => c.code === code)?.label}
-                    </button>)}
+                <Dictate append={words=>{setOverride("");setDescription(previous=>(previous+" "+words).trim().slice(0,2000))}}/>
+                <section className="topic-result">
+                  <div role="status">
+                    {catalogError ? "Services could not load." : !categoriesList.length ? "Loading services…" :
+                      !ready ? "We’ll identify the service from your title and description." :
+                      checking ? "Checking your description…" :
+                      selectedCategoryMeta ? <strong>{override ? "Your correction" : predicted ? "Predicted category" : "From the directory"} · {selectedCategoryMeta.label}</strong> :
+                      result?.unavailable ? "Automatic matching is unavailable. Retry or use the service list." :
+                      result?.codes.length ? "Several issues found. Describe one issue per report." :
+                      "No clear match yet. Add a specific detail, such as a pothole or a blocked drain."}
+                  </div>
+                  {catalogError && <button type="button" className="btn-secondary" onClick={loadCategories}>Retry</button>}
+                  {ready && !checking && categoriesList.length > 0 && <>
+                    {result?.unavailable && !override && <button type="button" className="btn-secondary" onClick={loadCategories}>Retry</button>}
+                    <details>
+                      <summary>{selectedCategoryMeta ? "Correct this match" : "Browse services"}</summary>
+                      <select aria-label="Service correction" value={override} onChange={e=>setOverride(e.target.value)}>
+                        <option value="">Automatic match</option>
+                        {categoriesList.map(item=><option key={item.code} value={item.code}>{item.label}</option>)}
+                      </select>
+                    </details>
                   </>}
-                </div>
+                </section>
               </div>
             </div>
           </div>
         )}
 
-        {/* STEP 3: LOCATION (Where is it?) */}
-        {currentStep === 3 && (
+        {/* STEP 2: LOCATION (Where is it?) */}
+        {currentStep === 2 && (
           <div>
             <h2 style={{ fontSize: "1.25rem", marginBottom: "6px" }}>Where is it?</h2>
             <p className="text-muted" style={{ marginBottom: "20px" }}>
@@ -370,8 +331,8 @@ export default function ReportStepperPage() {
           </div>
         )}
 
-        {/* STEP 4: PHOTO STEP */}
-        {currentStep === 4 && (
+        {/* STEP 3: PHOTO STEP */}
+        {currentStep === 3 && (
           <div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "6px" }}>
               <h2 style={{ fontSize: "1.25rem", margin: 0 }}>Add a photo</h2>
@@ -505,8 +466,8 @@ export default function ReportStepperPage() {
           </div>
         )}
 
-        {/* STEP 5: REVIEW */}
-        {currentStep === 5 && (
+        {/* STEP 4: REVIEW */}
+        {currentStep === 4 && (
           <div>
             <h2 style={{ fontSize: "1.25rem", marginBottom: "6px" }}>Review your report</h2>
             <p className="text-muted" style={{ marginBottom: "24px" }}>
@@ -568,7 +529,7 @@ export default function ReportStepperPage() {
                 <button
                   type="button"
                   className="btn-ghost"
-                  onClick={() => setCurrentStep(2)}
+                  onClick={() => setCurrentStep(1)}
                   style={{ minHeight: "32px", fontSize: "0.8125rem", flexShrink: 0 }}
                 >
                   Change
@@ -602,7 +563,7 @@ export default function ReportStepperPage() {
                 <button
                   type="button"
                   className="btn-ghost"
-                  onClick={() => setCurrentStep(3)}
+                  onClick={() => setCurrentStep(2)}
                   style={{ minHeight: "32px", fontSize: "0.8125rem" }}
                 >
                   Change
@@ -621,7 +582,7 @@ export default function ReportStepperPage() {
                 <button
                   type="button"
                   className="btn-ghost"
-                  onClick={() => setCurrentStep(4)}
+                  onClick={() => setCurrentStep(3)}
                   style={{ minHeight: "32px", fontSize: "0.8125rem" }}
                 >
                   Change
@@ -652,7 +613,7 @@ export default function ReportStepperPage() {
           )}
 
           {currentStep < STEPS.length ? (
-            <button type="button" className="btn btn-primary" onClick={handleNext}>
+            <button type="button" className="btn btn-primary" onClick={handleNext} disabled={checking}>
               <span>Next</span>
               <ArrowRight size={16} />
             </button>

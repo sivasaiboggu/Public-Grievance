@@ -25,7 +25,6 @@ export function Wordmark({ href, size = 20, inverted = false }: WordmarkProps) {
         <strong>Grievance</strong>
         <span>Grid</span>
       </span>
-      <small style={{fontSize:"0.7rem",fontWeight:700,color:inverted?"var(--text-inverse)":"var(--primary-text)"}}>Academic demonstration</small>
     </span>
   );
 

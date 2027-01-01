@@ -804,3 +804,25 @@ input:where([type=checkbox], [type=radio]) {
  .public-sheet,.auth-form-card,.public-sheet section[aria-live]:not(:empty) {animation:gg-entry .26s ease-out both}
  .btn-primary:not(:disabled):active {transform:translateY(1px)}
 }
+
+.demo-notice {background:var(--bg-subtle);color:var(--primary-text);font-size:.8rem}
+.account-intro {background:linear-gradient(155deg,var(--primary-hover),var(--primary));gap:clamp(18px,4vh,40px)}
+.account-scene {width:100%;max-width:440px;align-self:center}
+.sample-access,.topic-result {
+  padding:12px 16px;border-radius:12px;background:var(--bg-page);border:1px solid var(--border);
+  color:var(--primary-text);font-size:.9rem;overflow-wrap:anywhere
+}
+.sample-access {margin-bottom:20px;padding-block:4px}
+.sample-access[open] {padding-bottom:16px}
+.sample-access p {margin:0 0 12px}
+.sample-access code {font-weight:600;user-select:all}
+.sample-access summary,.topic-result summary {line-height:1.5;padding:12px 0;cursor:pointer;font-weight:600;min-height:44px}
+.topic-result {border-inline-start:4px solid var(--gg-green)}
+.topic-result select {width:100%;min-height:44px}
+@media(max-height:720px){.account-scene{display:none}}
+@media(prefers-reduced-motion:no-preference){
+  .report-step,.sample-access[open] p,.topic-result select {animation:gg-entry .23s ease-out both}
+  .stepper-progress-fill {transition:width .34s ease-out}
+  .auth-form-card .btn-primary,.report-step .btn-primary {transition:background-color .2s,transform .2s,box-shadow .2s}
+  :is(.auth-form-card,.report-step) .btn-primary:enabled:hover {transform:translateY(-2px);box-shadow:0 5px 12px color-mix(in srgb,var(--primary) 20%,transparent)}
+}

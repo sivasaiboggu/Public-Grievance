@@ -44,7 +44,9 @@ In another terminal, run `pnpm web` from the repository root. Open [the public p
 
 ### Public citizen demo
 
-Open [sign-in](https://grievancegrid-demo.onrender.com/sign-in) and choose **Try citizen demo**. Each click creates a new temporary citizen account. Keep the tab open for the walkthrough. Sign out to leave it. For repeat access, register separately and remember that demo storage can reset.
+Use [sign-in](https://grievancegrid-demo.onrender.com/sign-in) with citizen@grievancegrid.test / Citizen@12345 or resident@grievancegrid.test / Resident@12345. These public aliases start isolated temporary citizen sessions. Register separately to return to reports while the database lasts. Staff credentials below are local only.
+
+Start with a title and description. A single active keyword match fills the category. If unclear, refine the description or use the optional service list. A directory link supplies a fallback. Photo rules still apply.
 
 ### Local demo accounts
 
