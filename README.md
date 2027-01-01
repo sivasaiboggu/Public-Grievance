@@ -12,6 +12,8 @@ Residents can follow a report from submission to appeal. Officers keep individua
 
 The [research and release notes](docs/RELEASE.md) separate measured results from features available in the demo. The screenshots below and in the guide document the earlier interface.
 
+[Project review slides](docs/BTECH_REVIEW.md) · [Colab recovery notebook](ml/Recovery.ipynb)
+
 ## Follow a report
 
 1. Search the service directory in English, Hindi, Telugu, Tamil, Kannada or Malayalam. Choose a service to carry it through sign-in. [Sign in](docs/screens/sign-in390.webp), describe the issue and mark its location. You can opt into saving a draft on your device. Attach photos again after a refresh.

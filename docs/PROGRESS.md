@@ -59,3 +59,5 @@ Audited 230,383 works and tender records and retained 859 distinct India pothole
 ## January 2027 · portal and municipality boundaries
 
 [Candidate checks](https://github.com/sivasaiboggu/Public-Grievance/actions/runs/53101477600) for 3727f3a passed 80 backend tests, 14 API client tests and 29 browser tests. The web build, Expo dependency check, Android export and photo rebuild passed. Later draft controls and new browser cases require their own run. See the [release checklist](RELEASE.md).
+
+The [second run](https://github.com/sivasaiboggu/Public-Grievance/actions/runs/53102108988) passed the Android export, backend tests, client checks and 30 browser cases including the six-language phone-width check. The tracking regression matched two live regions. Its assertion now targets the result immediately after the tracking form. Check the latest Actions run for the corrected test.

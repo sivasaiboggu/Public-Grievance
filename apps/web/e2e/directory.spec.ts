@@ -34,5 +34,5 @@ test("editing the ID clears a pending public lookup", async ({page})=>{
   await started;
   await input.fill("GG-TEST-NEW");
   release();
-  await expect(page.locator("section[aria-live]")).toBeEmpty();
+  await expect(page.locator("main.public-sheet form + section[aria-live]")).toBeEmpty();
 });
