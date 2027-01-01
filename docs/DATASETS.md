@@ -83,3 +83,40 @@ We measured visible waste objects only. We used frozen EfficientNet-B0 features 
 Run `python ml/waste_objects.py` from the root after installing ml/requirements.txt in a clean research checkout. It rebuilds the local India manifest and rewrites ml/india_audit.json for the shared subset. Keep the original audit separate.
 
 Additional sources for review include [Waterlogging v2](https://universe.roboflow.com/yolo-and-car-accident-detection-xaltb/waterlogging/dataset/2) and [Open-Manholes](https://universe.roboflow.com/aibased-solution-for-realtime-detection-of-road-anomalies-d6eay/open-manholes). Check original photo provenance, class labels, and overlap before use. Neither is counted above.
+
+## Expanded photo experiment · January 2027
+
+We tested whether adding more pictures improves recognition of road damage, visible waste, waterlogging and open drains. Neither experiment changes live category suggestions. The live form uses multilingual text rules and local photo-quality checks. A photo of a bottle is evidence of an object, not proof of a dumping complaint.
+
+### What was used
+
+| Source | Retained in this comparison | What it shows |
+| --- | ---: | --- |
+| [IRDID](https://github.com/ahs695/Indian-Road-Damage-Infrastructure-Dataset/tree/98b12608720a2903878176598a3c94cf4d5561b6) | 638 | 385 road defects, 95 waterlogged roads, 56 open manholes and 102 construction scenes |
+| [Garbage Classification 3](https://huggingface.co/datasets/keremberke/garbage-object-detection/tree/d8ad1490da2686d7af5c6a7f3d8844f0f9542b0f) | 4,959 | 600 existing scenes, 2,359 retained from reprocessing and 2,000 additional object photos |
+| [Pothole segmentation](https://huggingface.co/datasets/keremberke/pothole-segmentation) | 89 | Annotated road defects restored from a historical source |
+
+The three collections are credited above under CC BY 4.0. Images were resized and the COCO labels were collapsed to object presence. No raw images are in Git. The three supplementary archives for potholes were verified against repository SHA-256 checksums. We recorded the waste train archive revision and SHA-256 in the metrics and pinned both for the second run.
+
+**5,686 unique retained entries in this run** include 5,194 training, 256 validation and 236 test images. The 2,089 training additions combine 2,000 newly sampled waste photos with 89 historical pothole photos. The earlier waste experiment sorted by file name. Here we sorted by the hash of the file name, changing which near matches survived. Of 3,140 records, 600 matched exactly and 181 were excluded by the perceptual test. The new waste sample scanned 2,093 annotated files and excluded 93 similar images before reaching 2,000. Comparisons used difference hashes and mirrored images with a Hamming radius of six. This cannot rule out all shared scenes. Historical RDD, Pune and earlier experiment totals must not be added to this count.
+
+### How to read the results
+
+The [initial run](https://github.com/sivasaiboggu/Public-Grievance/actions/runs/53114277155) compared 3,105 and 5,194 training images. Both used frozen EfficientNet-B0 features and four logistic classifiers. In the [follow-up](https://github.com/sivasaiboggu/Public-Grievance/actions/runs/53114678347), we averaged features from each image and its reflection, then compared ordinary class balancing with additional weighting to reduce the influence of dominant categories. Both follow-up variants used 5,194 images. Thresholds were chosen on validation data.
+
+| Internal F1 | Test positives | Baseline | Expanded | Expanded + reflection | Reflection + weighting |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Road damage | 75 | 91.55% | 88.41% | 87.77% | 94.59% |
+| Visible waste | 119 | 100.00% | 99.58% | 100.00% | 100.00% |
+| Waterlogging | 19 | 88.24% | 83.33% | 88.24% | 88.24% |
+| Open drain / manhole | 11 | 84.62% | 80.00% | 83.33% | 90.00% |
+
+[Detailed metrics](../ml/scene-comparison.json) · [Training code](../ml/expand_scenes.py)
+
+More examples alone reduced all four F1 scores. The second run improved roads and open drains over the baseline. Waterlogging and waste finished level with baseline. The weighted model missed 2 of 11 open drains and 4 of 19 waterlogging positives. The same 236 test photos have been inspected across experiments. The waste images come from a different source than other classes. Generalization to new cities, camera types and real complaints remains unmeasured. We kept the weights as research artifacts only.
+
+For reproduction, run the Balanced scene training workflow manually or run `python ml/expand_scenes.py` in a fresh checkout with the dependencies from that workflow. It rebuilds the shared folds, overwrites the working copy of ml/india_audit.json and exports local heads and aggregate metrics. With each class in scene-weights.npz the last two entries are intercept and threshold. The preceding 1,280 coefficients expect mirror-averaged EfficientNet-B0 features.
+
+### Text and assistance
+
+The earlier Bengaluru topic benchmark retained 15,075 of 16,038 descriptions. The separate BBMP Sahaaya study covered 1,316,505 records for outcome and demand research. Neither is input to Grid Guide. Grid Guide uses local TF-IDF retrieval over written guidance and multilingual FAQs. The application never sends chat messages to a model provider. Photo warnings are local image measurements, not the research classifier.

@@ -1,6 +1,23 @@
 import {test,expect} from "@playwright/test";
 import {login} from "./login";
+import {reply} from "../lib/guide";
 import {roles} from "../lib/practice";
+
+test("guide distinguishes service questions from case access",()=>{
+  for(const [q,phrase] of [
+    ["How do I register a complaint?","short title"],
+    ["Who are you?","Hello"],
+    ["My street is flooded","Waterlogging"],
+    ["What about a water leak?","Water supply"],
+    ["When will my report be resolved?","target hours"],
+    ["How can I view my reports?","timeline"],
+    ["How do I upload a picture?","JPEG"],
+    ["Why is my category wrong?","Correct this match"],
+    ["I want to report a pot hole","Road damage"],
+    ["Can I appeal a rejection?","15 days"],
+    ["What is the capital of France?","clear answer"],
+  ])expect(reply(q,"en").answer,q).toContain(phrase);
+});
 
 test("local guide retrieves answers, declines unknown topics and clears history",async({page})=>{
   await page.setViewportSize({width:320,height:640});

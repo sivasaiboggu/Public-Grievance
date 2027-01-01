@@ -1,0 +1,190 @@
+{
+  "original": {
+    "previous": {
+      "annotated": 3140,
+      "exact": 600,
+      "similar": 181,
+      "added": 2359
+    },
+    "roads": {
+      "annotated": 89,
+      "added": 89
+    },
+    "extra": {
+      "annotated": 2093,
+      "added": 2000,
+      "similar": 93
+    },
+    "revision": "d8ad1490da2686d7af5c6a7f3d8844f0f9542b0f",
+    "checksum": "9b69a508febe33f1b317bb288c768e87ec129598112451c2e8ee40ba3797d17e",
+    "total": 5686,
+    "validation": 256,
+    "test": 236,
+    "road_damage": {
+      "baseline": {
+        "train": 3105,
+        "threshold": 0.75,
+        "precision": 0.9701492537313433,
+        "recall": 0.8666666666666667,
+        "f1-score": 0.9154929577464789,
+        "support": 75
+      },
+      "expanded": {
+        "train": 5194,
+        "threshold": 0.8,
+        "precision": 0.9682539682539683,
+        "recall": 0.8133333333333334,
+        "f1-score": 0.8840579710144928,
+        "support": 75
+      }
+    },
+    "garbage": {
+      "baseline": {
+        "train": 3105,
+        "threshold": 0.5,
+        "precision": 1,
+        "recall": 1,
+        "f1-score": 1,
+        "support": 119
+      },
+      "expanded": {
+        "train": 5194,
+        "threshold": 0.9,
+        "precision": 1,
+        "recall": 0.9915966386554622,
+        "f1-score": 0.9957805907172996,
+        "support": 119
+      }
+    },
+    "waterlogging": {
+      "baseline": {
+        "train": 3105,
+        "threshold": 0.9,
+        "precision": 1,
+        "recall": 0.7894736842105263,
+        "f1-score": 0.8823529411764706,
+        "support": 19
+      },
+      "expanded": {
+        "train": 5194,
+        "threshold": 0.9,
+        "precision": 0.8823529411764706,
+        "recall": 0.7894736842105263,
+        "f1-score": 0.8333333333333334,
+        "support": 19
+      }
+    },
+    "open_drain": {
+      "baseline": {
+        "train": 3105,
+        "threshold": 0.4,
+        "precision": 0.7333333333333333,
+        "recall": 1,
+        "f1-score": 0.8461538461538461,
+        "support": 11
+      },
+      "expanded": {
+        "train": 5194,
+        "threshold": 0.45,
+        "precision": 0.7142857142857143,
+        "recall": 0.9090909090909091,
+        "f1-score": 0.8,
+        "support": 11
+      }
+    }
+  },
+  "mirror": {
+    "previous": {
+      "annotated": 3140,
+      "exact": 600,
+      "similar": 181,
+      "added": 2359
+    },
+    "roads": {
+      "annotated": 89,
+      "added": 89
+    },
+    "extra": {
+      "annotated": 2093,
+      "added": 2000,
+      "similar": 93
+    },
+    "revision": "d8ad1490da2686d7af5c6a7f3d8844f0f9542b0f",
+    "checksum": "9b69a508febe33f1b317bb288c768e87ec129598112451c2e8ee40ba3797d17e",
+    "total": 5686,
+    "validation": 256,
+    "test": 236,
+    "road_damage": {
+      "uniform": {
+        "train": 5194,
+        "threshold": 0.8,
+        "precision": 0.953125,
+        "recall": 0.8133333333333334,
+        "f1-score": 0.8776978417266187,
+        "support": 75
+      },
+      "balanced": {
+        "train": 5194,
+        "threshold": 0.4,
+        "precision": 0.958904109589041,
+        "recall": 0.9333333333333333,
+        "f1-score": 0.9459459459459459,
+        "support": 75
+      }
+    },
+    "garbage": {
+      "uniform": {
+        "train": 5194,
+        "threshold": 0.55,
+        "precision": 1,
+        "recall": 1,
+        "f1-score": 1,
+        "support": 119
+      },
+      "balanced": {
+        "train": 5194,
+        "threshold": 0.55,
+        "precision": 1,
+        "recall": 1,
+        "f1-score": 1,
+        "support": 119
+      }
+    },
+    "waterlogging": {
+      "uniform": {
+        "train": 5194,
+        "threshold": 0.9,
+        "precision": 1,
+        "recall": 0.7894736842105263,
+        "f1-score": 0.8823529411764706,
+        "support": 19
+      },
+      "balanced": {
+        "train": 5194,
+        "threshold": 0.85,
+        "precision": 1,
+        "recall": 0.7894736842105263,
+        "f1-score": 0.8823529411764706,
+        "support": 19
+      }
+    },
+    "open_drain": {
+      "uniform": {
+        "train": 5194,
+        "threshold": 0.6,
+        "precision": 0.7692307692307693,
+        "recall": 0.9090909090909091,
+        "f1-score": 0.8333333333333334,
+        "support": 11
+      },
+      "balanced": {
+        "train": 5194,
+        "threshold": 0.7,
+        "precision": 1,
+        "recall": 0.8181818181818182,
+        "f1-score": 0.9,
+        "support": 11
+      }
+    }
+  }
+}
