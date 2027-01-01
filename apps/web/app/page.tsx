@@ -6,6 +6,7 @@ import {GridMarkIcon} from "../components/Wordmark";
 import {portalMessages,languages,directory,type Language} from "../lib/portal-messages";
 import {getApiClient} from "../lib/api";
 import type {CategoryItem} from "@grievancegrid/api-client";
+import CivicScene from "./CivicScene";
 import styles from "./portal.module.css";
 
 const icons=[Milestone,Trash2,Droplets,CircleDot,Lightbulb,GlassWater,Waves,Building2];
@@ -56,7 +57,7 @@ export default function Portal(){
    const title=lang==="en"?c.label:names[i]??c.label;
    return {...c,title,Icon:icons[i]??Building2};
  }).filter(c=>[c.title,c.label,c.description].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
- return <div className={styles.portal} data-contrast={contrast} lang={lang}>
+ return <div className={styles.portal} data-contrast={contrast} data-paused={paused} lang={lang}>
   <div className={styles.utility}><div className={styles.wrap}>
    <a href="#services">{m.skip}</a>
    <nav aria-label="Display">
@@ -68,18 +69,19 @@ export default function Portal(){
   <header className={styles.wrap}><div className={styles.identity}><GridMarkIcon size={48} color="currentColor"/><div>GrievanceGrid<small>{m.subtitle}</small></div></div>
    <Link href="/sign-in"><LogIn size={18}/>{m.signIn}</Link>
   </header>
-  <div className={styles.note}><div className={styles.wrap}><Megaphone size={18}/><span><strong>{m.notice}</strong> · {alternate?m.faq[2][1]:m.warning}</span>
+  <div className={styles.note}><div className={styles.wrap}><Megaphone size={18}/><span key={String(alternate)}><strong>{m.notice}</strong> · {alternate?m.faq[2][1]:m.warning}</span>
    <button onClick={()=>pause(!paused)} aria-label={paused?m.play:m.pause}>{paused?<Play size={16}/>:<Pause size={16}/>}</button>
   </div></div>
-  <main id="services" tabIndex={-1}>
+  <main>
    <section className={styles.hero}><div className={styles.wrap}>
     <div><strong>{m.kicker}</strong><h1>{m.heading}</h1><p>{m.intro}</p>
      <div className={styles.actions}><Link href="/sign-in"><ClipboardPen size={20}/>{m.lodge}</Link><Link href="/track"><Search size={20}/>{m.track}</Link></div>
      <Link href="/sign-up">{m.create}</Link>
     </div>
-    <ol>{m.process.map((s,i)=><li key={s}><b>{i+1}</b>{s}</li>)}</ol>
+    <CivicScene/>
    </div></section>
-   <section className={styles.wrap}>
+   <div className={styles.steps}><ol className={styles.wrap}>{m.process.map((s,i)=><li key={s}><b>{i+1}</b>{s}</li>)}</ol></div>
+   <section className={styles.wrap} id="services" tabIndex={-1}>
     <div className={styles.finder}>
      <h2>{m.services}</h2>
      <label><Search size={19}/><input type="search" aria-label={filter} placeholder={filter} value={query} onChange={e=>search(e.target.value)} maxLength={80}/></label>

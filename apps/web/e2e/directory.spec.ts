@@ -49,3 +49,18 @@ test("tracking keeps language and translates server errors", async ({page})=>{
   await page.getByRole("combobox").selectOption("en");
   await expect(page.getByText("No match. Check the full tracking ID.")).toBeVisible();
 });
+
+test("civic illustration respects motion settings and directory navigation", async ({page})=>{
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.goto("/");
+  await expect(page.getByRole("searchbox")).toBeVisible();
+  for(const width of [320,390,768,1024,1440,2560]){
+    await page.setViewportSize({width,height:820});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await expect(page.locator("main svg[viewBox='0 0 510 278']")).toBeVisible();
+  expect(await page.locator("main svg[viewBox='0 0 510 278']").evaluate(el=>el.getAnimations({subtree:true}).length)).toBe(0);
+  await page.getByRole("link",{name:"Skip to services"}).click();
+  await expect(page.locator("#services")).toBeFocused();
+  await expect(page.getByRole("searchbox")).toBeInViewport();
+});

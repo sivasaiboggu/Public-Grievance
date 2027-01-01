@@ -14,6 +14,8 @@ The [research and release notes](docs/RELEASE.md) separate measured results from
 
 [Project review slides](docs/BTECH_REVIEW.md) · [Colab recovery notebook](ml/Recovery.ipynb)
 
+[Seven-minute project demo](docs/DEMO.md)
+
 ## Follow a report
 
 1. Search the service directory in English, Hindi, Telugu, Tamil, Kannada or Malayalam. Choose a service to carry it through sign-in. [Sign in](docs/screens/sign-in390.webp), describe the issue and mark its location. You can opt into saving a draft on your device. Attach photos again after a refresh.

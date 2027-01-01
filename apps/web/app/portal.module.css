@@ -102,3 +102,62 @@ section.wrap { padding-block:32px 48px }
  .portal .hero li { gap:6px }
  .hero ol { padding-left:0 }
 }
+
+/* The steps explain the workflow. They never represent a live case status. */
+.portal header.wrap { padding-block:15px }
+.portal header.wrap a { background:var(--navy); color:white; border-color:var(--navy) }
+.note .wrap { min-height:48px }
+.hero .wrap { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:4%; padding-block:32px }
+.hero strong { display:flex; align-items:center; gap:10px }
+.hero strong::before { content:""; width:32px; height:3px; background:var(--gg-saffron) }
+.hero h1 { font-size:clamp(1.85rem,3.3vw,2.75rem); line-height:1.24; letter-spacing:-.018em; text-wrap:balance }
+.hero .actions a:first-child { background:#ffcb82; border-color:#ffcb82; color:#102f50 }
+.hero .actions a { min-height:50px }
+.scene { display:block; width:100%; height:auto; color:white; overflow:hidden }
+.portal[data-contrast=true] .scene { display:none }
+.portal[data-contrast=true] .hero .wrap { grid-template-columns:1fr }
+.portal[data-contrast=true] .hero .actions a:first-child { background:white; color:black }
+.steps { background:var(--bg-page); border-bottom:1px solid var(--line) }
+.steps ol { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); list-style:none; padding:16px 0; gap:24px }
+.steps li { position:relative; display:flex; align-items:center; gap:10px; color:var(--navy); font-weight:650; font-size:.9375rem; padding-right:10px }
+.steps b { display:grid; place-items:center; flex:none; width:32px; height:32px; border-radius:50%; background:var(--navy); color:white; font-variant-numeric:tabular-nums }
+.steps li:not(:last-child)::after { content:""; position:absolute; right:0; width:8px; height:8px; border:solid var(--navy); border-width:2px 2px 0 0; transform:rotate(45deg); opacity:.6 }
+.finder h2,.portal section.wrap>h2 { border-left:4px solid var(--gg-saffron); padding-left:12px; color:var(--navy) }
+.services li a { box-shadow:0 2px 4px #092e5508; min-height:100px }
+.services li a:hover { border-color:var(--navy); box-shadow:0 6px 16px #092e5517 }
+.services li a:hover svg { background:var(--navy); color:white }
+.portal summary { padding-block:14px; color:var(--navy); font-weight:600 }
+.portal details[open] { background:var(--bg-page); padding-inline:14px }
+@keyframes arrive { from {opacity:0; transform:translateY(8px)} to {opacity:1;transform:none} }
+@keyframes travel { from {transform:translateX(0)} to {transform:translateX(320px)} }
+@keyframes breeze { to {transform:translateX(22px)} }
+@media(prefers-reduced-motion:no-preference) {
+ .hero .wrap>div,.note span,.portal details[open] p {animation:arrive .36s ease-out both}
+ .scene { animation:arrive .54s ease-out both }
+ .bus { animation:travel 4.5s ease-in-out .3s both }
+ .cloud { animation:breeze 4.5s ease-out both }
+ .steps li { animation:arrive .3s ease-out both }
+ .steps li:nth-child(2) { animation-delay:.08s }
+ .steps li:nth-child(3) { animation-delay:.16s }
+ .steps li:nth-child(4) { animation-delay:.24s }
+ .portal[data-paused=true] :is(.cloud,.bus) {animation-play-state:paused}
+ .portal :is(a,button),.services svg {transition:transform .18s ease,background-color .18s ease,box-shadow .18s ease,color .18s ease}
+ @media(hover:hover){.services li a:hover,.actions a:hover,header.wrap a:hover { transform:translateY(-3px) }}
+}
+@media(max-width:840px){
+ .hero .wrap {grid-template-columns:1fr;gap:8px;padding-block:24px 14px}
+ .scene {width:min(370px,80%);margin:auto}
+ .steps ol {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .steps li {font-size:.875rem;gap:6px;padding:0}
+ .steps li::after {display:none}
+ .steps b {width:26px;height:26px}
+}
+@media(max-width:560px){
+ .hero .wrap {display:block;padding-block:22px 14px}
+ .hero h1 {font-size:1.75rem}
+ .scene {width:62%;max-width:230px}
+ .actions {margin-top:16px;gap:8px}
+ .identity {min-width:0}
+ .portal .services li a {height:100%}
+ .note .wrap {min-height:88px}
+}

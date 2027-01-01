@@ -65,3 +65,7 @@ The [second run](https://github.com/sivasaiboggu/Public-Grievance/actions/runs/5
 ## Tracking and evidence review
 
 The main run for ef09740 passed 80 API, 14 client and 31 browser tests. Public tracking now uses the saved directory language and can switch languages while displaying a result. The new [private review process](EVIDENCE_REVIEW.md) checks consent, site separation and reviewer agreement before export. No new field outcomes or trained repair models are claimed.
+
+## Civic portal usability
+
+Added an original civic illustration, motion preferences, a separate workflow guide, a direct service-directory skip target, and a tracking timeline. Added browser coverage for six viewport widths and reduced motion. See [demo instructions](DEMO.md) for the separation between public resident features, local staff flows and research.

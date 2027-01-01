@@ -788,3 +788,19 @@ input:where([type=checkbox], [type=radio]) {
  body:has(.receipt) .receipt, body:has(.receipt) .receipt * { visibility: visible; }
  .receipt { display: block; position: absolute; inset: 0; padding: 32px; background: white; }
 }
+
+.public-sheet {width:min(94%,720px); border-radius:8px; box-shadow:0 8px 32px #1037590d; border-bottom:3px solid var(--gg-green)}
+.public-sheet h1,.public-sheet h2 {color:var(--primary);line-height:1.3}
+.public-sheet :is(form,label,select,input,section) {min-width:0;max-width:100%}
+.public-sheet label {font-weight:600}
+.public-sheet select {font:inherit;background:var(--bg-surface);color:var(--text-ink);border:1px solid var(--text-muted);padding:8px 12px;border-radius:5px}
+.public-sheet section[aria-live]:empty {display:none}
+.public-sheet section[aria-live]:not(:empty) {background:var(--primary-tint);border-left:4px solid var(--primary);padding:16px;overflow-wrap:anywhere}
+.public-sheet section[aria-live] ol {list-style:none;padding-left:14px;border-left:2px solid var(--primary)}
+.public-sheet section[aria-live] li {position:relative;padding:8px 0 8px 6px}
+.public-sheet section[aria-live] li::before {content:"";position:absolute;left:-20px;top:1em;width:10px;height:10px;border-radius:50%;background:var(--primary)}
+@keyframes gg-entry {from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ .public-sheet,.auth-form-card,.public-sheet section[aria-live]:not(:empty) {animation:gg-entry .26s ease-out both}
+ .btn-primary:not(:disabled):active {transform:translateY(1px)}
+}
