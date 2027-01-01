@@ -78,6 +78,15 @@ importers:
       '@fontsource-variable/noto-sans-devanagari':
         specifier: ^6.0.0
         version: 6.0.0
+      '@fontsource-variable/noto-sans-kannada':
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource-variable/noto-sans-malayalam':
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource-variable/noto-sans-tamil':
+        specifier: ^6.0.1
+        version: 6.0.1
       '@fontsource-variable/noto-sans-telugu':
         specifier: ^6.0.0
         version: 6.0.0
@@ -730,6 +739,15 @@ packages:
 
   '@fontsource-variable/noto-sans-devanagari@6.0.0':
     resolution: {integrity: sha512-ZgVYToePGzej738QPvGWi34KOgtLPZtesVpfAKHJ3wNxh/ncQsxXll0Vve0nusRaww7+o5QD3Rr09l8dywBhuA==}
+
+  '@fontsource-variable/noto-sans-kannada@6.0.1':
+    resolution: {integrity: sha512-7Bes4KElMrhAinFTw70t8KgfBA7ZymSJO4+I0pRqzYodFBVp9Zy1cCFotB0X6XbWNqc4f2zAby5VjywziE33og==}
+
+  '@fontsource-variable/noto-sans-malayalam@6.0.1':
+    resolution: {integrity: sha512-jWLhQ8Tdm9eXRFmNBGNMxc+k21r7aYTDx4i3IeV2zZAk8Q0C4qSZxCzFt98z/tc6bjCplpOp3cpKUbyR/fji4w==}
+
+  '@fontsource-variable/noto-sans-tamil@6.0.1':
+    resolution: {integrity: sha512-72L1F7aC4OUbeZnsuxCI3OVw+9deybFiGNus/JecIs6+n3IPsbHlcS7dRArWqlC9PSt0plW4VanjrAAEcwJEpA==}
 
   '@fontsource-variable/noto-sans-telugu@6.0.0':
     resolution: {integrity: sha512-EWS+U98+dG58TjiYkeFk2vyLxdlEV6Nz1sZfMDAi7aFyUdezsWmEOXvVrOGtxBvz2OJIy/1qGsG7KEubEN+Huw==}
@@ -1887,10 +1905,6 @@ packages:
 
   brace-expansion@1.1.21:
     resolution: {integrity: sha512-9zeA+KLZNNzglF2TPKRQEDyx6Yby7daAkuy8MiPzpXPsYDWi/DRM8jmwUDxokQjYqBpv5DgPiwD4h4ZZSy1Ujw==}
-
-  brace-expansion@5.0.12:
-    resolution: {integrity: sha512-YovQ3rzhaLMIrDjNDMkNS01tea93qhEhG5xy8f6+R0l+dw3Ki+5sCoIoI942iuLZTHWogWktgwVDhU09iNEimQ==}
-    engines: {node: 20 || >=22}
 
   brace-expansion@5.1.6:
     resolution: {integrity: sha512-5lEFQ+l0ycwynRkc7f9Cny32Pe2tmBvE2G7qtlXR+bFo270j9N0v5pUDuJQDzbzFPwVjEEijs70FMeAnv4bsSw==}
@@ -5236,6 +5250,12 @@ snapshots:
 
   '@fontsource-variable/noto-sans-devanagari@6.0.0': {}
 
+  '@fontsource-variable/noto-sans-kannada@6.0.1': {}
+
+  '@fontsource-variable/noto-sans-malayalam@6.0.1': {}
+
+  '@fontsource-variable/noto-sans-tamil@6.0.1': {}
+
   '@fontsource-variable/noto-sans-telugu@6.0.0': {}
 
   '@fontsource-variable/noto-sans@6.0.1': {}
@@ -6269,10 +6289,6 @@ snapshots:
     dependencies:
       balanced-match: 1.0.2
       concat-map: 0.0.1
-
-  brace-expansion@5.0.12:
-    dependencies:
-      balanced-match: 4.0.4
 
   brace-expansion@5.1.6:
     dependencies:
@@ -8070,7 +8086,7 @@ snapshots:
 
   minimatch@10.2.6:
     dependencies:
-      brace-expansion: 5.0.12
+      brace-expansion: 5.1.6
 
   minimatch@11.0.31:
     dependencies:

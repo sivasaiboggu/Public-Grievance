@@ -61,6 +61,7 @@ interface SeniorMetricsResponse {
     overdue: SummaryMetric;
     avg_fix_hours: SummaryMetric;
   };
+  forecast?: { next_seven_days: number; recent_weeks: number[] } | null;
   daily_counts: Array<{ date: string; full_date: string; reports: number }>;
   category_breakdown: Array<{ category: string; code?: string; count: number; target_days?: number }>;
   ontime_breakdown: Array<{
@@ -591,6 +592,10 @@ export default function SeniorDashboardPage() {
                 </button>
               </div>
 
+              {data.forecast && <aside className="panel" aria-label="Report volume estimate">
+                <strong>Exploratory estimate · {data.forecast.next_seven_days} reports over the next 7 days</strong>
+                <p>Previous four weeks, oldest first — {data.forecast.recent_weeks.join(" · ")} reports. The estimate gives the most weight to last week. It uses Bengaluru reporting patterns and may miss areas where few residents file reports.</p>
+              </aside>}
               {showTableFallback ? (
                 <div style={{ maxHeight: "240px", overflowY: "auto", fontSize: "0.8rem" }}>
                   <table style={{ width: "100%", borderCollapse: "collapse" }}>

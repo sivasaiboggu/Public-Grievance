@@ -1,0 +1,21 @@
+{
+  "receipts": {
+    "rows": 1919122,
+    "usable_rows": 1919122,
+    "distinct_keys": 1919122,
+    "key": "receipt_id"
+  },
+  "payments": {
+    "rows": 91760,
+    "usable_rows": 91760,
+    "distinct_keys": 91760,
+    "key": "work_bill_id"
+  },
+  "dc-bills": {
+    "rows": 383407,
+    "usable_rows": 383406,
+    "excluded_dates": 1,
+    "distinct_keys": 383406,
+    "key": "dc_bill_id"
+  }
+}

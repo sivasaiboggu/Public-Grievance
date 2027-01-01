@@ -2,6 +2,7 @@
 
 import json
 import re
+import unicodedata
 from functools import lru_cache
 from hashlib import blake2s
 from pathlib import Path
@@ -30,6 +31,7 @@ def load():
 
 
 def suggest(text):
+    text = unicodedata.normalize("NFC", text).replace("\u200c", "").replace("\u200d", "").casefold()
     found = set()
     # High-specificity terms help with short descriptions with sparse context.
     anchors = {
@@ -40,6 +42,10 @@ def suggest(text):
     }
     local_terms = {
         "street_light": (
+            "தெருவிளக்கு",
+            "தெரு விளக்கு",
+            "ಬೀದಿ ದೀಪ",
+            "തെരുവിളക്ക്",
             "street light",
             "streetlight",
             "सड़क की बत्ती",
@@ -48,6 +54,10 @@ def suggest(text):
             "వీధిలైట్",
         ),
         "water_supply": (
+            "குடிநீர்",
+            "குழாய் கசிவு",
+            "ನೀರು ಸರಬರಾಜು",
+            "കുടിവെള്ളം",
             "water leak",
             "water supply",
             "पानी की आपूर्ति",
@@ -55,9 +65,30 @@ def suggest(text):
             "నీటి సరఫరా",
             "నీటి లీక్",
         ),
-        "drainage": ("blocked drain", "sewage", "नाली बंद", "मलजल", "మురుగు"),
-        "damaged_property": ("broken bench", "damaged bus stop", "टूटी बेंच", "విరిగిన బెంచ్"),
+        "drainage": (
+            "கழிவுநீர்",
+            "ಚರಂಡಿ ಕಟ್ಟ",
+            "അഴുക്കുചാൽ",
+            "blocked drain",
+            "sewage",
+            "नाली बंद",
+            "मलजल",
+            "మురుగు",
+        ),
+        "damaged_property": (
+            "உடைந்த இருக்கை",
+            "ಮುರಿದ ಬೆಂಚ್",
+            "തകർന്ന ബെഞ്ച്",
+            "broken bench",
+            "damaged bus stop",
+            "टूटी बेंच",
+            "విరిగిన బెంచ్",
+        ),
         "road_damage": (
+            "சாலை பள்ளம்",
+            "சாலையில் பள்ளம்",
+            "రోడ్డు గుంత",
+            "റോഡ് തകർ",
             "road damage",
             "broken road",
             "गड्ढ",
@@ -66,12 +97,34 @@ def suggest(text):
             "గుంతలు",
             "ಗುಂಡಿ",
         ),
-        "garbage": ("कचरा", "कूड़ा", "മാലിന്യ", "ചവറ്", "చెత్త", "ಕಸ"),
-        "waterlogging": ("जलभराव", "पानी भरा", "വെള്ളക്കെട്ട്", "నీరు నిలిచ", "ನೀರು ನಿಂತ"),
-        "open_drain": ("मैनहोल", "खुला नाला", "മാൻഹോൾ", "మ్యాన్‌హోల్", "ಮ್ಯಾನ್ಹೋಲ್"),
+        "garbage": ("குப்பை", "ತ್ಯಾಜ್ಯ", "कचरा", "कूड़ा", "മാലിന്യ", "ചവറ്", "చెత్త", "ಕಸ"),
+        "waterlogging": (
+            "தண்ணீர் தேங்கி",
+            "நீர் தேங்கி",
+            "నీళ్లు నిలిచ",
+            "വെള്ളക്കെട്ട",
+            "जलभराव",
+            "पानी भरा",
+            "വെള്ളക്കെട്ട്",
+            "నీరు నిలిచ",
+            "ನೀರು ನಿಂತ",
+        ),
+        "open_drain": (
+            "திறந்த சாக்கடை",
+            "மூடியில்லாத மேன்ஹோல்",
+            "మ్యాన్హోల్",
+            "ತೆರೆದ ಚರಂಡಿ",
+            "തുറന്ന ഓട",
+            "मैनहोल",
+            "खुला नाला",
+            "മാൻഹോൾ",
+            "ಮ್ಯಾನ್ಹೋಲ್",
+        ),
     }
     found.update(
-        code for code, terms in local_terms.items() if any(t in text.lower() for t in terms)
+        code
+        for code, terms in local_terms.items()
+        if any(unicodedata.normalize("NFC", t) in text for t in terms)
     )
     words = features(text)
     found.update(code for code, terms in anchors.items() if words & terms)

@@ -69,3 +69,36 @@ section.wrap { padding-block:32px 48px }
  .hero b { min-width:24px; height:24px }
 }
 @media(max-width:560px){.note .wrap { min-height:100px; }}
+.finder,.finder label { display:flex; align-items:center; gap:12px }
+.finder { flex-wrap:wrap; justify-content:space-between; margin-bottom:18px }
+.finder h2 { margin:0 }
+.finder label { border:1px solid var(--gg-link); border-radius:6px; padding-inline:14px; color:var(--gg-link); max-width:100% }
+.finder label:focus-within { outline:3px solid var(--gg-saffron); outline-offset:2px }
+.finder input { border:0; color:var(--text-ink); font:inherit; background:transparent; min-height:46px; min-width:0; width:18rem; outline:none }
+.finder input::placeholder { color:inherit }
+.services li { padding:0; display:grid; border:0 }
+.services li a { height:100%; width:100%; padding:18px 14px; color:var(--navy); line-height:1.45; gap:14px; flex-wrap:nowrap; border:1px solid var(--line); border-radius:8px; text-decoration:none }
+.services li a:hover,.services li a:focus-visible { background:var(--bg-page); border-color:var(--gg-link); text-decoration:underline }
+.services li small { display:block; font-weight:400; font-size:.8125rem; margin-top:6px; color:var(--text-ink) }
+.services li svg { background:var(--primary-tint); padding:8px; width:40px; height:40px; border-radius:50% }
+.utility nav { max-width:100% }
+.utility button[lang] { padding-inline:10px }
+.hero ol { position:relative }
+.hero b { background:var(--paper); color:var(--navy); border:0 }
+.portal .hero li { gap:14px }
+.portal dl { padding-block:24px; border-left:4px solid var(--gg-green) }
+.portal dd { color:var(--navy); font-size:1.875rem; font-variant-numeric:tabular-nums }
+.portal h1 { font-size:clamp(1.7rem,3vw,2.5rem); line-height:1.35 }
+.portal :is(p,small,li,summary) { line-height:1.6 }
+@media(max-width:700px){
+ .utility nav { justify-content:center }
+ .utility button[lang] { flex:1 0 31% }
+ .utility button:not([lang]) { flex:1 0 22% }
+ .portal .utility nav { justify-content:center }
+ .portal .utility button[lang] { padding:2px 4px }
+ .portal .services li a { flex-direction:column; align-items:flex-start; gap:8px; padding:12px }
+ .finder label,.finder input { width:100% }
+ .portal dd { font-size:1.375rem }
+ .portal .hero li { gap:6px }
+ .hero ol { padding-left:0 }
+}

@@ -697,17 +697,23 @@ def get_admin_suggestions_summary(
         or all(get_onnx_session(name) is not None for name in CATEGORY_TO_MODEL.values())
     )
 
+    local_reports = select(Complaint.id).where(Complaint.jurisdiction_id == user.jurisdiction_id)
+    local_predictions = MLPrediction.report_id.in_(local_reports)
     total_preds = (
         db.scalar(
             select(func.count())
             .select_from(MLPrediction)
-            .where(MLPrediction.created_at >= thirty_days_ago)
+            .where(local_predictions, MLPrediction.created_at >= thirty_days_ago)
         )
         or 0
     )
 
     feedback_rows = list(
-        db.scalars(select(MLFeedback).where(MLFeedback.created_at >= thirty_days_ago))
+        db.scalars(
+            select(MLFeedback)
+            .join(MLPrediction, MLFeedback.prediction_id == MLPrediction.id)
+            .where(local_predictions, MLFeedback.created_at >= thirty_days_ago)
+        )
     )
     looks_right = sum(1 for f in feedback_rows if f.feedback_choice == "right")
     not_right = sum(1 for f in feedback_rows if f.feedback_choice == "wrong")
@@ -733,7 +739,11 @@ def get_admin_suggestions_summary(
             db.scalar(
                 select(func.count())
                 .select_from(MLPrediction)
-                .where(MLPrediction.kind == kind, MLPrediction.created_at >= thirty_days_ago)
+                .where(
+                    local_predictions,
+                    MLPrediction.kind == kind,
+                    MLPrediction.created_at >= thirty_days_ago,
+                )
             )
             or 0
         )
@@ -743,6 +753,7 @@ def get_admin_suggestions_summary(
                 .select_from(MLFeedback)
                 .join(MLPrediction, MLFeedback.prediction_id == MLPrediction.id)
                 .where(
+                    local_predictions,
                     MLPrediction.kind == kind,
                     MLFeedback.feedback_choice == "right",
                     MLFeedback.created_at >= thirty_days_ago,
@@ -756,6 +767,7 @@ def get_admin_suggestions_summary(
                 .select_from(MLFeedback)
                 .join(MLPrediction, MLFeedback.prediction_id == MLPrediction.id)
                 .where(
+                    local_predictions,
                     MLPrediction.kind == kind,
                     MLFeedback.feedback_choice == "wrong",
                     MLFeedback.created_at >= thirty_days_ago,

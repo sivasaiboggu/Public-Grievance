@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import func, select
 
 from app.config import get_settings
+from app.ml.demand import days_late, estimate, export_text
 from app.models import (
     Assignment,
     CategoryRecord,
@@ -120,19 +121,16 @@ def get_metrics_overview(
         or 0
     )
 
-    # Overdue reports: open and past 7 days
-    seven_days_ago = now - timedelta(days=7)
-    current_overdue = (
-        db.scalar(
-            select(func.count())
-            .select_from(Complaint)
-            .where(
-                Complaint.jurisdiction_id == user.jurisdiction_id,
-                Complaint.status.in_(["submitted", "under_review", "in_progress"]),
-                Complaint.received_at < seven_days_ago,
-            )
-        )
-        or 0
+    categories = list(db.scalars(select(CategoryRecord).order_by(CategoryRecord.label)))
+    targets = {cat.code: cat.target_hours for cat in categories}
+    active = ("submitted", "under_review", "in_progress")
+    open_reports = db.execute(
+        select(Complaint.received_at, Complaint.category)
+        .where(Complaint.jurisdiction_id == user.jurisdiction_id, Complaint.status.in_(active))
+        .execution_options(yield_per=500)
+    )
+    current_overdue = sum(
+        days_late(start, targets.get(code), now) > 0 for start, code in open_reports
     )
 
     # Average time to fix (hours) for resolved complaints in this period
@@ -159,24 +157,32 @@ def get_metrics_overview(
         avg_fix_hours = round(total_hours / len(resolved_in_period), 1)
 
     # 2. Reports per day time-series (Recharts friendly)
-    daily_counts = []
-    for i in range(days - 1, -1, -1):
-        day_date = (now - timedelta(days=i)).date()
-        next_date = day_date + timedelta(days=1)
-        count = (
-            db.scalar(
-                select(func.count())
-                .select_from(Complaint)
-                .where(
-                    Complaint.jurisdiction_id == user.jurisdiction_id,
-                    Complaint.received_at
-                    >= datetime.combine(day_date, datetime.min.time(), tzinfo=UTC),
-                    Complaint.received_at
-                    < datetime.combine(next_date, datetime.min.time(), tzinfo=UTC),
-                )
+    # Anchor report days to India time in both SQLite and Postgres.
+    offset = timedelta(hours=5, minutes=30)
+    window = max(29, days)
+    first_day = (now + offset).date() - timedelta(days=window - 1)
+    if db.get_bind().dialect.name == "postgresql":
+        day_key = func.date(func.timezone("Asia/Kolkata", Complaint.received_at))
+    else:
+        day_key = func.date(Complaint.received_at, "+330 minutes")
+    daily_totals = {
+        str(k): v
+        for k, v in db.execute(
+            select(day_key, func.count())
+            .select_from(Complaint)
+            .where(
+                Complaint.jurisdiction_id == user.jurisdiction_id,
+                Complaint.received_at
+                >= datetime.combine(first_day, datetime.min.time(), tzinfo=UTC) - offset,
+                Complaint.received_at <= now,
             )
-            or 0
+            .group_by(day_key)
         )
+    }
+    daily_counts = []
+    for i in range(window):
+        day_date = first_day + timedelta(days=i)
+        count = daily_totals.get(str(day_date), 0)
         daily_counts.append(
             {
                 "date": day_date.strftime("%b %d"),
@@ -186,7 +192,6 @@ def get_metrics_overview(
         )
 
     # 3. Reports by Category & On-time vs Late
-    categories = list(db.scalars(select(CategoryRecord).order_by(CategoryRecord.label)))
     category_breakdown = []
     ontime_breakdown = []
 
@@ -281,7 +286,11 @@ def get_metrics_overview(
     ]
 
     # 5. Teams table performance
-    teams = list(db.scalars(select(Team).order_by(Team.name)))
+    teams = list(
+        db.scalars(
+            select(Team).where(Team.jurisdiction_id == user.jurisdiction_id).order_by(Team.name)
+        )
+    )
     teams_stats = []
     for t in teams:
         assigned_tasks = list(
@@ -290,6 +299,7 @@ def get_metrics_overview(
                 .join(Complaint, Assignment.complaint_id == Complaint.id)
                 .where(
                     Assignment.team_id == t.id,
+                    Complaint.jurisdiction_id == user.jurisdiction_id,
                     Assignment.assigned_at >= period_start,
                 )
             ).all()
@@ -301,12 +311,7 @@ def get_metrics_overview(
         durations = []
         for a, c in assigned_tasks:
             if a.status in ("assigned", "in_progress"):
-                as_time = (
-                    a.assigned_at.replace(tzinfo=UTC)
-                    if a.assigned_at.tzinfo is None
-                    else a.assigned_at
-                )
-                if (now - as_time).days >= 7:
+                if c.status in active and days_late(c.received_at, targets.get(c.category), now):
                     overdue_cnt += 1
             elif a.status == "completed" and a.completed_at and a.assigned_at:
                 c_time = (
@@ -363,7 +368,7 @@ def get_metrics_overview(
             c.received_at.replace(tzinfo=UTC) if c.received_at.tzinfo is None else c.received_at
         )
         days_open = (now - r_time).days
-        overdue_by = max(0, days_open - 7)
+        overdue_by = days_late(r_time, targets.get(c.category), now)
         oldest_list.append(
             {
                 "id": c.id,
@@ -406,7 +411,8 @@ def get_metrics_overview(
                 "change_text": f"Approx {round(avg_fix_hours / 24, 1)} days average resolution time",
             },
         },
-        "daily_counts": daily_counts,
+        "daily_counts": daily_counts[-days:],
+        "forecast": estimate(daily_counts),
         "category_breakdown": category_breakdown,
         "ontime_breakdown": ontime_breakdown,
         "hotspots": hotspots,
@@ -466,10 +472,10 @@ def export_metrics_csv(
             [
                 c.tracking_id,
                 c.category,
-                c.title,
+                export_text(c.title),
                 c.status,
-                c.location_text,
-                f"{c.latitude},{c.longitude}",
+                export_text(c.location_text),
+                export_text(f"{c.latitude},{c.longitude}"),
                 c.received_at.isoformat() if c.received_at else "",
                 c.updated_at.isoformat() if c.updated_at else "",
             ]

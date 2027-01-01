@@ -10,6 +10,14 @@ import { AccountIntro } from "../../../components/AccountIntro";
 import { getApiClient } from "../../../lib/api";
 import { getRoleHomePath, getStoredAuth, saveStoredAuth } from "../../../lib/auth";
 
+function destination(role:string){
+  const code=new URLSearchParams(window.location.hash.slice(1)).get("service");
+  if(role==="citizen" && code && /^[a-z0-9_-]{1,32}$/i.test(code)){
+    return "/citizen/report#service="+code;
+  }
+  return getRoleHomePath(role);
+}
+
 const DEMO_ACCOUNTS = [
   { label: "Citizen (Aarav Sharma)", email: "citizen@grievancegrid.test", pass: "Citizen@12345" },
   { label: "Officer (Priya Patel)", email: "officer@grievancegrid.test", pass: "Officer@12345" },
@@ -32,7 +40,7 @@ export default function SignInPage() {
   useEffect(() => {
     const auth = getStoredAuth();
     if (auth?.user?.role) {
-      router.replace(getRoleHomePath(auth.user.role));
+      router.replace(destination(auth.user.role));
     }
   }, [router]);
 
@@ -66,7 +74,7 @@ export default function SignInPage() {
       const client = getApiClient();
       const res = await client.login(trimmedEmail, password);
       saveStoredAuth(res);
-      router.push(getRoleHomePath(res.user.role));
+      router.push(destination(res.user.role));
     } catch (err: unknown) {
       let msg = "Could not sign in. Check your email and password, then try again.";
       if (err instanceof ApiError) {

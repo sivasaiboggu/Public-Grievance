@@ -6,9 +6,15 @@ GrievanceGrid is a student project for reporting and following up on local civic
 
 ![GrievanceGrid public portal on desktop](docs/screens/home1366.webp)
 
+## What the demo covers
+
+Residents can follow a report from submission to appeal. Officers keep individual reports separate even when they link several reports to one incident. The field team records work and a reviewer decides whether the evidence is sufficient. Supervisors see local workload and deadlines. Administrators can inspect feedback for their own jurisdiction.
+
+The [research and release notes](docs/RELEASE.md) separate measured results from features available in the demo. The screenshots below and in the guide document the earlier interface.
+
 ## Follow a report
 
-1. Choose English, Hindi or Telugu for home guidance. [Sign in](docs/screens/sign-in390.webp), describe the issue and mark its location. You can opt into saving a draft on your device. Attach photos again after a refresh.
+1. Search the service directory in English, Hindi, Telugu, Tamil, Kannada or Malayalam. Choose a service to carry it through sign-in. [Sign in](docs/screens/sign-in390.webp), describe the issue and mark its location. You can opt into saving a draft on your device. Attach photos again after a refresh.
 2. Keep the tracking number or scan the receipt QR code. [Public tracking](docs/screens/track390.webp) shows a limited status history. Sign in for case details, reminders and feedback.
 3. A grievance officer reviews potential duplicates, sets priority and assigns work. A field officer records progress and adds evidence. The reviewing officer decides whether to close the case.
 4. A resident can appeal an eligible decision. An appellate officer records the outcome. Supervisors review performance and export reports. Administrators maintain the service catalog and wards.

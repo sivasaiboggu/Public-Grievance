@@ -242,8 +242,20 @@ def run(key, epochs, evaluate_only=False):
         )
         patience = 0
         for i in range(epochs):
-            epoch("train", optimizer)
+            train_loss, _, _ = epoch("train", optimizer)
             score, _, _ = epoch("validation")
+            with (out / "history.jsonl").open("a") as history:
+                history.write(
+                    json.dumps(
+                        dict(
+                            stage=stage,
+                            epoch=i,
+                            train_loss=train_loss,
+                            validation_loss=score,
+                        )
+                    )
+                    + "\n"
+                )
             print(key, stage, i, score, flush=True)
             if score < best:
                 best = score

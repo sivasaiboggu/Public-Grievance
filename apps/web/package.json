@@ -15,6 +15,9 @@
   "dependencies": {
     "@fontsource-variable/noto-sans": "^6.0.1",
     "@fontsource-variable/noto-sans-devanagari": "^6.0.0",
+    "@fontsource-variable/noto-sans-kannada": "^6.0.1",
+    "@fontsource-variable/noto-sans-malayalam": "^6.0.1",
+    "@fontsource-variable/noto-sans-tamil": "^6.0.1",
     "@fontsource-variable/noto-sans-telugu": "^6.0.0",
     "@grievancegrid/api-client": "workspace:*",
     "@microsoft/fetch-event-source": "^2.0.1",

@@ -1,0 +1,242 @@
+{
+  "publish": false,
+  "topics": {
+    "road_damage": {
+      "threshold": -0.12614325560611295,
+      "precision": 0.6817,
+      "recall": 0.8032,
+      "f1": 0.7375,
+      "confusion": [
+        [
+          2270,
+          261
+        ],
+        [
+          137,
+          559
+        ]
+      ]
+    },
+    "garbage": {
+      "threshold": -0.07136797592836708,
+      "precision": 0.8329,
+      "recall": 0.8617,
+      "f1": 0.8471,
+      "confusion": [
+        [
+          2277,
+          140
+        ],
+        [
+          112,
+          698
+        ]
+      ]
+    },
+    "waterlogging": {
+      "threshold": -0.3865296605808709,
+      "precision": 0.35,
+      "recall": 0.2979,
+      "f1": 0.3218,
+      "confusion": [
+        [
+          3154,
+          26
+        ],
+        [
+          33,
+          14
+        ]
+      ]
+    },
+    "open_drain": {
+      "threshold": -0.4572722759469754,
+      "precision": 0.32,
+      "recall": 0.4706,
+      "f1": 0.381,
+      "confusion": [
+        [
+          3193,
+          17
+        ],
+        [
+          9,
+          8
+        ]
+      ]
+    },
+    "street_light": {
+      "threshold": -0.10311009458029408,
+      "precision": 0.8458,
+      "recall": 0.7562,
+      "f1": 0.7985,
+      "confusion": [
+        [
+          2905,
+          39
+        ],
+        [
+          69,
+          214
+        ]
+      ]
+    },
+    "water_supply": {
+      "threshold": -0.35403056980936987,
+      "precision": 0.71,
+      "recall": 0.8353,
+      "f1": 0.7676,
+      "confusion": [
+        [
+          3113,
+          29
+        ],
+        [
+          14,
+          71
+        ]
+      ]
+    },
+    "drainage": {
+      "threshold": -0.2326814472208545,
+      "precision": 0.403,
+      "recall": 0.3068,
+      "f1": 0.3484,
+      "confusion": [
+        [
+          3099,
+          40
+        ],
+        [
+          61,
+          27
+        ]
+      ]
+    },
+    "damaged_property": {
+      "threshold": -0.14122746955546195,
+      "precision": 0.4815,
+      "recall": 0.3421,
+      "f1": 0.4,
+      "confusion": [
+        [
+          3175,
+          14
+        ],
+        [
+          25,
+          13
+        ]
+      ]
+    }
+  },
+  "macro_f1": 0.5752375,
+  "routing": {
+    "labels": [
+      "BBMP",
+      "BTP",
+      "BWSSB",
+      "KSPCB",
+      "BESCOM",
+      "BCP"
+    ],
+    "train": 7581,
+    "test": 3095,
+    "excluded_test": 132,
+    "accuracy": 0.9111470113085622,
+    "majority_accuracy": 0.8206785137318255,
+    "macro_f1": 0.6513880378328618,
+    "per_agency": {
+      "BBMP": {
+        "precision": 0.9359,
+        "recall": 0.9654,
+        "f1": 0.9504,
+        "confusion": [
+          [
+            387,
+            168
+          ],
+          [
+            88,
+            2452
+          ]
+        ]
+      },
+      "BTP": {
+        "precision": 0.79,
+        "recall": 0.756,
+        "f1": 0.7726,
+        "confusion": [
+          [
+            2844,
+            42
+          ],
+          [
+            51,
+            158
+          ]
+        ]
+      },
+      "BWSSB": {
+        "precision": 0.7222,
+        "recall": 0.6067,
+        "f1": 0.6594,
+        "confusion": [
+          [
+            2910,
+            35
+          ],
+          [
+            59,
+            91
+          ]
+        ]
+      },
+      "KSPCB": {
+        "precision": 0.7412,
+        "recall": 0.6238,
+        "f1": 0.6774,
+        "confusion": [
+          [
+            2972,
+            22
+          ],
+          [
+            38,
+            63
+          ]
+        ]
+      },
+      "BESCOM": {
+        "precision": 0.8889,
+        "recall": 0.8116,
+        "f1": 0.8485,
+        "confusion": [
+          [
+            3019,
+            7
+          ],
+          [
+            13,
+            56
+          ]
+        ]
+      },
+      "BCP": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "confusion": [
+          [
+            3068,
+            1
+          ],
+          [
+            26,
+            0
+          ]
+        ]
+      }
+    }
+  }
+}

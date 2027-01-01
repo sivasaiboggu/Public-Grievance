@@ -91,7 +91,11 @@ export default function ReportStepperPage() {
     setRequestId(crypto.randomUUID());
     try{
       const raw=localStorage.getItem(key());
-      if(!raw)return;
+      if(!raw){
+        const selected=new URLSearchParams(window.location.hash.slice(1)).get("service");
+        if(selected)setCategory(selected);
+        return;
+      }
       const saved=JSON.parse(raw);
       if(!saved.requestId||Date.now()-saved.time>86400000){localStorage.removeItem(key());return}
       setRequestId(saved.requestId);

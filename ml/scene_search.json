@@ -1,0 +1,70 @@
+{
+  "road_damage": {
+    "scale": 25,
+    "validation_f1": 0.9765,
+    "precision": 0.9718,
+    "recall": 0.92,
+    "f1": 0.9452,
+    "confusion": [
+      [
+        159,
+        2
+      ],
+      [
+        6,
+        69
+      ]
+    ]
+  },
+  "garbage": {
+    "scale": 50,
+    "validation_f1": 0.9957,
+    "precision": 1.0,
+    "recall": 0.9916,
+    "f1": 0.9958,
+    "confusion": [
+      [
+        117,
+        0
+      ],
+      [
+        1,
+        118
+      ]
+    ]
+  },
+  "waterlogging": {
+    "scale": 75,
+    "validation_f1": 1.0,
+    "precision": 0.9,
+    "recall": 0.9474,
+    "f1": 0.9231,
+    "confusion": [
+      [
+        215,
+        2
+      ],
+      [
+        1,
+        18
+      ]
+    ]
+  },
+  "open_drain": {
+    "scale": 0,
+    "validation_f1": 0.8421,
+    "precision": 1.0,
+    "recall": 0.8182,
+    "f1": 0.9,
+    "confusion": [
+      [
+        225,
+        0
+      ],
+      [
+        2,
+        9
+      ]
+    ]
+  }
+}

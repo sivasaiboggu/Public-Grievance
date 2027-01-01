@@ -17,7 +17,7 @@ CACHE = DATA / "india-clean"
 MANIFEST = DATA / "india.csv"
 
 
-def build(available=False):
+def build(available=False, shared_scenes=False):
     CACHE.mkdir(exist_ok=True, parents=True)
     with open("ml/manifest.csv") as f:
         old = list(csv.DictReader(f))
@@ -70,7 +70,9 @@ def build(available=False):
         for z in archives.values():
             z.close()
     counts["legacy_restored"] = len(records)
-    for r in index():
+    if shared_scenes and len(records) != 1238:
+        raise ValueError(f"Expected 1,238 shared scenes, recovered {len(records)}")
+    for r in [] if shared_scenes else index():
         if available:
             photo = ROOT / r["path"].replace("/labels/", "/images/").replace(
                 ".txt", ".jpg"
@@ -110,6 +112,15 @@ def build(available=False):
 
 
 if __name__ == "__main__":
-    import sys
+    import argparse
 
-    build("--available" in sys.argv)
+    parser = argparse.ArgumentParser()
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--available", action="store_true")
+    mode.add_argument(
+        "--shared-scenes",
+        action="store_true",
+        help="Require all 1,238 historical scenes and exclude RDD positives",
+    )
+    args = parser.parse_args()
+    build(args.available, args.shared_scenes)

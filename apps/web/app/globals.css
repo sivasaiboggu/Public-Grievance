@@ -1,7 +1,7 @@
 @import "leaflet/dist/leaflet.css";
 
 :root {
-  --font-inter: 'Noto Sans Variable', 'Noto Sans Devanagari Variable', 'Noto Sans Telugu Variable', sans-serif;
+  --font-inter: 'Noto Sans Variable', 'Noto Sans Devanagari Variable', 'Noto Sans Telugu Variable', 'Noto Sans Tamil Variable', 'Noto Sans Kannada Variable', 'Noto Sans Malayalam Variable', sans-serif;
   color-scheme: light;
 
   /* Civic Palette (Strict Light-Only) */
