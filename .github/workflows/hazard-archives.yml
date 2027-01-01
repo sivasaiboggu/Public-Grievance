@@ -1,0 +1,44 @@
+name: hazard-archives
+on:
+  push:
+    branches: [research/hazard-archives]
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip -q install requests
+          python - <<'PY'
+          import requests,zipfile,hashlib,collections,concurrent.futures
+          def check(name):
+              try:
+                  r=requests.get('https://api.kaggle.com/v1/datasets/view/'+name,timeout=20)
+                  if 'json' in r.headers.get('Content-Type',''):
+                      meta=r.json()
+                      print('META',name,meta.get('currentVersionNumber'),str(meta.get('description'))[:800].replace('\n',' '))
+                  path=name.split('/')[1]+'.zip'
+                  with requests.get('https://api.kaggle.com/v1/datasets/download/'+name,stream=True,timeout=90) as r:
+                      print('STATUS',name,r.status_code,r.headers.get('Content-Type'))
+                      r.raise_for_status()
+                      with open(path,'wb') as f:
+                          for chunk in r.iter_content(1024*1024):f.write(chunk)
+                  with open(path,'rb') as f:print('HASH',name,hashlib.file_digest(f,'sha256').hexdigest())
+                  with zipfile.ZipFile(path) as z:
+                      print('FILES',name,collections.Counter(p.rpartition('/')[0] for p in z.namelist()).most_common(20),z.namelist()[:2])
+                      for p in z.namelist():
+                          if p.endswith(('.yaml','classes.txt','class.names','data.yml','README.roboflow.txt')):
+                              print('LABELS',name,p,z.read(p)[:700])
+              except Exception as e: print('FAIL',name,type(e).__name__)
+          with concurrent.futures.ThreadPoolExecutor(3) as pool:
+              list(pool.map(check,['saurabhshahane/roadway-flooding-image-dataset','rajeevpaudel1/urban-community-issues','cubeai/manhole-for-yolov8','deeppratap/manhole-detection','amandapriyashantha/manhole-detection-dataset','ammanaveen/custom-multitask-indian-road-dataset-cmird']))
+          
+          PY
