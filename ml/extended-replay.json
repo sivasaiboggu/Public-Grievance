@@ -1,0 +1,56 @@
+[
+  {
+    "image": "slide-1-road-damage.jpg",
+    "expected": "road_damage",
+    "flagged": [
+      "road_damage"
+    ],
+    "scores": {
+      "road_damage": 0.99476,
+      "garbage": 0.00037,
+      "waterlogging": 0.00158,
+      "open_drain": 0.01684
+    }
+  },
+  {
+    "image": "slide-2-garbage.jpg",
+    "expected": "garbage",
+    "flagged": [
+      "road_damage",
+      "open_drain"
+    ],
+    "scores": {
+      "road_damage": 0.99959,
+      "garbage": 0.00027,
+      "waterlogging": 0.0,
+      "open_drain": 0.90452
+    }
+  },
+  {
+    "image": "slide-3-waterlogging.jpg",
+    "expected": "waterlogging",
+    "flagged": [
+      "road_damage"
+    ],
+    "scores": {
+      "road_damage": 0.95776,
+      "garbage": 5e-05,
+      "waterlogging": 0.00742,
+      "open_drain": 0.00028
+    }
+  },
+  {
+    "image": "slide-4-manhole.jpg",
+    "expected": "open_drain",
+    "flagged": [
+      "road_damage",
+      "garbage"
+    ],
+    "scores": {
+      "road_damage": 0.84779,
+      "garbage": 0.8682,
+      "waterlogging": 0.00051,
+      "open_drain": 0.00121
+    }
+  }
+]

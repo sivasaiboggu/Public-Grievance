@@ -1,0 +1,118 @@
+{
+  "previous": {
+    "annotated": 3140,
+    "exact": 600,
+    "similar": 182,
+    "added": 2358
+  },
+  "roads": {
+    "annotated": 89,
+    "added": 89
+  },
+  "extra": {
+    "annotated": 4233,
+    "added": 4000,
+    "similar": 233
+  },
+  "revision": "d8ad1490da2686d7af5c6a7f3d8844f0f9542b0f",
+  "checksum": "9b69a508febe33f1b317bb288c768e87ec129598112451c2e8ee40ba3797d17e",
+  "total": 10440,
+  "validation": 256,
+  "test": 236,
+  "road_damage": {
+    "uniform": {
+      "train": 9948,
+      "threshold": 0.6,
+      "precision": 0.9375,
+      "recall": 0.8,
+      "f1-score": 0.8633093525179856,
+      "support": 75.0
+    },
+    "balanced": {
+      "train": 9948,
+      "threshold": 0.35,
+      "precision": 0.9253731343283582,
+      "recall": 0.8266666666666667,
+      "f1-score": 0.8732394366197183,
+      "support": 75.0
+    }
+  },
+  "garbage": {
+    "uniform": {
+      "train": 9948,
+      "threshold": 0.7,
+      "precision": 0.9916666666666667,
+      "recall": 1.0,
+      "f1-score": 0.99581589958159,
+      "support": 119.0
+    },
+    "balanced": {
+      "train": 9948,
+      "threshold": 0.55,
+      "precision": 0.9834710743801653,
+      "recall": 1.0,
+      "f1-score": 0.9916666666666667,
+      "support": 119.0
+    }
+  },
+  "waterlogging": {
+    "uniform": {
+      "train": 9948,
+      "threshold": 0.9,
+      "precision": 0.9411764705882353,
+      "recall": 0.8421052631578947,
+      "f1-score": 0.8888888888888888,
+      "support": 19.0
+    },
+    "balanced": {
+      "train": 9948,
+      "threshold": 0.9,
+      "precision": 1.0,
+      "recall": 0.7894736842105263,
+      "f1-score": 0.8823529411764706,
+      "support": 19.0
+    }
+  },
+  "open_drain": {
+    "uniform": {
+      "train": 9948,
+      "threshold": 0.65,
+      "precision": 0.75,
+      "recall": 0.8181818181818182,
+      "f1-score": 0.782608695652174,
+      "support": 11.0
+    },
+    "balanced": {
+      "train": 9948,
+      "threshold": 0.5,
+      "precision": 0.7692307692307693,
+      "recall": 0.9090909090909091,
+      "f1-score": 0.8333333333333334,
+      "support": 11.0
+    }
+  },
+  "india_rdd": 2755,
+  "folds": {
+    "train": {
+      "road_damage": 3071,
+      "other": 63,
+      "open_drain": 34,
+      "waterlogging": 57,
+      "garbage": 6723
+    },
+    "validation": {
+      "road_damage": 83,
+      "other": 27,
+      "open_drain": 11,
+      "waterlogging": 19,
+      "garbage": 116
+    },
+    "test": {
+      "road_damage": 75,
+      "other": 12,
+      "open_drain": 11,
+      "waterlogging": 19,
+      "garbage": 119
+    }
+  }
+}

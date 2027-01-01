@@ -120,3 +120,29 @@ For reproduction, run the Balanced scene training workflow manually or run `pyth
 ### Text and assistance
 
 The earlier Bengaluru topic benchmark retained 15,075 of 16,038 descriptions. The separate BBMP Sahaaya study covered 1,316,505 records for outcome and demand research. Neither is input to Grid Guide. Grid Guide uses local TF-IDF retrieval over written guidance and multilingual FAQs. The application never sends chat messages to a model provider. Photo warnings are local image measurements, not the research classifier.
+
+## Expanded photo experiment with Indian road scenes
+
+The [10,440-image run](../ml/extended-results.json) used 9,948 training images, 256 validation images and the same 236 test images as the 5,686-image comparison. The 3,993-image India research inventory includes 2,755 Indian RDD road images in training. We added 2,358 annotated waste images from the archived validation and test sources, 89 pothole images and 4,000 waste images from the pinned training archive. All additions entered training only. The waste data covers multiple locations and depicts objects, so a positive label cannot establish a dumping incident.
+
+We averaged frozen EfficientNet-B0 features for each original image and its horizontal reflection, then trained four weighted logistic classifiers on CPU. Validation F1 determined each threshold. Reusing this historical test set across experiments limits the strength of the comparison.
+
+| Category | Previous weighted F1 | Expanded weighted F1 | Test positives |
+| --- | ---: | ---: | ---: |
+| Road damage | 94.59% | 87.32% | 75 |
+| Visible waste | 100.00% | 99.17% | 119 |
+| Waterlogging | 88.24% | 88.24% | 19 |
+| Open drain or manhole | 90.00% | 83.33% | 11 |
+
+**Release decision** · Keep these [weights](../ml/extended-heads.npz) offline. On the [four project examples](../ml/extended-replay.json), the model flagged road damage in every scene. Only the road example triggered its expected category. These illustrations are a diagnostic check. Measuring field accuracy requires independent municipal photos with reviewed labels, especially wet roads, intact drain covers and waste in street scenes. Training had only 57 waterlogging and 34 open-drain positives.
+
+### Reproduce the experiment
+
+Follow the India setup above through `python ml/india_images.py` with the full inventory. Keep the verified EfficientNet-B0 checkpoint at `datasets/efficientnet.pth`. Run these commands from the repository root. The first regenerates the research heads and metrics. The second can also run separately with the committed heads and the backbone.
+
+```sh
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=2 python ml/expand_scenes.py --large
+python ml/check_extended.py
+```
+
+Each head contains 1,280 coefficients, its intercept and its decision threshold. Source credits and terms appear in the photographs table above. No raw photographs are included in this update.

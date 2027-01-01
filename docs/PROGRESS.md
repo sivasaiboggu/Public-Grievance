@@ -75,3 +75,5 @@ Added an original civic illustration, motion preferences, a separate workflow gu
 The free demo has one temporary citizen account and five staff exercises. The exercises share fictional cases in one browser tab. Provisioned accounts continue to use the API with separate roles and permissions. Reopened appeals return to the grievance officer. Case history is searchable in the authenticated appeals queue.
 
 The web report form fills the service when detection is unambiguous and preserves a manual choice. A single location request replaces continuous tracking. Search, map selection, dragging, coordinate entry and cancellation invalidate earlier requests. The landmark remains editable without an external lookup.
+
+[Hosted verification of the role and location update](https://github.com/sivasaiboggu/Public-Grievance/actions/runs/53121990846) passed 80 backend tests with PostGIS, 14 API client tests and 43 browser tests. The production build, Android export and existing ONNX parity check passed. Render served all five staff exercises at 390 px. The [larger image experiment](DATASETS.md#expanded-photo-experiment-with-indian-road-scenes) remains offline.
