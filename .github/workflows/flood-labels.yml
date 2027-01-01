@@ -1,0 +1,27 @@
+name: flood-labels
+on:
+  push:
+    branches: [research/flood-labels]
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip -q install requests
+          python - <<'PY'
+          import requests,zipfile,io,collections
+          u="https://api.kaggle.com/v1/datasets/download/saurabhshahane/roadway-flooding-image-dataset"
+          z=zipfile.ZipFile(io.BytesIO(requests.get(u,timeout=60).content))
+          a=[p for p in z.namelist() if "/labels/" in p]
+          print("TYPES",collections.Counter(p.split('.')[-1] for p in a))
+          for p in a[:4]:print("ITEM",p,z.read(p)[:480])
+          PY
