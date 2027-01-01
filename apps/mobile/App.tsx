@@ -283,6 +283,55 @@ function AppContent() {
   const [showManualCoords, setShowManualCoords] = useState(false);
   const [submittingReport, setSubmittingReport] = useState(false);
   const retryId = useRef("");
+  const draftKey = auth?.user.id ? "gg.draft." + auth.user.id : "";
+  const owner = useRef(draftKey);
+  const [draftBusy, setDraftBusy] = useState(false);
+  useEffect(() => {
+    owner.current = draftKey;
+    setReportTitle(""); setReportDesc(""); setReportLandmark("");
+    setReportLat(""); setReportLng(""); setReportPhoto(null);
+    setLocationAccuracy(null); setLocationSource("manual"); setLocateStatus("");
+    setStep(1); setSuggestion(null); retryId.current = "";
+  }, [draftKey]);
+
+  async function manageDraft(action: "Save" | "Restore" | "Delete") {
+    if (!draftKey || draftBusy || submittingReport) return;
+    setDraftBusy(true); setSuccessBanner(""); setErrorBanner("");
+    try {
+      if (action === "Delete") {
+        await SecureStore.deleteItemAsync(draftKey);
+        if (owner.current === draftKey) setSuccessBanner("Saved draft removed from this device.");
+      } else if (action === "Save") {
+        retryId.current ||= Crypto.randomUUID();
+        await SecureStore.setItemAsync(draftKey, JSON.stringify({
+          time: Date.now(), request: retryId.current, category: reportCategory,
+          title: reportTitle, description: reportDesc, landmark: reportLandmark,
+          lat: reportLat, lng: reportLng, source: locationSource,
+        }));
+        if (owner.current === draftKey) setSuccessBanner("Draft saved locally. Photos must be attached again.");
+      } else {
+        const raw = await SecureStore.getItemAsync(draftKey);
+        if (owner.current !== draftKey) return;
+        if (!raw) {setErrorBanner("No draft saved on this device."); return;}
+        const d = JSON.parse(raw);
+        if (!Number.isFinite(d.time) || Date.now() - d.time > 86400000) {
+          await SecureStore.deleteItemAsync(draftKey);
+          if (owner.current === draftKey) setErrorBanner("The draft expired after 24 hours.");
+          return;
+        }
+        if (![d.title,d.description,d.landmark,d.lat,d.lng,d.category,d.request].every(v=>typeof v==="string")
+          || !d.request || !["manual","device"].includes(d.source)) throw new Error();
+        retryId.current = d.request;
+        setReportTitle(d.title); setReportDesc(d.description); setReportLandmark(d.landmark);
+        setReportLat(d.lat); setReportLng(d.lng); setReportCategory(d.category);
+        setLocationAccuracy(null); setLocationSource(d.source); setReportPhoto(null);
+        setStep(1); setSuggestion(null);
+        setSuccessBanner("Draft restored. Check the category and location, then reattach any photo.");
+      }
+    } catch {
+      if (owner.current === draftKey) setErrorBanner("Could not " + action.toLowerCase() + " the local draft. Check device storage.");
+    } finally { setDraftBusy(false); }
+  }
 
   // Officer Decision State
   const [nextStatus, setNextStatus] = useState<Status>("under_review");
@@ -667,6 +716,7 @@ function AppContent() {
       return;
     }
 
+    if (draftBusy || submittingReport) return;
     setSubmittingReport(true);
     setErrorBanner("");
     try {
@@ -682,6 +732,14 @@ function AppContent() {
         location_source: locationSource,
       });
 
+      if (draftKey) {
+        try {
+          const saved = await SecureStore.getItemAsync(draftKey);
+          if (saved && JSON.parse(saved).request === retryId.current) await SecureStore.deleteItemAsync(draftKey);
+        } catch {
+          setErrorBanner("Report submitted. Remove any remaining local draft manually.");
+        }
+      }
       retryId.current = "";
       setSuccessBanner(`Report submitted. Reference: ${record.tracking_id}`);
 
@@ -1356,6 +1414,17 @@ function AppContent() {
                   </Text>
                 </View>
 
+                <Text>Save text and location on this device for up to 24 hours. Photos stay out of drafts. Saving replaces your previous draft. Restoring replaces the current form.</Text>
+                <View style={{flexDirection:"row", flexWrap:"wrap", gap:8}}>
+                  {(["Save","Restore","Delete"] as const).map(action => (
+                    <Pressable key={action} accessibilityRole="button"
+                      disabled={!draftKey || draftBusy || submittingReport}
+                      style={[styles.secondaryButton,{minHeight:44}]}
+                      onPress={() => manageDraft(action)}>
+                      <Text style={styles.secondaryButtonText}>{action} draft</Text>
+                    </Pressable>
+                  ))}
+                </View>
                 {/* Step 1: Category */}
                 {step === 1 && (
                   <View style={{ gap: 8 }}>

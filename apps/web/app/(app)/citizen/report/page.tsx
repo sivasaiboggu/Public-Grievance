@@ -89,13 +89,11 @@ export default function ReportStepperPage() {
   const key=()=> "gg-draft-"+getStoredAuth()?.user.id;
   useEffect(()=>{
     setRequestId(crypto.randomUUID());
+    const selected=new URLSearchParams(window.location.hash.slice(1)).get("service");
+    if(selected && /^[a-z0-9_-]{1,32}$/i.test(selected))setCategory(selected);
     try{
       const raw=localStorage.getItem(key());
-      if(!raw){
-        const selected=new URLSearchParams(window.location.hash.slice(1)).get("service");
-        if(selected)setCategory(selected);
-        return;
-      }
+      if(!raw)return;
       const saved=JSON.parse(raw);
       if(!saved.requestId||Date.now()-saved.time>86400000){localStorage.removeItem(key());return}
       setRequestId(saved.requestId);

@@ -55,3 +55,7 @@ WebKit passed all 29 local tests. The CPU IndicBERTv2 benchmark completed on all
 ## January 2027 · municipal data and T4 training
 
 Audited 230,383 works and tender records and retained 859 distinct India pothole locations. Replayed 236 test images and four website examples. A separate local inspection cue covers the previously missed manhole example. The internal test decisions were unchanged. Finished staged IndicBERTv2 training on a Colab T4 and verified ONNX parity on the export sample. See [results and limitations](RESEARCH.md). The paired-photo attention code passed gradient and input integrity checks. No independently verified repair dataset was available for fitting. No public model promotion.
+
+## January 2027 · portal and municipality boundaries
+
+[Candidate checks](https://github.com/sivasaiboggu/Public-Grievance/actions/runs/53101477600) for 3727f3a passed 80 backend tests, 14 API client tests and 29 browser tests. The web build, Expo dependency check, Android export and photo rebuild passed. Later draft controls and new browser cases require their own run. See the [release checklist](RELEASE.md).

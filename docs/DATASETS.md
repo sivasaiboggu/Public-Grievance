@@ -65,3 +65,9 @@ python ml/ward_benchmark.py
 ```
 
 The export can also run alone with the committed heads. See [version and checksums](../ml/india-b0.json). CPU training was executed. GPU comparison, quantization assessment, independent field testing, per-language metrics and trained resolution verification are NOT RUN. [Colab notebook](../ml/GrievanceGrid.ipynb) or `bash ml/run_comparison.sh` runs the proposed GPU comparison. It uses staged unfreezing, class weights, early stopping and training-only augmentations. The current labels are single issue, even though the loss allows multiple positives. Do not promote model suggestions without at least 85% precision and 80% recall for each enabled category and language on independent real phone or complaint data. Keep the field set outside model selection. Require verified same-site before/after pairs and independently reviewed outcomes for a resolution model.
+
+## Municipal accounting coverage
+
+[Aggregate audit](../ml/accounts.json) of three Bengaluru IFMS archives from [Vonter](https://github.com/Vonter/blr-municipal-accounts) covers 1,919,122 receipts, 91,760 payments and 383,407 DC bills. One bill date failed validation. The 2,394,289 raw rows add zero complaint labels and zero verified repairs. The audit script pins checksums. Keep raw financial records private.
+
+Run `python ml/india_images.py --shared-scenes` after fetching the historical sources. It requires exactly 1,238 restored scenes and excludes the extra road-only training examples. Preserve the original splits. No additional field set was accepted in this release.

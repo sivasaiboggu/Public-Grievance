@@ -113,3 +113,11 @@ from app.ml.indic_export import ResearchEncoder
 model = ResearchEncoder(Path("checkpoints/indic"))
 print(model.predict(["The street lamp outside the school is broken."]))
 ```
+
+## January comparison
+
+The [agency experiment](../ml/service_benchmark.json) classified 3,095 eligible test reports and excluded 132. Accuracy was 91.11% against a majority baseline of 82.07%. Macro F1 was 65.14%. BCP recall was zero. Audit agency names in descriptions and obtain independent local labels before recommending any department.
+
+Demand fitting used 1,219,536 historical reports and Monday-aligned week buckets. Mean absolute error was 676.49 reports against 766.91 for the four-week mean and 777.16 for persistence. The dashboard uses four rolling seven-day blocks ending yesterday in India. This transfer to other weekdays and cities remains unvalidated. Sparse histories suppress estimates.
+
+The private scene candidate scored 94.52%, 99.58%, 92.31% and 90.00% F1 for roads, garbage, waterlogging and open drains. Only 19 and 11 positives underpin the last two values. These are internal diagnostics. See [model cards](RELEASE.md).
