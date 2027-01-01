@@ -36,3 +36,16 @@ test("editing the ID clears a pending public lookup", async ({page})=>{
   release();
   await expect(page.locator("main.public-sheet form + section[aria-live]")).toBeEmpty();
 });
+
+test("tracking keeps language and translates server errors", async ({page})=>{
+  await page.goto("/track");
+  await page.getByRole("combobox").selectOption("te");
+  await page.reload();
+  await expect(page.locator("main.public-sheet")).toHaveAttribute("lang","te");
+  await page.route("**/public/track/GG-TEST-LANG", route=>route.fulfill({status:404}));
+  await page.getByLabel("ట్రాకింగ్ ఐడీ").fill("GG-TEST-LANG");
+  await page.getByRole("button",{name:"స్థితి చూడండి"}).click();
+  await expect(page.getByText("కనిపించలేదు. పూర్తి ఐడీని తనిఖీ చేయండి.")).toBeVisible();
+  await page.getByRole("combobox").selectOption("en");
+  await expect(page.getByText("No match. Check the full tracking ID.")).toBeVisible();
+});

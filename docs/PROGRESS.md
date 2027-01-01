@@ -61,3 +61,7 @@ Audited 230,383 works and tender records and retained 859 distinct India pothole
 [Candidate checks](https://github.com/sivasaiboggu/Public-Grievance/actions/runs/53101477600) for 3727f3a passed 80 backend tests, 14 API client tests and 29 browser tests. The web build, Expo dependency check, Android export and photo rebuild passed. Later draft controls and new browser cases require their own run. See the [release checklist](RELEASE.md).
 
 The [second run](https://github.com/sivasaiboggu/Public-Grievance/actions/runs/53102108988) passed the Android export, backend tests, client checks and 30 browser cases including the six-language phone-width check. The tracking regression matched two live regions. Its assertion now targets the result immediately after the tracking form. Check the latest Actions run for the corrected test.
+
+## Tracking and evidence review
+
+The main run for ef09740 passed 80 API, 14 client and 31 browser tests. Public tracking now uses the saved directory language and can switch languages while displaying a result. The new [private review process](EVIDENCE_REVIEW.md) checks consent, site separation and reviewer agreement before export. No new field outcomes or trained repair models are claimed.
